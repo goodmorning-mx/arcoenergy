@@ -13,7 +13,10 @@
   "dependencies": {
     "@goodmorning/gm-agent": "https://github.com/goodmorning-mx/gm-agent/archive/3ff7d4c.tar.gz",
     "@goodmorning/gm-auth": "https://github.com/goodmorning-mx/gm-auth/archive/138d66cb44a94781e0d38d8afd1be2dbf718c294.tar.gz",
+    "@types/dompurify": "^3.0.5",
     "@vitejs/plugin-react": "5.0.0",
+    "dompurify": "^3.5.0",
+    "mammoth": "^1.13.0",
     "qrcode.react": "^4.2.0",
     "react": "19.1.0",
     "react-dom": "19.1.0",

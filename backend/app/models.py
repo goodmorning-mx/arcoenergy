@@ -419,6 +419,7 @@ class AccountingAccount(Base):
     account_type: Mapped[str] = mapped_column(String(20), nullable=False)
     parent_id: Mapped[str | None] = mapped_column(ForeignKey("ae_accounting_accounts.id"), nullable=True)
     linked_customer_id: Mapped[str | None] = mapped_column(ForeignKey("ae_customers.id"), nullable=True, index=True)
+    linked_supplier_id: Mapped[str | None] = mapped_column(String(36), nullable=True, unique=True, index=True)
     linked_financial_account_id: Mapped[str | None] = mapped_column(ForeignKey("ae_financial_accounts.id"), nullable=True, index=True)
     cash_flow_activity: Mapped[str] = mapped_column(String(20), default="operating", nullable=False)
     is_group: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
@@ -481,6 +482,18 @@ class Supplier(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
     inventory_items: Mapped[list[InventoryItem]] = relationship(back_populates="supplier")
     inventory_movements: Mapped[list[InventoryMovement]] = relationship(back_populates="supplier", foreign_keys="InventoryMovement.supplier_id")
+
+
+class AdminFile(Base):
+    """Private company reference document stored in the configured Drive folder."""
+    __tablename__ = "ae_admin_files"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    filename: Mapped[str] = mapped_column(String(240), nullable=False)
+    content_type: Mapped[str] = mapped_column(String(120), nullable=False)
+    drive_file_id: Mapped[str] = mapped_column(String(240), nullable=False, unique=True)
+    byte_size: Mapped[int] = mapped_column(Integer, nullable=False)
+    created_by: Mapped[str] = mapped_column(String(180), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
 
 
 class Purchase(Base):

@@ -2405,3 +2405,35 @@ La integración deja a stakeholders la revisión de valuación/costo, stock nega
 **Solución propuesta:** Colocar el calendario como primera sección del módulo de Cobranza y mover la cartera en tarjetas debajo, conservando los previews por fecha y el resaltado de hoy.
 
 **Registro:** la migración `202611280165` registra US-59 a US-64 con su texto literal, solución propuesta y checklist sin completar, pendientes de validación por los stakeholders. Los autores quedan por confirmar.
+
+## Iteración CRM · Resumen, proveedores y Drive / Files · 28/11/2026
+
+### US-65 · Resumen de clientes y gastos
+
+- **Fuente literal:** “en resume me gusto; ahora vamos a agregar el horizontal container de operaciones de clientes y de gastos”
+- **Historia interpretada:** Como administrador, quiero contenedores horizontales para actividad de clientes y gastos del periodo dentro del Resumen, para seguir la operación comercial y financiera desde un solo lugar.
+- **Solución propuesta:** Se agregaron contenedores horizontales con métricas del periodo para cartera comercial, seguimientos y gastos fijos/variables, enlazados a sus módulos.
+- **Autor:** Por confirmar. El texto fue enviado por el usuario de Arco Energy.
+
+### US-66 · Resumen de cotizaciones y paquetes de muestra
+
+- **Fuente literal:** “falta que agregues paquetes y cotizaciones porfavor.... /goal como mockup”
+- **Historia interpretada:** Como administrador y equipo comercial, quiero visualizar paquetes solares y cotizaciones en el Resumen con datos de muestra identificables, para revisar cómo se presenta el catálogo y el pipeline comercial.
+- **Solución propuesta:** Se añadieron resúmenes de cotizaciones y paquetes a partir de los datos del sistema; los registros DEMO conservan su folio de muestra y los paquetes usan el catálogo vigente.
+- **Autor:** Por confirmar. El texto fue enviado por el usuario de Arco Energy.
+
+### US-67 · Proveedores en tabla y subcuentas del balance
+
+- **Fuente literal:** “proveedores tambien cambia su diseno debe ser una tabla, la tabla debe ser tipo material UI de google /goal ademas esos proveedores deben aparecer en balance general”
+- **Historia interpretada:** Como contador y administrador, quiero consultar proveedores en una tabla clara y encontrar cada proveedor como subcuenta de pasivo en el balance general.
+- **Solución propuesta:** Se rediseñó Proveedores como tabla estilo Material UI y se añadieron subcuentas contables vinculadas bajo Pasivo corriente > Proveedores.
+- **Autor:** Por confirmar. El texto fue enviado por el usuario de Arco Energy.
+
+### US-68 · Drive / Files con biblioteca privada
+
+- **Fuente literal:** “vamos a cambiar drive integraciones por drive/files. y ahi vamos a agregar unos archivos; estos archivos estan en downloads/admin content; me encantaria que pudiera visualizarlos cuando le doy click”
+- **Historia interpretada:** Como administrador, quiero una biblioteca Drive / Files privada para abrir y visualizar los archivos de administración desde el CRM.
+- **Solución propuesta:** Se agregó una biblioteca administrativa respaldada por Drive privado, con metadatos en el sistema, carga protegida y vista previa de PDF y DOCX.
+- **Archivos recibidos:** 5 PDF y 2 DOCX en `Downloads/admincontent`; los binarios se mantienen fuera del repositorio y se almacenan en el Drive privado.
+- **Autor:** Por confirmar. El texto fue enviado por el usuario de Arco Energy.
+- **Estado:** Pendiente de despliegue, carga de los siete archivos y revisión por stakeholders.

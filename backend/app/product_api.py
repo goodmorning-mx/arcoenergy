@@ -13,7 +13,7 @@ from urllib.parse import quote as urlquote, unquote
 from uuid import uuid4
 import xml.etree.ElementTree as ET
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, Query, Request, Response
 from fastapi.responses import StreamingResponse
 from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field, field_validator, model_validator
@@ -33,7 +33,7 @@ from app.config import get_settings
 from app.database import create_database_engine
 from app.drive_storage import download_private_file, folder_status, save_private_file, save_quote_pdf
 from app.drive_archive import archive_business_snapshot
-from app.models import AccountingAccount, AccountingEntry, AccountingLine, Activity, BusinessSnapshotRun, CashMovement, Customer, CustomerPayment, FinancialAccount, FollowUp, HistoryCard, HistoryCardReview, Installation, InstallationAssignment, InventoryCategory, InventoryItem, InventoryMovement, OfflineOperation, Project, ProjectExpense, ProfitabilityAdjustment, Purchase, PurchaseCorrection, PurchaseLine, PushSubscription, Quote, QuotePackage, Receivable, Sale, SaleCorrection, Supplier, SupplierPayment, WorkOrderMaterial
+from app.models import AccountingAccount, AccountingEntry, AccountingLine, Activity, AdminFile, BusinessSnapshotRun, CashMovement, Customer, CustomerPayment, FinancialAccount, FollowUp, HistoryCard, HistoryCardReview, Installation, InstallationAssignment, InventoryCategory, InventoryItem, InventoryMovement, OfflineOperation, Project, ProjectExpense, ProfitabilityAdjustment, Purchase, PurchaseCorrection, PurchaseLine, PushSubscription, Quote, QuotePackage, Receivable, Sale, SaleCorrection, Supplier, SupplierPayment, WorkOrderMaterial
 from app.reminders import send_due_followup_pushes
 from app.roles import ROLE_LABELS, ROLE_PERMISSIONS, canonical_role
 from app.time_utils import BUSINESS_TIMEZONE, business_today
@@ -894,6 +894,7 @@ class AccountingAccountInput(BaseModel):
     account_type: Literal["asset", "liability", "equity", "income", "expense"]
     parent_id: str | None = None
     linked_customer_id: str | None = None
+    linked_supplier_id: str | None = None
     linked_financial_account_id: str | None = None
     cash_flow_activity: Literal["operating", "investing", "financing", "exclude"] = "operating"
     is_group: bool = False
@@ -3367,6 +3368,7 @@ def _accounting_account_row(account: AccountingAccount, accounts_by_id: dict[str
         **_serialize(account),
         "parent_name": parent.name if parent else None,
         "customer_name": None,
+        "supplier_name": None,
         "financial_account_name": None,
     }
 
@@ -3385,6 +3387,31 @@ def _ensure_accounting_customer_account(db: Session, customer: Customer, email: 
     )
     db.add(account)
     db.flush()
+    return account
+
+
+def _ensure_accounting_supplier_account(db: Session, supplier: Supplier, email: str) -> AccountingAccount | None:
+    existing = db.scalar(select(AccountingAccount).where(AccountingAccount.linked_supplier_id == supplier.id))
+    if existing:
+        return existing
+    parent = db.scalar(select(AccountingAccount).where(AccountingAccount.code == "2110"))
+    if parent is None:
+        current = db.scalar(select(AccountingAccount).where(AccountingAccount.code == "2100"))
+        if current is None:
+            liabilities = db.scalar(select(AccountingAccount).where(AccountingAccount.code == "2000"))
+            if liabilities is None:
+                liabilities = AccountingAccount(code="2000", name="Pasivo", account_type="liability", is_group=True, created_by=email)
+                db.add(liabilities); db.flush()
+            current = AccountingAccount(code="2100", name="Pasivo corriente", account_type="liability", parent_id=liabilities.id, is_group=True, created_by=email)
+            db.add(current); db.flush()
+        parent = AccountingAccount(code="2110", name="Proveedores", account_type="liability", parent_id=current.id, is_group=True, created_by=email)
+        db.add(parent); db.flush()
+    account = AccountingAccount(
+        code=f"2110-{supplier.id[:12]}", name=supplier.name, account_type="liability",
+        parent_id=parent.id, linked_supplier_id=supplier.id, cash_flow_activity="operating",
+        created_by=email,
+    )
+    db.add(account); db.flush()
     return account
 
 
@@ -3433,13 +3460,16 @@ def list_accounting_accounts(db: Session = Depends(get_db)):
     rows = db.scalars(select(AccountingAccount).where(AccountingAccount.active.is_(True)).order_by(AccountingAccount.code)).all()
     by_id = {row.id: row for row in rows}
     customer_ids = {row.linked_customer_id for row in rows if row.linked_customer_id}
+    supplier_ids = {row.linked_supplier_id for row in rows if row.linked_supplier_id}
     financial_ids = {row.linked_financial_account_id for row in rows if row.linked_financial_account_id}
     customers = {row.id: row.name for row in db.scalars(select(Customer).where(Customer.id.in_(customer_ids))).all()} if customer_ids else {}
+    suppliers = {row.id: row.name for row in db.scalars(select(Supplier).where(Supplier.id.in_(supplier_ids))).all()} if supplier_ids else {}
     financials = {row.id: row.name for row in db.scalars(select(FinancialAccount).where(FinancialAccount.id.in_(financial_ids))).all()} if financial_ids else {}
     result = []
     for row in rows:
         payload = _accounting_account_row(row, by_id)
         payload["customer_name"] = customers.get(row.linked_customer_id)
+        payload["supplier_name"] = suppliers.get(row.linked_supplier_id)
         payload["financial_account_name"] = financials.get(row.linked_financial_account_id)
         result.append(payload)
     return result
@@ -3454,18 +3484,24 @@ def create_accounting_account(data: AccountingAccountInput, identity: AuthIdenti
         raise HTTPException(422, "El padre debe ser una sección del mismo tipo contable.")
     if not data.is_group and not parent:
         raise HTTPException(422, "Selecciona la sección donde se agregará la cuenta.")
-    if data.is_group and (data.linked_customer_id or data.linked_financial_account_id):
-        raise HTTPException(422, "Una sección no puede vincularse a cliente ni cuenta bancaria.")
+    if data.is_group and (data.linked_customer_id or data.linked_supplier_id or data.linked_financial_account_id):
+        raise HTTPException(422, "Una sección no puede vincularse a cliente, proveedor ni cuenta bancaria.")
     if data.linked_customer_id and db.get(Customer, data.linked_customer_id) is None:
         raise HTTPException(404, "El cliente relacionado no existe.")
     if data.linked_financial_account_id and db.get(FinancialAccount, data.linked_financial_account_id) is None:
         raise HTTPException(404, "La cuenta de caja o banco relacionada no existe.")
     if data.linked_customer_id and data.account_type != "asset":
         raise HTTPException(422, "Las subcuentas de clientes por cobrar deben ser de activo.")
+    if data.linked_supplier_id and db.get(Supplier, data.linked_supplier_id) is None:
+        raise HTTPException(404, "El proveedor relacionado no existe.")
+    if data.linked_supplier_id and data.account_type != "liability":
+        raise HTTPException(422, "Las subcuentas de proveedores deben ser de pasivo.")
     if db.scalar(select(AccountingAccount.id).where(AccountingAccount.code == data.code.strip())):
         raise HTTPException(409, "El código contable ya está en uso.")
     if data.linked_financial_account_id and db.scalar(select(AccountingAccount.id).where(AccountingAccount.linked_financial_account_id == data.linked_financial_account_id)):
         raise HTTPException(409, "Esta cuenta de caja o banco ya está vinculada a una subcuenta contable.")
+    if data.linked_supplier_id and db.scalar(select(AccountingAccount.id).where(AccountingAccount.linked_supplier_id == data.linked_supplier_id)):
+        raise HTTPException(409, "Este proveedor ya tiene una subcuenta contable.")
     account_values = {**data.model_dump(), "code": data.code.strip(), "name": data.name.strip()}
     if data.linked_financial_account_id:
         account_values["cash_flow_activity"] = "exclude"
@@ -3816,8 +3852,69 @@ def create_supplier(data: SupplierInput, identity: AuthIdentity = Depends(identi
     if values["payment_terms"] == "cash":
         values["credit_days"] = 0
     row = Supplier(**values, created_by=identity.email or "")
-    db.add(row); db.commit(); db.refresh(row)
+    db.add(row); db.flush()
+    _ensure_accounting_supplier_account(db, row, identity.email or "")
+    db.commit(); db.refresh(row)
     return {**_serialize(row), "current_balance": Decimal("0")}
+
+
+@router.get("/admin-files", dependencies=[Depends(require_permissions(auth_service, "team:manage"))])
+def list_admin_files(db: Session = Depends(get_db)):
+    rows = db.scalars(select(AdminFile).order_by(AdminFile.filename, AdminFile.created_at)).all()
+    return [{"id": row.id, "filename": row.filename, "content_type": row.content_type,
+             "byte_size": row.byte_size, "created_by": row.created_by, "created_at": row.created_at}
+            for row in rows]
+
+
+@router.put("/admin-files", status_code=201, dependencies=[Depends(require_permissions(auth_service, "team:manage"))])
+async def upload_admin_file(
+    request: Request,
+    x_file_name: str = Header(alias="X-File-Name"),
+    x_content_type: str = Header(alias="X-Content-Type"),
+    identity: AuthIdentity = Depends(identity_dependency(auth_service)),
+    db: Session = Depends(get_db),
+):
+    filename = unquote(x_file_name).replace("\\", "/").rsplit("/", 1)[-1].strip()
+    content_type = x_content_type.strip().lower()
+    extension = filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
+    allowed = {"pdf": "application/pdf", "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document"}
+    if not filename or len(filename) > 240 or extension not in allowed or content_type != allowed[extension]:
+        raise HTTPException(415, "Solo se permiten archivos PDF y DOCX con su tipo de contenido correcto.")
+    content = bytearray()
+    async for chunk in request.stream():
+        content.extend(chunk)
+        if len(content) > 20 * 1024 * 1024:
+            raise HTTPException(413, "El archivo supera el límite de 20 MB.")
+    if not content or (extension == "pdf" and not content.startswith(b"%PDF")) or (extension == "docx" and not content.startswith(b"PK")):
+        raise HTTPException(422, "El contenido no coincide con el archivo PDF o DOCX seleccionado.")
+    try:
+        drive_id = await run_in_threadpool(save_private_file, filename=f"ArcoEnergy · Admin Files · {filename}", content=bytes(content), content_type=content_type)
+    except Exception:
+        raise HTTPException(503, "No se pudo guardar el archivo en el Drive privado configurado.") from None
+    row = AdminFile(filename=filename, content_type=content_type, drive_file_id=drive_id,
+                    byte_size=len(content), created_by=identity.email or "")
+    db.add(row)
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(409, "No se pudo registrar el archivo por un conflicto de datos.") from None
+    db.refresh(row)
+    return {"id": row.id, "filename": row.filename, "content_type": row.content_type,
+            "byte_size": row.byte_size, "created_by": row.created_by, "created_at": row.created_at}
+
+
+@router.get("/admin-files/{file_id}/content", dependencies=[Depends(require_permissions(auth_service, "team:manage"))])
+def get_admin_file_content(file_id: str, db: Session = Depends(get_db)):
+    row = db.get(AdminFile, file_id)
+    if row is None:
+        raise HTTPException(404, "Archivo administrativo no encontrado.")
+    try:
+        stored = download_private_file(row.drive_file_id)
+    except Exception:
+        raise HTTPException(502, "No se pudo recuperar el archivo del Drive privado.") from None
+    return Response(content=stored.content, media_type=row.content_type,
+                    headers={"Content-Disposition": f"inline; filename*=UTF-8''{urlquote(row.filename)}", "X-Content-Type-Options": "nosniff"})
 
 
 def _purchase_result(db: Session, purchase: Purchase):

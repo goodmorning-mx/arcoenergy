@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
+import DOMPurify from 'dompurify';
 import { AgentChat, clearAgentChat } from '@goodmorning/gm-agent';
 import { useAuth } from './persistent-auth';
 import { QRCodeSVG } from 'qrcode.react';
@@ -29,7 +30,7 @@ type InventoryMovement = { id: string; item_id: string; item_name: string; unit:
 type ProjectExpense = { id: string; installation_id: string | null; project_id?:string|null; project_code?:string; account_id: string | null; account_name: string | null; category: string; expense_type: 'fixed' | 'variable' | 'unclassified'; description: string; amount: number; receipt_url: string; receipt_available?: boolean; receipt_drive_available?: boolean; receipt_filename?: string | null; occurred_on: string; created_by: string; project_customer: string; project_city: string; reversal_of_id?: string | null; can_reverse?: boolean };
 type FinancialAccount = { id: string; name: string; account_type: 'cash' | 'bank'; opening_balance: number; opening_balance_date: string; current_balance: number; movement_count: number };
 type CashMovement = { id: string; account_id: string; direction: 'in' | 'out'; amount: number; category: string; description: string; occurred_on: string; source_type: string; source_id: string | null; reversal_of_id: string | null; created_by: string };
-type Supplier = { id: string; name: string; rfc: string; phone: string; email: string; payment_terms: 'cash' | 'credit'; credit_days: number; active: boolean; current_balance: number };
+type Supplier = { id: string; name: string; contact_name?: string; rfc: string; phone: string; email: string; payment_terms: 'cash' | 'credit'; credit_days: number; active: boolean; current_balance: number };
 type Purchase = { id: string; folio: string; supplier_id: string; supplier?: { id: string; name: string }; invoice_number: string; invoice_available?: boolean; invoice_filename?: string; invoice_content_type?: string; payment_terms: 'cash' | 'credit'; purchase_date: string; due_date: string | null; total: number; paid_amount: number; balance: number; status: string; can_reverse?: boolean; correction?: { reason: string } | null; payments?: Array<{ id: string; amount: number; paid_on: string; reference: string; is_reversal: boolean; can_reverse: boolean }>; lines: Array<{ id: string; item_name: string; quantity: number; unit_cost: number; line_total: number }> };
 type CfdiProposal = { invoice_reference:string; purchase_date:string; supplier_rfc:string; supplier_name:string; declared_subtotal:number; global_discount:number; declared_total:number; requires_accounting_review:boolean; concepts:Array<{identifier:string;product_service_key:string;description:string;quantity:number;unit:string;net_line_amount:number;unit_cost_before_global_adjustments:number}> };
 type InvoiceSuggestionField = 'supplier_rfc'|'invoice_reference'|'purchase_date'|'declared_total';
@@ -44,6 +45,7 @@ type ProfitabilityAdjustment = { id:string; installation_id:string|null; adjustm
 type ProfitabilityReport = { period: string; basis: string; rows: ProfitabilityRow[]; totals: { sales: number; materials_cost: number | null; expenses: number; expenses_by_type: { fixed:number; variable:number; unclassified:number }; returns_and_bonifications:number; adjustments_by_type:{return:number;bonification:number}; preliminary_result: number | null; missing_cost_movements: number }; returns_and_bonifications: { recorded: boolean; included: boolean; total:number }; complete_financial_statement: boolean };
 type Notice = { type: 'success' | 'error' | 'info'; text: string };
 type PendingQuoteShare = { quote: Quote; file: File; message: string; driveStatus: string };
+type AdminFile = { id: string; filename: string; content_type: string; byte_size: number; created_by: string; created_at: string };
 
 const apiBase = '/api/v1';
 const STORY_REVIEW_PATH = '/crm/story-cards/review';
@@ -190,7 +192,7 @@ export default function App() {
     ...(can('team:manage') ? ['catalogo' as View, 'equipo' as View, 'integraciones' as View, 'historial' as View] : []),
     ...(can('history_cards:review') ? ['revisiones' as View] : []),
   ]), [can, clientAccount]);
-  const title: Record<View, string> = { inicio: 'Resumen', clientes: 'Clientes', cotizaciones: 'Cotizaciones', ventas: 'Ventas y órdenes', seguimientos: 'Seguimientos', proyectos: 'Proyectos', instalaciones: 'Instalaciones', inventario: 'Inventario', gastos: 'Gastos operativos', cobranza: 'Cuentas por cobrar', cuentas: 'Caja y bancos', contabilidad: 'Contabilidad', proveedores: 'Proveedores', compras: 'Compras y cuentas por pagar', reportes: 'Costeo por proyecto', catalogo: 'Catálogo de paquetes', equipo: 'Equipo y accesos', integraciones: 'Integraciones y respaldo', historial: 'History cards', revisiones: 'Revisión de storycards' };
+  const title: Record<View, string> = { inicio: 'Resumen', clientes: 'Clientes', cotizaciones: 'Cotizaciones', ventas: 'Ventas y órdenes', seguimientos: 'Seguimientos', proyectos: 'Proyectos', instalaciones: 'Instalaciones', inventario: 'Inventario', gastos: 'Gastos operativos', cobranza: 'Cuentas por cobrar', cuentas: 'Caja y bancos', contabilidad: 'Contabilidad', proveedores: 'Proveedores', compras: 'Compras y cuentas por pagar', reportes: 'Costeo por proyecto', catalogo: 'Catálogo de paquetes', equipo: 'Equipo y accesos', integraciones: 'Drive / Files', historial: 'History cards', revisiones: 'Revisión de storycards' };
 
   const announce = (text: string, type: Notice['type'] = 'success') => {
     setNotice({ text, type });
@@ -211,6 +213,8 @@ export default function App() {
       if (can('installations:read')) tasks.push(request<Installation[]>('/installations', accessToken).then(setInstallations));
       if (can('installations:read')) tasks.push(request<Project[]>('/projects', accessToken).then(setProjects));
       if (can('inventory:read')) tasks.push(request<InventoryItem[]>('/inventory', accessToken).then(setInventory));
+      if (can('expenses:read')) tasks.push(request<ProjectExpense[]>('/expenses', accessToken).then(setExpenses));
+      if (can('suppliers:read')) tasks.push(request<Supplier[]>('/suppliers', accessToken).then(setSuppliers));
       await Promise.all(tasks);
     } catch (error) {
       announce(error instanceof Error ? error.message : 'No se pudieron cargar los datos.', 'error');
@@ -453,12 +457,12 @@ export default function App() {
     catch(error) { announce(error instanceof Error ? error.message : 'No se pudo corregir el movimiento.', 'error'); }
   }
 
-  async function createSupplier(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault(); if (!accessToken) return;
+  async function createSupplier(event: FormEvent<HTMLFormElement>): Promise<boolean> {
+    event.preventDefault(); if (!accessToken) return false;
     const form = event.currentTarget; const data = new FormData(form);
     const payload = { name: String(data.get('name') || '').trim(), rfc: String(data.get('rfc') || '').trim(), phone: String(data.get('phone') || '').trim(), email: String(data.get('email') || '').trim(), payment_terms: String(data.get('payment_terms')), credit_days: Number(data.get('credit_days') || 0) };
-    try { const row = await request<Supplier>('/suppliers', accessToken, { method: 'POST', body: JSON.stringify(payload) }); setSuppliers(rows => [...rows, row].sort((a,b)=>a.name.localeCompare(b.name))); form.reset(); announce('Proveedor guardado.'); }
-    catch(error) { announce(error instanceof Error ? error.message : 'No se pudo guardar el proveedor.', 'error'); }
+    try { const row = await request<Supplier>('/suppliers', accessToken, { method: 'POST', body: JSON.stringify(payload) }); setSuppliers(rows => [...rows, row].sort((a,b)=>a.name.localeCompare(b.name))); form.reset(); announce('Proveedor guardado y vinculado al balance general.'); return true; }
+    catch(error) { announce(error instanceof Error ? error.message : 'No se pudo guardar el proveedor.', 'error'); return false; }
   }
 
   async function createCustomer(event: FormEvent<HTMLFormElement>) {
@@ -603,7 +607,7 @@ export default function App() {
   if (isLoginRoute) { window.location.replace(clientAccount ? '/app/' : '/crm/'); return null; }
   if (clientAccount) { window.location.replace('/app/'); return null; }
 
-  const nav: Array<[View, string, string]> = [['inicio', '◫', 'Resumen'], ['clientes', '♙', 'Clientes'], ['cotizaciones', '▤', 'Cotizaciones'], ...(can('sales:read') ? [['ventas', '▣', 'Ventas / OT']] as Array<[View, string, string]> : []), ['seguimientos', '◷', 'Seguimientos'], ...(can('installations:read') ? [['proyectos','▧','Proyectos'], ['instalaciones', '⌂', 'Instalaciones']] as Array<[View, string, string]> : []), ...(can('inventory:read') ? [['inventario', '▦', 'Inventario']] as Array<[View, string, string]> : []), ...(can('expenses:read') ? [['gastos', '$', 'Gastos']] as Array<[View, string, string]> : []), ...(can('receivables:read') ? [['cobranza', '↙', 'Cobranza']] as Array<[View, string, string]> : []), ...(can('accounts:read') ? [['cuentas', '▤', 'Caja / bancos'], ['contabilidad', '▥', 'Contabilidad']] as Array<[View, string, string]> : []), ...(can('suppliers:read') ? [['proveedores', '♧', 'Proveedores']] as Array<[View, string, string]> : []), ...(can('purchases:read') ? [['compras', '▤', 'Compras / CxP']] as Array<[View, string, string]> : []), ...(can('reports:read') ? [['reportes', '▥', 'Reportes']] as Array<[View, string, string]> : []), ...(can('team:manage') ? [['catalogo', '⊞', 'Catálogo'], ['equipo', '♧', 'Equipo'], ['integraciones', '☁', 'Drive / integraciones'], ['historial', '↺', 'History cards']] as Array<[View, string, string]> : []), ...(can('history_cards:review') ? [['revisiones', '☷', 'Revisión storycards']] as Array<[View, string, string]> : [])];
+  const nav: Array<[View, string, string]> = [['inicio', '◫', 'Resumen'], ['clientes', '♙', 'Clientes'], ['cotizaciones', '▤', 'Cotizaciones'], ...(can('sales:read') ? [['ventas', '▣', 'Ventas / OT']] as Array<[View, string, string]> : []), ['seguimientos', '◷', 'Seguimientos'], ...(can('installations:read') ? [['proyectos','▧','Proyectos'], ['instalaciones', '⌂', 'Instalaciones']] as Array<[View, string, string]> : []), ...(can('inventory:read') ? [['inventario', '▦', 'Inventario']] as Array<[View, string, string]> : []), ...(can('expenses:read') ? [['gastos', '$', 'Gastos']] as Array<[View, string, string]> : []), ...(can('receivables:read') ? [['cobranza', '↙', 'Cobranza']] as Array<[View, string, string]> : []), ...(can('accounts:read') ? [['cuentas', '▤', 'Caja / bancos'], ['contabilidad', '▥', 'Contabilidad']] as Array<[View, string, string]> : []), ...(can('suppliers:read') ? [['proveedores', '♧', 'Proveedores']] as Array<[View, string, string]> : []), ...(can('purchases:read') ? [['compras', '▤', 'Compras / CxP']] as Array<[View, string, string]> : []), ...(can('reports:read') ? [['reportes', '▥', 'Reportes']] as Array<[View, string, string]> : []), ...(can('team:manage') ? [['catalogo', '⊞', 'Catálogo'], ['equipo', '♧', 'Equipo'], ['integraciones', '☁', 'Drive / Files'], ['historial', '↺', 'History cards']] as Array<[View, string, string]> : []), ...(can('history_cards:review') ? [['revisiones', '☷', 'Revisión storycards']] as Array<[View, string, string]> : [])];
   const visibleCustomers = customers.filter(item => `${item.name} ${item.city} ${item.email} ${item.phone}`.toLowerCase().includes(search.toLowerCase()));
   const financialReportOnly = view === 'contabilidad' && ['balance', 'income', 'cash'].includes(accountingSection);
   const contentOnly = financialReportOnly || view === 'cobranza';
@@ -642,7 +646,7 @@ export default function App() {
 
         {loading && <div className="inline-loading"><span className="spinner"/> Sincronizando información…</div>}
 
-        {view === 'inicio' && <DashboardView sales={sales} can={can} onView={setView} />}
+        {view === 'inicio' && <DashboardView sales={sales} quotes={quotes} customers={customers} followups={followups} expenses={expenses} catalog={catalog} can={can} onView={setView} />}
         {view === 'clientes' && <CustomersView customers={visibleCustomers} accountBalances={customerAccountBalances} search={search} onSearch={setSearch} onCreate={() => setCustomerOpen(true)} canCreate={can('customers:write')} canReadBalances={can('accounts:read')} onSelect={setSelectedCustomer} />}
         {view === 'cotizaciones' && <QuotesView quotes={quotes} onCreate={() => setQuoteOpen(true)} onDownload={downloadQuote} onShare={shareQuote} shareBusyId={quoteShareBusyId} onMarkSent={markQuoteSent} onAccept={acceptQuote} canWrite={can('quotes:write')} />}
         {view === 'ventas' && <SalesView items={sales} quotes={quotes} inventory={inventory} installers={installers} accounts={accounts} canWrite={can('sales:write')} token={accessToken || ''} onItems={setSales} onAccounts={setAccounts} onInventory={setInventory} onRefresh={refresh} announce={announce} />}
@@ -653,13 +657,13 @@ export default function App() {
         {view === 'gastos' && <ExpensesView items={expenses} installations={installations} projects={projects} accounts={accounts} canWrite={can('expenses:write')} canCorrect={can('expenses:write') && !identity.roles.includes('instalador')} onSubmit={createExpense} onReverse={reverseExpense} onDownloadReceipt={downloadExpenseReceipt} pendingReceipt={pendingExpenseReceipt} onRetryReceipt={()=>pendingExpenseReceipt&&void attachExpenseReceipt(pendingExpenseReceipt.expense,pendingExpenseReceipt.file)} />}
         {view === 'cobranza' && <ReceivablesView items={receivables} customers={customers} quotes={quotes} accounts={accounts} canWrite={can('receivables:write')} token={accessToken || ''} onItems={setReceivables} onAccounts={setAccounts} announce={announce} />}
         {view === 'cuentas' && <AccountsView accounts={accounts} selectedId={selectedAccountId} onSelect={setSelectedAccountId} movements={accountMovements} canManage={can('accounts:manage')} canWrite={can('accounts:write')} onCreateAccount={createAccount} onCreateMovement={createCashMovement} onTransfer={transferCash} onReverse={reverseCashMovement} />}
-        {view === 'contabilidad' && <AccountingView activeSection={accountingSection} token={accessToken || ''} customers={customers} projects={projects} financialAccounts={accounts} canManage={can('accounts:manage')} canWrite={can('accounts:write')} announce={announce} />}
+        {view === 'contabilidad' && <AccountingView activeSection={accountingSection} token={accessToken || ''} customers={customers} suppliers={suppliers} projects={projects} financialAccounts={accounts} canManage={can('accounts:manage')} canWrite={can('accounts:write')} announce={announce} />}
         {view === 'proveedores' && <SuppliersView items={suppliers} canWrite={can('suppliers:manage')} onSubmit={createSupplier} />}
         {view === 'compras' && <PurchasesView items={purchases} suppliers={suppliers} inventory={inventory} accounts={accounts} canWrite={can('purchases:write')} token={accessToken || ''} onItems={setPurchases} onSuppliers={setSuppliers} onAccounts={setAccounts} onInventory={setInventory} announce={announce} />}
         {view === 'reportes' && <><OperationsReportView token={accessToken || ''} /><ProfitabilityView token={accessToken || ''} installations={installations} projects={projects} canManageAdjustments={can('accounts:manage')} /></>}
         {view === 'catalogo' && <CatalogView catalog={catalog} onSave={savePackage} onLogin={() => window.location.assign('/crm/login')} />}
         {view === 'equipo' && <TeamView members={team} roleDefinitions={roleDefinitions} loading={teamLoading} error={teamError} name={teamName} email={teamEmail} password={teamPassword} role={teamRole} busy={teamBusy} onName={setTeamName} onEmail={setTeamEmail} onPassword={setTeamPassword} onRole={setTeamRole} onSubmit={createMember} onUpdateRole={updateMemberRole} />}
-        {view === 'integraciones' && <IntegrationsView token={accessToken || ''} />}
+        {view === 'integraciones' && <DriveFilesView token={accessToken || ''} />}
         {view === 'historial' && <HistoryCardsView token={accessToken || ''} announce={announce} />}
         {view === 'revisiones' && <StoryCardReviewView token={accessToken || ''} canCreate={can('team:manage')} />}
 
@@ -679,19 +683,29 @@ export default function App() {
   </div>;
 }
 
-function headingDescription(view: View) { return ({ inicio: '', clientes: 'Consulta prospectos, contactos y actividad comercial.', cotizaciones: 'Prepara, descarga y comparte propuestas con folio.', ventas: 'Registra ventas aceptadas, entradas de dinero y órdenes de trabajo.', seguimientos: 'Da continuidad a las conversaciones y registra cada contacto.', proyectos: 'Agrupa órdenes, gastos y costos bajo un código único de proyecto.', instalaciones: 'Asigna y consulta órdenes de trabajo.', inventario: 'Administra materiales, entradas y existencias.', gastos: 'Registra gastos operativos y directos por fecha y proyecto.', cobranza: 'Administra saldos, abonos recibidos y recordatorios a clientes.', cuentas: 'Consulta saldos y registra movimientos de caja y bancos.', contabilidad: 'Consulta el balance, resultados y flujo de efectivo desde las pólizas.', proveedores: 'Administra proveedores y sus condiciones de pago.', compras: 'Registra entradas de material, facturas y saldos por pagar.', reportes: 'Consulta ventas, consumo de materiales y gastos por periodo o proyecto.', catalogo: 'Administra paquetes, inversores, precios y formas de pago.', equipo: 'Usuarios y privilegios para cada área.', integraciones: 'Conexiones externas y exportación segura de datos empresariales.', historial: 'Conserva relatos, fuentes y versiones de cada user story card.', revisiones: 'Verifica criterios con stakeholders y conserva observaciones por iteración.' })[view] || ''; }
+function headingDescription(view: View) { return ({ inicio: '', clientes: 'Consulta prospectos, contactos y actividad comercial.', cotizaciones: 'Prepara, descarga y comparte propuestas con folio.', ventas: 'Registra ventas aceptadas, entradas de dinero y órdenes de trabajo.', seguimientos: 'Da continuidad a las conversaciones y registra cada contacto.', proyectos: 'Agrupa órdenes, gastos y costos bajo un código único de proyecto.', instalaciones: 'Asigna y consulta órdenes de trabajo.', inventario: 'Administra materiales, entradas y existencias.', gastos: 'Registra gastos operativos y directos por fecha y proyecto.', cobranza: 'Administra saldos, abonos recibidos y recordatorios a clientes.', cuentas: 'Consulta saldos y registra movimientos de caja y bancos.', contabilidad: 'Consulta el balance, resultados y flujo de efectivo desde las pólizas.', proveedores: 'Administra proveedores y sus condiciones de pago.', compras: 'Registra entradas de material, facturas y saldos por pagar.', reportes: 'Consulta ventas, consumo de materiales y gastos por periodo o proyecto.', catalogo: 'Administra paquetes, inversores, precios y formas de pago.', equipo: 'Usuarios y privilegios para cada área.', integraciones: 'Archivos de administración y respaldos guardados en el Drive privado.', historial: 'Conserva relatos, fuentes y versiones de cada user story card.', revisiones: 'Verifica criterios con stakeholders y conserva observaciones por iteración.' })[view] || ''; }
 
-function DashboardView({ sales, can, onView }: { sales: Sale[]; can: (p: string) => boolean; onView: (v: View) => void }) {
+function DashboardView({ sales, quotes, customers, followups, expenses, catalog, can, onView }: { sales: Sale[]; quotes: Quote[]; customers: Customer[]; followups: FollowUp[]; expenses: ProjectExpense[]; catalog: CatalogPayload | null; can: (p: string) => boolean; onView: (v: View) => void }) {
   const now = new Date();
+  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
   const monthSales = sales.filter(sale => {
     const created = new Date(sale.created_at);
     return created.getFullYear() === now.getFullYear() && created.getMonth() === now.getMonth();
   });
+  const monthQuotes = quotes.filter(quote => { const created = new Date(quote.created_at); return created >= monthStart && created <= now; });
+  const monthExpenses = expenses.filter(expense => expense.occurred_on >= `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-01` && expense.occurred_on <= `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-31` && expense.amount > 0);
   const amount = monthSales.reduce((sum, sale) => sum + sale.total - (sale.correction?.amount || 0), 0);
   const cashAmount = monthSales.filter(sale => sale.sale_type === 'cash').reduce((sum, sale) => sum + sale.total - (sale.correction?.amount || 0), 0);
   const creditAmount = monthSales.filter(sale => sale.sale_type === 'credit').reduce((sum, sale) => sum + sale.total - (sale.correction?.amount || 0), 0);
+  const expenseAmount = monthExpenses.reduce((sum, expense) => sum + Number(expense.amount), 0);
+  const pendingFollowups = followups.filter(item => !item.done);
+  const activePackages = (catalog?.packages || []).filter(item => item.enabled);
+  const openQuotes = quotes.filter(item => !['accepted','declined','rejected','cancelled','expired'].includes(item.status));
+  const prospectCount = customers.filter(customer => customer.status === 'prospect' || customer.source === 'public_web').length;
+  const customerCount = customers.length - prospectCount;
   const monthLabel = now.toLocaleDateString('es-MX', { month: 'long', year: 'numeric' });
-  return can('sales:read') ? <section className="dashboard-sales-overview" aria-labelledby="dashboard-sales-title">
+  return <div className="dashboard-overview-stack">
+  {can('sales:read') && <section className="dashboard-sales-overview" aria-labelledby="dashboard-sales-title">
     <div className="dashboard-sales-main">
       <div><span className="eyebrow">VENTAS DEL MES</span><h2 id="dashboard-sales-title">{monthLabel}</h2><p>Importe de ventas registradas en el periodo</p></div>
       <strong className="dashboard-sales-total">{money(amount)}</strong>
@@ -702,7 +716,24 @@ function DashboardView({ sales, can, onView }: { sales: Sale[]; can: (p: string)
       <article><span>CONTADO</span><strong>{money(cashAmount)}</strong><small>{monthSales.filter(sale => sale.sale_type === 'cash').length} operaciones</small></article>
       <article><span>CRÉDITO</span><strong>{money(creditAmount)}</strong><small>{monthSales.filter(sale => sale.sale_type === 'credit').length} operaciones</small></article>
     </div>
-  </section> : null;
+  </section>}
+  {can('customers:read') && <section className="dashboard-sales-overview dashboard-info-overview" aria-labelledby="dashboard-customer-ops-title">
+    <div className="dashboard-sales-main"><div><span className="eyebrow">CARTERA COMERCIAL</span><h2 id="dashboard-customer-ops-title">Operaciones de clientes</h2><p>Contactos, actividad y próximos pasos comerciales.</p></div><button className="button button-primary" onClick={() => onView('clientes')}>Ver clientes <span aria-hidden="true">→</span></button></div>
+    <div className="dashboard-sales-indicators"><article><span>CLIENTES</span><strong>{customers.length}</strong><small>registros en cartera</small></article><article><span>CLIENTES</span><strong>{customerCount}</strong><small>con relación comercial</small></article><article><span>PROSPECTOS</span><strong>{prospectCount}</strong><small>por convertir</small></article><article><span>SEGUIMIENTOS</span><strong>{pendingFollowups.length}</strong><small>pendientes de atención</small></article></div>
+  </section>}
+  {can('expenses:read') && <section className="dashboard-sales-overview dashboard-info-overview" aria-labelledby="dashboard-expenses-title">
+    <div className="dashboard-sales-main"><div><span className="eyebrow">CONTROL FINANCIERO</span><h2 id="dashboard-expenses-title">Gastos del mes</h2><p>Importes registrados en operación y proyectos.</p></div><strong className="dashboard-sales-total">{money(expenseAmount)}</strong><button className="button button-primary" onClick={() => onView('gastos')}>Ver gastos <span aria-hidden="true">→</span></button></div>
+    <div className="dashboard-sales-indicators"><article><span>MOVIMIENTOS</span><strong>{monthExpenses.length}</strong><small>gastos registrados</small></article><article><span>VARIABLES</span><strong>{money(monthExpenses.filter(item=>item.expense_type==='variable').reduce((sum,item)=>sum+Number(item.amount),0))}</strong><small>gastos del periodo</small></article><article><span>FIJOS</span><strong>{money(monthExpenses.filter(item=>item.expense_type==='fixed').reduce((sum,item)=>sum+Number(item.amount),0))}</strong><small>gastos del periodo</small></article><article><span>ÚLTIMO REGISTRO</span><strong className="dashboard-compact-value">{monthExpenses[0]?.occurred_on ? new Date(`${monthExpenses[0].occurred_on}T12:00:00`).toLocaleDateString('es-MX',{day:'numeric',month:'short'}) : '—'}</strong><small>{monthExpenses[0]?.category || 'Sin gastos este mes'}</small></article></div>
+  </section>}
+  {can('quotes:read') && <section className="dashboard-sales-overview dashboard-info-overview" aria-labelledby="dashboard-quotes-title">
+    <div className="dashboard-sales-main"><div><span className="eyebrow">PROPUESTAS COMERCIALES</span><h2 id="dashboard-quotes-title">Cotizaciones</h2><p>Propuestas recientes y monto en seguimiento.</p></div><strong className="dashboard-sales-total">{money(openQuotes.reduce((sum,item)=>sum+Number(item.total),0))}</strong><button className="button button-primary" onClick={() => onView('cotizaciones')}>Ver cotizaciones <span aria-hidden="true">→</span></button></div>
+    <div className="dashboard-sales-indicators"><article><span>ABIERTAS</span><strong>{openQuotes.length}</strong><small>en proceso comercial</small></article><article><span>DEL MES</span><strong>{monthQuotes.length}</strong><small>cotizaciones creadas</small></article><article><span>APROBADAS</span><strong>{quotes.filter(item=>item.status==='accepted').length}</strong><small>listas para venta</small></article><article><span>ENVIADAS</span><strong>{quotes.filter(item=>item.status==='sent').length}</strong><small>pendientes de respuesta</small></article></div>
+  </section>}
+  {can('quotes:read') && <section className="dashboard-sales-overview dashboard-package-overview" aria-labelledby="dashboard-packages-title">
+    <div className="dashboard-package-head"><div><span className="eyebrow">CATÁLOGO COMERCIAL</span><h2 id="dashboard-packages-title">Paquetes solares</h2><p>{activePackages.length} opciones activas · Datos del catálogo {activePackages.some(item=>item.id.toLowerCase().includes('demo'))?'DEMO':''}</p></div><button className="button button-outline" onClick={() => onView('catalogo')}>Administrar paquetes →</button></div>
+    <div className="dashboard-package-grid">{activePackages.slice(0,4).map(item=><article className="dashboard-package-card" key={item.id}><span>{item.panel_count} paneles</span><strong>{item.panel_brand} · {item.panel_watts} W</strong><small>{item.system_kw.toFixed(2)} kWp · {item.default_inverter || 'Inversor por definir'}</small><b>{item.pricing_approved ? money(item.price_mxn) : 'Precio pendiente'}</b><small>{item.pricing_approved?'Precio aprobado':'Requiere aprobación'}</small></article>)}{!activePackages.length&&<p className="dashboard-empty">No hay paquetes activos en el catálogo.</p>}</div>
+  </section>}
+  </div>;
 }
 
 function CustomersView({ customers, accountBalances, search, onSearch, canCreate, canReadBalances, onCreate, onSelect }: { customers: Customer[]; accountBalances: CustomerAccountBalance[]; search: string; onSearch: (s: string) => void; canCreate: boolean; canReadBalances: boolean; onCreate: () => void; onSelect: (c: Customer) => void }) {
@@ -752,8 +783,12 @@ function AccountsView({ accounts, selectedId, onSelect, movements, canManage, ca
   return <div className="dashboard-grid"><section className="surface-card table-surface"><div className="table-toolbar"><div><span className="eyebrow">EFECTIVO DISPONIBLE</span><h2>{accounts.length} cuentas activas</h2></div></div>{accounts.length ? <div className="dashboard-grid">{accounts.map(account=><button key={account.id} className={`metric-card ${selectedId===account.id?'selected':''}`} onClick={()=>onSelect(account.id)}><small>{account.account_type==='cash'?'CAJA':'CUENTA DE DÉBITO'}</small><b>{account.name}</b><strong>{money(Number(account.current_balance))}</strong><span>Saldo inicial {money(Number(account.opening_balance))}</span></button>)}</div> : <EmptyState title="Aún no hay cuentas registradas" body="Agrega las cajas y cuentas bancarias reales para comenzar su control."/>}{canManage&&<form className="team-form" onSubmit={onCreateAccount}><h3>Registrar cuenta</h3><Field label="Nombre" name="name" required placeholder="Caja principal / Banco…"/><label className="field"><span>Tipo</span><select name="account_type"><option value="cash">Efectivo</option><option value="bank">Débito / Banco</option></select></label><Field label="Saldo inicial (MXN)" name="opening_balance" type="number" min="0" step="0.01" defaultValue={0} required/><Field label="Fecha del saldo inicial" name="opening_balance_date" type="date" defaultValue={today} required/><button className="button button-primary">Guardar cuenta</button></form>}</section><section className="surface-card table-surface"><div className="table-toolbar"><div><span className="eyebrow">MOVIMIENTOS DE CUENTA</span><h2>{selected?.name || 'Selecciona una cuenta'}</h2></div>{selected&&<strong>{money(Number(selected.current_balance))}</strong>}</div>{selected&&canWrite&&<form className="team-form" onSubmit={onCreateMovement}><h3>Registrar entrada o salida</h3><label className="field"><span>Movimiento</span><select name="direction"><option value="in">Entrada de dinero</option><option value="out">Salida de dinero</option></select></label><Field label="Fecha" name="occurred_on" type="date" defaultValue={today} required/><Field label="Importe (MXN)" name="amount" type="number" min="0.01" step="0.01" required/><Field label="Categoría" name="category" required placeholder="Cobranza, gasto, ajuste…"/><Field className="span-two" label="Detalle" name="description" required placeholder="Motivo y referencia del movimiento"/><button className="button button-primary">Registrar movimiento</button></form>}{selected&&canWrite&&accounts.filter(account=>account.id!==selectedId).length>0&&<form className="team-form" onSubmit={onTransfer}><h3>Transferir entre cuentas</h3><label className="field"><span>Cuenta de destino</span><select name="destination_account_id" required defaultValue=""><option value="" disabled>Selecciona una cuenta</option>{accounts.filter(account=>account.id!==selectedId).map(account=><option key={account.id} value={account.id}>{account.name}</option>)}</select></label><Field label="Fecha" name="occurred_on" type="date" defaultValue={today} required/><Field label="Importe (MXN)" name="amount" type="number" min="0.01" step="0.01" required/><Field className="span-two" label="Detalle" name="description" required placeholder="Motivo y referencia de la transferencia"/><button className="button button-primary">Transferir desde {selected.name}</button></form>}{selected&&<div className="data-table-wrap"><table className="data-table"><thead><tr><th>FECHA</th><th>MOVIMIENTO</th><th>DETALLE</th><th>RESPONSABLE</th><th>IMPORTE</th><th/></tr></thead><tbody>{movements.map(item=>{const reversed=movements.some(row=>row.reversal_of_id===item.id);return <tr key={item.id}><td>{new Date(`${item.occurred_on}T12:00:00`).toLocaleDateString('es-MX')}</td><td><span className={`status-chip ${item.direction==='in'?'status-approved':'status-overdue'}`}>{item.direction==='in'?'Entrada':'Salida'}</span></td><td><b>{item.category}</b><small className="sub-cell">{item.description}{item.reversal_of_id&&' · Reversa'}</small></td><td>{item.created_by}</td><td>{item.direction==='in'?'+':'−'}{money(Number(item.amount))}</td><td>{canWrite&&!reversed&&(item.source_type==='manual'||item.source_type==='transfer')&&<button className="button button-small button-outline" onClick={()=>setCorrectionMovement(item)}>Corregir</button>}</td></tr>;})}</tbody></table>{!movements.length&&<EmptyState title="Sin movimientos de cuenta" body="El saldo inicial y cada entrada o salida se conservan para consulta."/>}</div>}</section>{correctionMovement&&<Modal title={correctionMovement.source_type==='transfer'?'Corregir transferencia':'Corregir movimiento de cuenta'} subtitle={`${correctionMovement.category} · ${money(Number(correctionMovement.amount))}`} onClose={()=>setCorrectionMovement(null)}><form className="form-grid" onSubmit={submitCorrection}><p className="muted-copy span-two">Se agregará una reversa enlazada al original{correctionMovement.source_type==='transfer'?' y a su contrapartida en la otra cuenta':''}. El movimiento original no se borra.</p><label className="field span-two"><span>Motivo de la corrección</span><textarea name="reason" minLength={5} maxLength={120} required placeholder="Describe qué dato o movimiento se corrige…"/></label><div className="modal-actions span-two"><button type="button" className="button button-outline" onClick={()=>setCorrectionMovement(null)}>Cancelar</button><button className="button button-primary">Registrar corrección</button></div></form></Modal>}</div>;
 }
 
-function SuppliersView({ items, canWrite, onSubmit }: { items: Supplier[]; canWrite: boolean; onSubmit: (event: FormEvent<HTMLFormElement>) => void }) {
-  return <div className="dashboard-grid"><section className="surface-card table-surface"><div className="table-toolbar"><div><span className="eyebrow">CATÁLOGO DE COMPRAS</span><h2>{items.length} proveedores</h2></div></div>{canWrite&&<form className="team-form" onSubmit={onSubmit}><h3>Nuevo proveedor</h3><Field className="span-two" label="Razón social / nombre" name="name" required/><Field label="RFC" name="rfc"/><Field label="Teléfono" name="phone" type="tel"/><Field label="Correo" name="email" type="email"/><label className="field"><span>Condiciones habituales</span><select name="payment_terms"><option value="cash">Contado</option><option value="credit">Crédito</option></select></label><Field label="Días de crédito" name="credit_days" type="number" min="0" max="365" defaultValue={0}/><button className="button button-primary">Guardar proveedor</button></form>}</section><section className="surface-card table-surface"><div className="table-toolbar"><div><span className="eyebrow">PROVEEDORES</span><h2>Condiciones comerciales</h2></div></div><div className="data-table-wrap"><table className="data-table"><thead><tr><th>PROVEEDOR</th><th>RFC / CONTACTO</th><th>CONDICIÓN</th><th>SALDO POR PAGAR</th><th>ESTADO</th></tr></thead><tbody>{items.map(item=><tr key={item.id}><td><b>{item.name}</b><small className="sub-cell">{item.email}</small></td><td>{item.rfc||'RFC pendiente'}<small className="sub-cell">{item.phone}</small></td><td>{item.payment_terms==='credit'?`Crédito · ${item.credit_days} días`:'Contado'}</td><td><b>{money(Number(item.current_balance))}</b></td><td><span className={`status-chip ${item.active?'status-approved':'status-overdue'}`}>{item.active?'Activo':'Inactivo'}</span></td></tr>)}</tbody></table>{!items.length&&<EmptyState title="Sin proveedores registrados" body="Agrega los proveedores y sus condiciones para usarlos en compras."/>}</div><p className="muted-copy">El saldo por pagar se calcula con las compras y los pagos vinculados.</p></section></div>;
+function SuppliersView({ items, canWrite, onSubmit }: { items: Supplier[]; canWrite: boolean; onSubmit: (event: FormEvent<HTMLFormElement>) => Promise<boolean> }) {
+  const [search, setSearch] = useState(''); const [createOpen, setCreateOpen] = useState(false);
+  const rows = items.filter(item => `${item.name} ${item.rfc} ${item.phone} ${item.email}`.toLocaleLowerCase().includes(search.toLocaleLowerCase()));
+  const totalPayable = items.reduce((sum,item)=>sum+Number(item.current_balance||0),0);
+  async function submit(event: FormEvent<HTMLFormElement>) { if (await onSubmit(event)) setCreateOpen(false); }
+  return <section className="surface-card table-surface suppliers-directory"><div className="table-toolbar"><div><span className="eyebrow">CATÁLOGO DE COMPRAS</span><h2>{items.length} proveedores</h2><p className="muted-copy">Cada proveedor se vincula con su subcuenta en Pasivo corriente · Proveedores.</p></div>{canWrite&&<button className="button button-primary" onClick={()=>setCreateOpen(true)}>＋ Nuevo proveedor</button>}</div><div className="supplier-summary-row"><article><small>PROVEEDORES ACTIVOS</small><b>{items.filter(item=>item.active).length}</b></article><article><small>SALDO POR PAGAR</small><b>{money(totalPayable)}</b></article><label className="supplier-search"><span>Buscar</span><input value={search} onChange={event=>setSearch(event.target.value)} placeholder="Nombre, RFC, teléfono o correo"/></label></div><div className="data-table-wrap supplier-table-wrap"><table className="data-table supplier-table"><thead><tr><th>PROVEEDOR</th><th>RFC</th><th>CONTACTO</th><th>CONDICIÓN DE PAGO</th><th>SALDO POR PAGAR</th><th>ESTADO</th></tr></thead><tbody>{rows.map(item=><tr key={item.id}><td><b>{item.name}</b><small className="sub-cell">Cuenta contable vinculada</small></td><td>{item.rfc||'—'}</td><td>{item.contact_name||'—'}<small className="sub-cell">{[item.phone,item.email].filter(Boolean).join(' · ')||'Sin datos de contacto'}</small></td><td>{item.payment_terms==='credit'?`Crédito · ${item.credit_days} días`:'Contado'}</td><td><b>{money(Number(item.current_balance))}</b></td><td><span className={`status-chip ${item.active?'status-approved':'status-overdue'}`}>{item.active?'Activo':'Inactivo'}</span></td></tr>)}</tbody></table>{!rows.length&&<EmptyState title={items.length?'Sin resultados':'Sin proveedores registrados'} body={items.length?'Prueba con otro nombre, RFC o dato de contacto.':'Agrega proveedores para usarlos en compras y consultarlos en el balance general.'}/>}</div><p className="muted-copy supplier-footnote">El saldo por pagar se calcula con las compras y pagos vinculados. Las pólizas de cada subcuenta se consultan desde Contabilidad.</p>{createOpen&&<Modal title="Nuevo proveedor" subtitle="Se agregará también una subcuenta bajo Pasivo corriente · Proveedores." onClose={()=>setCreateOpen(false)}><form className="form-grid" onSubmit={event=>void submit(event)}><Field className="span-two" label="Razón social / nombre" name="name" required/><Field label="RFC" name="rfc"/><Field label="Persona de contacto" name="contact_name"/><Field label="Teléfono" name="phone" type="tel"/><Field label="Correo" name="email" type="email"/><label className="field"><span>Condiciones habituales</span><select name="payment_terms"><option value="cash">Contado</option><option value="credit">Crédito</option></select></label><Field label="Días de crédito" name="credit_days" type="number" min="0" max="365" defaultValue={0}/><div className="modal-actions span-two"><button type="button" className="button button-outline" onClick={()=>setCreateOpen(false)}>Cancelar</button><button className="button button-primary">Guardar proveedor</button></div></form></Modal>}</section>;
 }
 
 function PurchasesView({ items, suppliers, inventory, accounts, canWrite, token, onItems, onSuppliers, onAccounts, onInventory, announce }: { items: Purchase[]; suppliers: Supplier[]; inventory: InventoryItem[]; accounts: FinancialAccount[]; canWrite: boolean; token: string; onItems: (rows: Purchase[]) => void; onSuppliers: (rows: Supplier[]) => void; onAccounts: (rows: FinancialAccount[]) => void; onInventory: (rows: InventoryItem[]) => void; announce: (message: string, type?: Notice['type']) => void }) {
@@ -1319,24 +1354,68 @@ function ProfitabilityView({ token, installations, projects, canManageAdjustment
   </div>;
 }
 
-function IntegrationsView({ token }: { token: string }) {
+function DriveFilesView({ token }: { token: string }) {
   const [drive, setDrive] = useState<{ connected: boolean; status: string; folder_name?: string; business_snapshot_available?: boolean; business_snapshot_schedule?: { enabled: boolean; interval_hours: number; status: string; last_attempt_at?: string | null; last_success_at?: string | null; next_due_at?: string | null; last_filename?: string | null; last_error_code?: string | null } } | null>(null);
+  const [files, setFiles] = useState<AdminFile[]>([]);
   const [loading, setLoading] = useState(true);
   const [exporting, setExporting] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
   const [savedFile, setSavedFile] = useState<{ filename: string; record_count: number; bytes: number } | null>(null);
+  const [preview, setPreview] = useState<AdminFile|null>(null);
+  const [previewUrl, setPreviewUrl] = useState('');
+  const [previewHtml, setPreviewHtml] = useState('');
+  const [previewBusy, setPreviewBusy] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
     setError('');
     try {
-      const result = await request<{ google_drive: typeof drive }>('/integrations', token);
+      const [result, rows] = await Promise.all([
+        request<{ google_drive: typeof drive }>('/integrations', token),
+        request<AdminFile[]>('/admin-files', token),
+      ]);
       setDrive(result.google_drive);
+      setFiles(rows);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudo consultar Drive.');
+      setError(err instanceof Error ? err.message : 'No se pudo consultar Drive / Files.');
     } finally { setLoading(false); }
   }, [token]);
   useEffect(() => { void load(); }, [load]);
+
+  async function uploadFiles(event: ChangeEvent<HTMLInputElement>) {
+    const selected = Array.from(event.target.files || []); event.target.value = '';
+    if (!selected.length) return;
+    setUploading(true); setError('');
+    try {
+      for (const file of selected) {
+        if (!/\.(pdf|docx)$/i.test(file.name)) throw new Error(`${file.name}: solo se aceptan PDF o DOCX.`);
+        if (file.size > 20 * 1024 * 1024) throw new Error(`${file.name}: supera el límite de 20 MB.`);
+        const response = await fetch(`${apiBase}/admin-files`, { method: 'PUT', headers: { Authorization: `Bearer ${token}`, 'X-File-Name': encodeURIComponent(file.name), 'X-Content-Type': file.type || (file.name.toLowerCase().endsWith('.pdf') ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') }, body: file });
+        if (!response.ok) { const body = await response.json().catch(()=>({})); throw new Error(body.detail || `No se pudo cargar ${file.name}.`); }
+      }
+      await load();
+    } catch (err) { setError(err instanceof Error ? err.message : 'No se pudieron cargar los archivos.'); }
+    finally { setUploading(false); }
+  }
+
+  async function openFile(file: AdminFile) {
+    setPreview(file); setPreviewUrl(''); setPreviewHtml(''); setPreviewBusy(true); setError('');
+    try {
+      const response = await fetch(`${apiBase}/admin-files/${file.id}/content`, { headers: { Authorization: `Bearer ${token}` } });
+      if (!response.ok) { const body = await response.json().catch(()=>({})); throw new Error(body.detail || 'No se pudo abrir el archivo.'); }
+      const blob = await response.blob();
+      if (file.content_type === 'application/pdf') setPreviewUrl(URL.createObjectURL(blob));
+      else {
+        const { default: mammoth } = await import('mammoth');
+        const converted = await mammoth.convertToHtml({ arrayBuffer: await blob.arrayBuffer() });
+        setPreviewHtml(DOMPurify.sanitize(converted.value, { USE_PROFILES: { html: true } }));
+      }
+    } catch (err) { setError(err instanceof Error ? err.message : 'No se pudo abrir el archivo.'); setPreview(null); }
+    finally { setPreviewBusy(false); }
+  }
+
+  function closePreview() { if (previewUrl) URL.revokeObjectURL(previewUrl); setPreviewUrl(''); setPreviewHtml(''); setPreview(null); }
 
   async function exportData() {
     setExporting(true);
@@ -1359,11 +1438,10 @@ function IntegrationsView({ token }: { token: string }) {
       : drive?.status === 'credentials_not_configured' ? 'Pendiente: faltan credenciales de servicio'
         : 'Sin conexión · revisa carpeta y permisos de Drive';
 
-  return <div className="page-content">
-    <div className="page-heading"><div><span className="eyebrow">ADMINISTRACIÓN / DATOS</span><h1>Integraciones y respaldo</h1><p>Revisa las conexiones externas y la copia periódica de los datos empresariales.</p></div><button className="button button-outline" onClick={() => void load()} disabled={loading}>{loading ? 'Consultando…' : 'Actualizar estado'}</button></div>
+  return <div className="drive-files-layout">
     <div className="dashboard-grid">
       <section className="surface-card table-surface">
-        <div className="section-title"><div><span className="eyebrow">ALMACENAMIENTO PRIVADO</span><h2>Google Drive</h2></div><span className={`status-chip ${connected ? 'status-approved' : 'status-overdue'}`}>{connected ? 'Conectado' : 'Pendiente'}</span></div>
+        <div className="section-title"><div><span className="eyebrow">ALMACENAMIENTO PRIVADO</span><h2>Google Drive</h2></div><div className="drive-actions"><span className={`status-chip ${connected ? 'status-approved' : 'status-overdue'}`}>{connected ? 'Conectado' : 'Pendiente'}</span><button className="button button-outline" onClick={() => void load()} disabled={loading}>{loading ? 'Consultando…' : 'Actualizar'}</button></div></div>
         <p className="muted-copy">{connectionLabel}</p>
         <div className="integration-data-list"><p><b>Respaldo automático:</b> {drive?.business_snapshot_schedule?.enabled ? `cada ${drive.business_snapshot_schedule.interval_hours} h. ` : 'Pendiente de configurar Drive. '}{drive?.business_snapshot_schedule?.last_success_at ? `Último respaldo correcto: ${new Date(drive.business_snapshot_schedule.last_success_at).toLocaleString('es-MX')}.` : 'Aún no hay un respaldo automático confirmado.'}{drive?.business_snapshot_schedule?.status === 'failed' && ' El último intento falló; el sistema reintentará automáticamente.'}</p><p><b>Exportación manual:</b> JSON descargable, máximo 64 MB; se genera al solicitarla y se guarda en la carpeta privada configurada.</p><p><b>Historial incluido:</b> clientes, cotizaciones, proyectos, órdenes, inventario, movimientos, compras, pagos, cuentas, gastos, ajustes, history cards y perfiles/roles del equipo.</p><p><b>Datos excluidos:</b> hashes de contraseña, tokens de sesión, credenciales y metadatos de integración, claves/endpoints push y recibos técnicos de sincronización offline.</p></div>
         <div className="notice warning"><b>Datos sensibles</b><span>La exportación contiene información de contacto y financiera. Mantén la carpeta de Drive compartida solo con personal autorizado.</span></div>
@@ -1372,11 +1450,13 @@ function IntegrationsView({ token }: { token: string }) {
         <button className="button button-primary" onClick={() => void exportData()} disabled={!connected || exporting || loading}>{exporting ? 'Exportando datos…' : 'Guardar exportación en Drive'}</button>
         {!connected && <small className="muted-copy">Configura la carpeta privada y la cuenta de servicio desde Factory para habilitar la exportación.</small>}
       </section>
-      <section className="surface-card table-surface">
+      <section className="surface-card table-surface drive-contact-note">
         <span className="eyebrow">CANALES DE CONTACTO</span><h2>WhatsApp</h2><p className="muted-copy">Disponible como click-to-chat. El equipo abre la conversación y adjunta los documentos; el sistema no envía mensajes automáticamente.</p>
         <hr/><span className="eyebrow">DOCUMENTACIÓN</span><h2>Contratos y firma electrónica</h2><p className="muted-copy">Pendiente de plantillas legales aprobadas, política de privacidad y selección de proveedor para firma y verificación.</p>
       </section>
     </div>
+    <section className="surface-card table-surface drive-file-library"><div className="table-toolbar"><div><span className="eyebrow">BIBLIOTECA PRIVADA</span><h2>{files.length} archivos</h2><p className="muted-copy">PDF y Word guardados en Drive privado; visibles para administración.</p></div><label className={`button button-primary drive-upload ${!connected||uploading?'disabled':''}`}>{uploading?'Subiendo…':'＋ Agregar archivos'}<input type="file" accept="application/pdf,.docx" multiple disabled={!connected||uploading} onChange={event=>void uploadFiles(event)}/></label></div>{error&&<p className="error-message" role="alert">{error}</p>}<div className="drive-file-grid">{files.map(file=><button type="button" className="drive-file-card" key={file.id} onClick={()=>void openFile(file)}><span className={`drive-file-icon ${file.content_type==='application/pdf'?'pdf':'docx'}`}>{file.content_type==='application/pdf'?'PDF':'DOC'}</span><span className="drive-file-copy"><b>{file.filename}</b><small>{(file.byte_size/1024/1024).toFixed(2)} MB · {new Date(file.created_at).toLocaleDateString('es-MX')}</small></span><i>↗</i></button>)}{!files.length&&!loading&&<div className="drive-file-empty">{connected?<><b>Biblioteca lista para archivos</b><span>Agrega documentos PDF o Word desde aquí.</span></>:<><b>Drive requiere configuración</b><span>Conecta la carpeta privada para cargar y abrir documentos.</span></>}</div>}</div></section>
+    {preview&&<div className="modal-scrim drive-preview-scrim" onMouseDown={event=>{if(event.target===event.currentTarget)closePreview();}}><section className="modal-card modal-wide drive-preview-modal" role="dialog" aria-modal="true"><header className="modal-header"><div><span className="eyebrow">VISTA PREVIA PRIVADA</span><h2>{preview.filename}</h2><p>Documento recuperado de Google Drive con tu sesión autorizada.</p></div><button className="drawer-close" onClick={closePreview} aria-label="Cerrar vista previa">×</button></header>{previewBusy?<div className="drive-preview-loading">Preparando vista previa…</div>:preview.content_type==='application/pdf'?<iframe className="drive-preview-pdf" src={previewUrl} title={`Vista previa de ${preview.filename}`}/>:<article className="drive-preview-docx" dangerouslySetInnerHTML={{__html:previewHtml}}/>}</section></div>}
   </div>;
 }
 
