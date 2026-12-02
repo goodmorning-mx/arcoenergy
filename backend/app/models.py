@@ -51,6 +51,23 @@ class QuotePackage(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc, onupdate=now_utc)
 
 
+class QuotePriceCatalog(Base):
+    """Commercial price list transcribed from stakeholder-provided promotion tables."""
+    __tablename__ = "ae_quote_price_catalog"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    panel_count: Mapped[int] = mapped_column(Integer, unique=True, nullable=False)
+    period_label: Mapped[str] = mapped_column(String(80), default="")
+    generation_estimate_bimonthly: Mapped[float] = mapped_column(Numeric(12, 2), nullable=False)
+    list_price_mxn: Mapped[float] = mapped_column(Numeric(12, 2), nullable=False)
+    down_payment_percent: Mapped[float] = mapped_column(Numeric(5, 2), default=50)
+    term_months: Mapped[int] = mapped_column(Integer, default=6)
+    bimonthly_savings_estimate: Mapped[float] = mapped_column(Numeric(12, 2), nullable=False)
+    cash_discount_percent: Mapped[float] = mapped_column(Numeric(5, 2), default=5)
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True)
+    updated_by: Mapped[str] = mapped_column(String(180), default="")
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc, onupdate=now_utc)
+
+
 class Quote(Base):
     __tablename__ = "ae_quotes"
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from calendar import monthrange
 from datetime import date, datetime, timedelta, timezone
-from decimal import Decimal, InvalidOperation, ROUND_DOWN
+from decimal import Decimal, InvalidOperation, ROUND_DOWN, ROUND_HALF_UP
 import hashlib
 import json
 from io import BytesIO
@@ -33,7 +33,7 @@ from app.config import get_settings
 from app.database import create_database_engine
 from app.drive_storage import download_private_file, folder_status, save_private_file, save_quote_pdf
 from app.drive_archive import archive_business_snapshot
-from app.models import AccountingAccount, AccountingEntry, AccountingLine, Activity, AdminFile, BusinessSnapshotRun, CashMovement, Customer, CustomerPayment, FinancialAccount, FollowUp, HistoryCard, HistoryCardReview, Installation, InstallationAssignment, InventoryCategory, InventoryItem, InventoryMovement, OfflineOperation, Project, ProjectExpense, ProfitabilityAdjustment, Purchase, PurchaseCorrection, PurchaseLine, PushSubscription, Quote, QuotePackage, Receivable, Sale, SaleCorrection, Supplier, SupplierPayment, WorkOrderMaterial
+from app.models import AccountingAccount, AccountingEntry, AccountingLine, Activity, AdminFile, BusinessSnapshotRun, CashMovement, Customer, CustomerPayment, FinancialAccount, FollowUp, HistoryCard, HistoryCardReview, Installation, InstallationAssignment, InventoryCategory, InventoryItem, InventoryMovement, OfflineOperation, Project, ProjectExpense, ProfitabilityAdjustment, Purchase, PurchaseCorrection, PurchaseLine, PushSubscription, Quote, QuotePackage, QuotePriceCatalog, Receivable, Sale, SaleCorrection, Supplier, SupplierPayment, WorkOrderMaterial
 from app.reminders import send_due_followup_pushes
 from app.roles import ROLE_LABELS, ROLE_PERMISSIONS, canonical_role
 from app.time_utils import BUSINESS_TIMEZONE, business_today
@@ -334,6 +334,17 @@ class QuotePackageInput(BaseModel):
     def validate_default_inverter(self) -> None:
         if self.default_inverter not in {item.name for item in self.inverter_options}:
             raise HTTPException(422, "El inversor predeterminado debe existir en las opciones del paquete.")
+
+
+class QuotePriceCatalogInput(BaseModel):
+    period_label: str = Field(min_length=1, max_length=80)
+    generation_estimate_bimonthly: Decimal = Field(ge=0, le=1_000_000)
+    list_price_mxn: Decimal = Field(gt=0, le=100_000_000)
+    down_payment_percent: Decimal = Field(gt=0, le=100)
+    term_months: int = Field(ge=1, le=60)
+    bimonthly_savings_estimate: Decimal = Field(ge=0, le=100_000_000)
+    cash_discount_percent: Decimal = Field(ge=0, le=100)
+    enabled: bool = True
 
 
 class FollowUpDoneInput(BaseModel):
@@ -1225,6 +1236,26 @@ def append_history_card(data: HistoryCardInput, identity: AuthIdentity = Depends
     return _serialize(row)
 
 
+def _serialize_quote_promotion(row: QuotePriceCatalog) -> dict:
+    cent = Decimal("0.01")
+    list_price = Decimal(row.list_price_mxn)
+    down_payment = (list_price * Decimal(row.down_payment_percent) / Decimal("100")).quantize(cent, rounding=ROUND_HALF_UP)
+    financed = list_price - down_payment
+    bimonthly_count = (row.term_months + 1) // 2
+    cash_price = (list_price * (Decimal("100") - Decimal(row.cash_discount_percent)) / Decimal("100")).quantize(cent, rounding=ROUND_HALF_UP)
+    return {
+        **_serialize(row),
+        "initial_payment_mxn": down_payment,
+        "financed_balance_mxn": financed,
+        "monthly_payment_mxn": (financed / row.term_months).quantize(cent, rounding=ROUND_HALF_UP),
+        "bimonthly_payment_mxn": (financed / bimonthly_count).quantize(cent, rounding=ROUND_HALF_UP),
+        "bimonthly_payment_count": bimonthly_count,
+        "monthly_installments_total_mxn": financed,
+        "investment_total_mxn": list_price,
+        "cash_price_mxn": cash_price,
+    }
+
+
 @router.get("/catalog", dependencies=[Depends(require_permissions(auth_service, "quotes:read"))])
 def catalog(db: Session = Depends(get_db)):
     rows = db.scalars(select(QuotePackage).order_by(QuotePackage.panel_count)).all()
@@ -1239,11 +1270,41 @@ def catalog(db: Session = Depends(get_db)):
             "price_mxn": Decimal(row.panel_unit_price) * row.panel_count + Decimal(row.structure_price) + inverter_price,
             "catalog_status": "approved" if row.pricing_approved else "pending_approval",
         })
+    price_rows = db.scalars(select(QuotePriceCatalog).order_by(QuotePriceCatalog.panel_count)).all()
+    promotions = [_serialize_quote_promotion(row) for row in price_rows]
     return {
         "packages": packages,
+        "promotions": promotions,
         "payment_methods": ["Contado", "Financiamiento", "Plan 24"],
-        "catalog_note": "Configura los precios y condiciones comerciales vigentes antes de cotizar.",
+        "catalog_note": "Tabla comercial recibida para noviembre de 2026. Revisa periodo y condiciones antes de usarla en nuevas propuestas.",
+        "promotion_notes": [
+            "Pagos flexibles con 50% de enganche a 6 meses sin intereses, según la tabla vigente en cada fila.",
+            "5% de descuento en pago de contado.",
+            "Aplica restricciones: fila de un panel en losa plana.",
+            "Precios pueden variar sin previo aviso.",
+            "La unidad de generación se conserva como aparece en el documento (kW por bimestre); confirmar unidad antes de presentarla como dato energético.",
+            "La última parcialidad puede ajustarse por redondeo a centavos.",
+        ],
     }
+
+
+@router.put("/catalog/promotions/{panel_count}", dependencies=[Depends(require_permissions(auth_service, "team:manage"))])
+def update_catalog_promotion(panel_count: int, data: QuotePriceCatalogInput, identity: AuthIdentity = Depends(identity_dependency(auth_service)), db: Session = Depends(get_db)):
+    if not 4 <= panel_count <= 20:
+        raise HTTPException(422, "La promoción debe tener de 4 a 20 paneles.")
+    row = db.scalar(select(QuotePriceCatalog).where(QuotePriceCatalog.panel_count == panel_count))
+    if row is None:
+        row = QuotePriceCatalog(panel_count=panel_count)
+        db.add(row)
+    for field in (
+        "period_label", "generation_estimate_bimonthly", "list_price_mxn", "down_payment_percent",
+        "term_months", "bimonthly_savings_estimate", "cash_discount_percent", "enabled",
+    ):
+        setattr(row, field, getattr(data, field))
+    row.period_label = data.period_label.strip()
+    row.updated_by = identity.email
+    db.commit(); db.refresh(row)
+    return _serialize(row)
 
 
 @router.put("/catalog/{panel_count}", dependencies=[Depends(require_permissions(auth_service, "team:manage"))])
