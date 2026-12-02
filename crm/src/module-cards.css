@@ -80,3 +80,30 @@
 .supplier-footnote{padding:0 16px 8px}
 @media(max-width:1180px){.dashboard-info-overview,.dashboard-package-overview{grid-template-columns:1fr}.dashboard-info-overview .dashboard-sales-indicators{grid-template-columns:repeat(4,minmax(0,1fr))}.dashboard-package-head{min-height:0;flex-direction:row;align-items:center}.dashboard-package-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:720px){.dashboard-info-overview .dashboard-sales-indicators{grid-template-columns:repeat(2,minmax(0,1fr))}.dashboard-info-overview .dashboard-sales-indicators article{min-height:112px;padding:14px}.dashboard-package-head{align-items:flex-start;flex-direction:column}.dashboard-package-grid{grid-template-columns:1fr}.supplier-summary-row{grid-template-columns:1fr 1fr}.supplier-search{grid-column:1/-1}}
+.quote-price-catalog{padding:18px 18px 16px}
+.quote-price-toolbar{align-items:flex-start}
+.quote-price-toolbar h2{margin:4px 0 6px;font-size:20px}
+.quote-price-toolbar .muted-copy{margin:0;max-width:680px}
+.quote-catalog-actions{align-items:center}
+.quote-catalog-actions select{min-height:39px;padding:8px 10px;border:1px solid #dce5dd;border-radius:9px;background:#fff;color:#33483c}
+.quote-catalog-source{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:14px 10px 10px;padding:11px 13px;border:1px solid #e5ede6;border-radius:10px;background:#f6faf6;color:#355444;font-size:11px}
+.quote-catalog-source span{color:#718078}
+.quote-pricing-table-wrap,.quote-technical-table-wrap{padding:0 10px 10px!important}
+.quote-pricing-table{min-width:1640px}
+.quote-pricing-table thead th,.quote-technical-table thead th{height:44px;background:#f4f7f4;color:#66766c;font-size:10px;font-weight:750;letter-spacing:.025em;white-space:normal}
+.quote-pricing-table tbody td{height:56px;padding-top:9px;padding-bottom:9px;font-size:11px;white-space:nowrap}
+.quote-pricing-table tbody tr:hover,.quote-technical-table tbody tr:hover{background:#f7faf7}
+.quote-pricing-table .sub-cell{margin-top:4px;font-size:9px}
+.quote-catalog-row-actions{display:grid;justify-items:start;gap:5px}
+.quote-catalog-row-actions .button{white-space:nowrap}
+.quote-technical-link{padding:2px 0;border:0;background:none;color:#176c4e;font-size:10px;font-weight:700;white-space:nowrap;cursor:pointer}
+.quote-price-footnotes{display:grid;gap:4px;margin:5px 10px 13px;padding:12px 13px;border-left:3px solid #d8a84c;border-radius:0 9px 9px 0;background:#fffaf0}
+.quote-price-footnotes p{margin:0;color:#766648;font-size:10px;line-height:1.5}
+.quote-technical-details{margin:0 10px;border:1px solid #e5ebe6;border-radius:10px;background:#fff}
+.quote-technical-details summary{padding:13px 15px;color:#315342;font-size:12px;font-weight:750;cursor:pointer}
+.quote-technical-details>p{padding:0 15px;margin:0 0 12px}
+.quote-technical-toolbar{display:flex;align-items:end;gap:10px;padding:0 14px 12px}
+.quote-technical-toolbar .field{min-width:190px}
+.quote-technical-table{min-width:930px}
+.quote-technical-table tbody td{height:52px;padding-top:8px;padding-bottom:8px;font-size:11px}
+@media(max-width:720px){.quote-price-catalog{padding:13px 10px}.quote-price-toolbar{align-items:stretch;flex-direction:column}.quote-catalog-actions{width:100%;align-items:stretch}.quote-catalog-actions select,.quote-catalog-actions .button{flex:1;min-width:0}.quote-catalog-source{align-items:flex-start;flex-direction:column}.quote-pricing-table-wrap,.quote-technical-table-wrap{padding:0 3px 8px!important}.quote-technical-details{margin:0 3px}.quote-technical-toolbar{align-items:stretch;flex-direction:column}.quote-technical-toolbar .field{min-width:0}}
