@@ -37,6 +37,7 @@ function App() {
   const [inverter, setInverter] = useState('');
   const { identity, accessToken, logout, login, refreshSession, loading: authLoading, error: authError } = useAuth();
   const [loginError, setLoginError] = useState('');
+  const [rememberDevice, setRememberDevice] = useState(false);
   const [workInstallId, setWorkInstallId] = useState('');
   const [actionMessage, setActionMessage] = useState('');
   const [notificationMessage, setNotificationMessage] = useState('');
@@ -348,7 +349,7 @@ function App() {
   if (isLoginRoute && identity && accessToken) { window.location.replace('/app/'); return null; }
   if (!identity || !accessToken) {
     if (!isLoginRoute) window.history.replaceState(null, '', '/app/login');
-    return <div className="login-page"><section className="login-sheet"><div className="eyebrow">ARCOENERGY · CAMPO</div><h1>Iniciar sesión</h1><p>Acceso para personal y clientes autorizados.</p><form onSubmit={async event => {event.preventDefault(); const form=new FormData(event.currentTarget); setLoginError(''); try {await login(String(form.get('email')),String(form.get('password')),true); window.location.replace('/app/');} catch(err) {setLoginError(err instanceof Error?err.message:authError||'No se pudo iniciar sesión.');}}}><label>Correo electrónico<input name="email" type="email" autoComplete="username" required /></label><label>Contraseña<input name="password" type="password" autoComplete="current-password" required /></label>{loginError&&<p role="alert">{loginError}</p>}<button className="button dark full" disabled={authLoading}>{authLoading?'Iniciando…':'Entrar'}</button></form><a href="/crm/login">Acceso de administración</a></section></div>;
+    return <div className="login-page"><section className="login-sheet"><div className="eyebrow">ARCOENERGY · CAMPO</div><h1>Iniciar sesión</h1><p>Acceso para personal y clientes autorizados.</p><form onSubmit={async event => {event.preventDefault(); const form=new FormData(event.currentTarget); setLoginError(''); try {await login(String(form.get('email')),String(form.get('password')),rememberDevice); window.location.replace('/app/');} catch(err) {setLoginError(err instanceof Error?err.message:authError||'No se pudo iniciar sesión.');}}}><label>Correo electrónico<input name="email" type="email" autoComplete="username" required /></label><label>Contraseña<input name="password" type="password" autoComplete="current-password" required /></label><label className="remember-device"><input type="checkbox" name="remember_device" checked={rememberDevice} onChange={event=>setRememberDevice(event.target.checked)}/><span>Mantener mi sesión iniciada en este equipo</span></label><small className="remember-device-help">Si no la marcas, la sesión se conserva solo en esta pestaña y se elimina al cerrarla.</small>{loginError&&<p role="alert">{loginError}</p>}<button className="button dark full" disabled={authLoading}>{authLoading?'Iniciando…':'Entrar'}</button></form><a href="/crm/login">Acceso de administración</a></section></div>;
   }
   if (isLoginRoute) { window.location.replace('/app/'); return null; }
   if (identity?.roles.includes('cliente')) return <ClientPortal accessToken={accessToken||''} onLogout={()=>void logoutFieldUser()}/>;
