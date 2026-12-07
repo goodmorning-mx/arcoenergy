@@ -223,6 +223,8 @@ async function verifySurface(route) {
         return true;
       };
       if (!set('email', 'session-check@arcoenergy.example') || !set('password', 'test-only-session-password')) return false;
+      const remember = document.querySelector('input[name="remember_device"]');
+      if (remember && !remember.checked) remember.click();
       document.querySelector('form')?.requestSubmit();
       return true;
     })()`, 'login form render and submit');
@@ -401,6 +403,34 @@ async function verifySurface(route) {
     await waitFor(`!document.querySelector('input[name=password]') && Boolean(localStorage.getItem('arcoenergy-auth-tokens'))`, 'session retention through temporary refresh outage');
     await evaluate("document.querySelector('button[title=\"Cerrar sesión\"]')?.click()");
     await waitFor(`location.pathname.endsWith('/login') && Boolean(document.querySelector('input[name=password]')) && !localStorage.getItem('arcoenergy-auth-tokens')`, 'explicit logout clearing the saved session');
+    failRefreshesRemaining = 0;
+    await waitFor("Boolean(document.querySelector('input[name=email]')) && Boolean(document.querySelector('input[name=password]'))", 'login form restored after logout');
+    await evaluate(`(() => {
+      const set = (name, value) => {
+        const input = document.querySelector('input[name="' + name + '"]');
+        if (!input) return false;
+        const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+        setter.call(input, value);
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+        return true;
+      };
+      const remember = document.querySelector('input[name="remember_device"]');
+      if (remember?.checked) remember.click();
+      if (!set('email', 'session-check@arcoenergy.example') || !set('password', 'test-only-session-password')) throw new Error('CRM login inputs were not available');
+      document.querySelector('form')?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    })()`);
+    try {
+      await waitFor("Boolean(sessionStorage.getItem('arcoenergy-auth-tokens')) && !localStorage.getItem('arcoenergy-auth-tokens')", 'session-only token storage when remember-device is unchecked');
+    } catch (error) {
+      fail(`${error.message}; second login calls=${loginCount}, state=${await evaluate("JSON.stringify({path:location.pathname,loginVisible:Boolean(document.querySelector('input[name=password]')),email:document.querySelector('input[name=email]')?.value,passwordLength:document.querySelector('input[name=password]')?.value.length,buttonDisabled:document.querySelector('form button[type=submit]')?.disabled,remember:document.querySelector('input[name=remember_device]')?.checked,local:localStorage.getItem('arcoenergy-auth-tokens'),session:sessionStorage.getItem('arcoenergy-auth-tokens'),body:document.body.innerText.slice(0,500)})")}`);
+    }
+    await send('Page.reload');
+    try {
+      await waitFor(`!document.querySelector('input[name=password]') && Boolean(sessionStorage.getItem('arcoenergy-auth-tokens'))`, 'session-only login restored after page reload');
+    } catch (error) {
+      fail(`${error.message}; refresh calls=${refreshCount}; state=${await evaluate("JSON.stringify({path:location.pathname,loginVisible:Boolean(document.querySelector('input[name=password]')),remember:document.querySelector('input[name=remember_device]')?.checked,local:localStorage.getItem('arcoenergy-auth-tokens'),session:sessionStorage.getItem('arcoenergy-auth-tokens'),body:document.body.innerText.slice(0,500)})")}`);
+    }
   } finally {
     if (socket && socket.readyState < WebSocket.CLOSING) socket.close();
     child.kill('SIGTERM');
