@@ -12,6 +12,7 @@ import { addCalendarDaysToIsoDate, addLocalCalendarDays, localDateInputValue } f
 import './inventory-labels.css';
 import './integrations.css';
 import './receivables-calendar.css';
+import './catalog-collection-calendar.css';
 import './module-cards.css';
 import './project-expenses.css';
 
@@ -685,7 +686,7 @@ export default function App() {
         {view === 'proveedores' && <SuppliersView items={suppliers} canWrite={can('suppliers:manage')} onSubmit={createSupplier} />}
         {view === 'compras' && <PurchasesView items={purchases} suppliers={suppliers} inventory={inventory} accounts={accounts} canWrite={can('purchases:write')} token={accessToken || ''} onItems={setPurchases} onSuppliers={setSuppliers} onAccounts={setAccounts} onInventory={setInventory} announce={announce} />}
         {view === 'reportes' && <><OperationsReportView token={accessToken || ''} /><ProfitabilityView token={accessToken || ''} installations={installations} projects={projects} canManageAdjustments={can('accounts:manage')} /></>}
-        {view === 'catalogo' && <CatalogView catalog={catalog} onSave={savePackage} onSavePromotion={saveQuotePromotion} />}
+        {view === 'catalogo' && <CatalogView catalog={catalog} receivables={receivables} customers={customers} onSave={savePackage} onSavePromotion={saveQuotePromotion} />}
         {view === 'equipo' && <TeamView members={team} roleDefinitions={roleDefinitions} loading={teamLoading} error={teamError} name={teamName} email={teamEmail} password={teamPassword} role={teamRole} busy={teamBusy} onName={setTeamName} onEmail={setTeamEmail} onPassword={setTeamPassword} onRole={setTeamRole} onSubmit={createMember} onUpdateRole={updateMemberRole} />}
         {view === 'integraciones' && <DriveFilesView token={accessToken || ''} />}
         {view === 'historial' && <HistoryCardsView token={accessToken || ''} announce={announce} />}
@@ -1553,7 +1554,45 @@ function InstallationsView({ items, projects, customers, team, canWrite, token, 
   return <><div className="installation-board-toolbar">{canWrite&&<button className="button button-primary" onClick={()=>setCreateOpen(true)}>＋ Asignar instalación</button>}</div><div className="installation-kanban">{groups.map(group=><section className="installation-column" key={group.key}><header className="installation-column-head"><h3>{group.title}</h3><span>{group.rows.length}</span></header><div className="installation-column-body">{group.rows.map(item=><article className="installation-card" key={item.id}><div className="project-card-head"><span className="eyebrow">{item.project?.code||item.folio||'Orden'}</span><span className="status-chip">{item.status}</span></div><h4>{item.project?.name||item.customer?.name||'Instalación'}</h4><p>{item.customer?.name||'Cliente'} · {item.customer?.city||'Ubicación pendiente'}</p><p>{item.customer?.phone||'Sin teléfono'} · {item.customer?.email||'Sin correo'}</p><small>{item.scheduled_at?new Date(item.scheduled_at).toLocaleString('es-MX'):'Por programar'}</small><small>Cuadrilla: {(item.assigned_installers||[item.lead_installer]).filter(Boolean).join(', ')||'Sin asignar'} · {(item.confirmed_installers?.length||0)} confirmadas</small><div className="installation-card-materials">{item.materials?.length?item.materials.map(m=><small key={m.id}><b>{m.item_name}</b> · {m.consumed_quantity}/{m.requested_quantity} usados · {m.shortage_quantity>0?`faltan ${m.shortage_quantity}`:'stock cubierto'}</small>):<small>Sin materiales solicitados</small>}</div></article>)}{!group.rows.length&&<p className="muted-copy">No hay órdenes en esta etapa.</p>}</div></section>)}</div>{createOpen&&<Modal title="Asignar instalación" subtitle="La orden aparecerá en el tablero de coordinación y en la PWA de la cuadrilla." onClose={()=>setCreateOpen(false)} wide><form className="form-grid" onSubmit={create}><label className="field"><span>Cliente</span><select name="customer_id" required defaultValue=""><option value="">Selecciona cliente</option>{customers.map(x=><option key={x.id} value={x.id}>{x.name} · {x.city}</option>)}</select></label><label className="field"><span>Proyecto existente (opcional)</span><select name="project_id" defaultValue=""><option value="">Crear proyecto automáticamente</option>{projects.map(x=><option key={x.id} value={x.id}>{x.code} · {x.name}</option>)}</select></label><label className="field span-two"><span>Cuadrilla instaladora</span><select name="assigned_installers" multiple required size={Math.min(5,Math.max(2,team.filter(x=>x.roles.includes('instalador')).length))}>{team.filter(x=>x.roles.includes('instalador')).map(x=><option key={x.id} value={x.email}>{x.name} · {x.email}</option>)}</select><small>Selecciona una o más cuentas; la primera será responsable.</small></label><Field label="Fecha y hora" name="scheduled_at" type="datetime-local"/><Field label="Instrucciones" name="notes" placeholder="Alcance y detalles"/><div className="modal-actions span-two"><button type="button" className="button button-outline" onClick={()=>setCreateOpen(false)}>Cancelar</button><button className="button button-primary">Asignar orden</button></div></form></Modal>}</>;
 }
 
-function CatalogView({ catalog, onSave, onSavePromotion }: { catalog: CatalogPayload | null; onSave: (event: FormEvent<HTMLFormElement>, item: Package) => Promise<boolean>; onSavePromotion: (event: FormEvent<HTMLFormElement>, panelCount: number) => Promise<boolean> }) {
+function CatalogCollectionOverview({ items, customers }: { items: Receivable[]; customers: Customer[] }) {
+  const today = cancunDate();
+  const [month, setMonth] = useState(today.slice(0, 7));
+  const [selected, setSelected] = useState('');
+  const [year, monthNumber] = month.split('-').map(Number);
+  const daysInMonth = new Date(Date.UTC(year, monthNumber, 0)).getUTCDate();
+  const firstWeekday = new Date(Date.UTC(year, monthNumber - 1, 1, 12)).getUTCDay();
+  const openRows = items.filter(item => Number(item.balance) > 0);
+  const dayMap = new Map<string, Receivable[]>();
+  openRows.forEach(item => dayMap.set(item.due_date, [...(dayMap.get(item.due_date) || []), item]));
+  const nextWeek = addCalendarDaysToIsoDate(today, 7);
+  const upcoming = openRows.filter(item => item.due_date >= today).sort((a, b) => a.due_date.localeCompare(b.due_date));
+  const previewRows = (selected ? dayMap.get(selected) || [] : upcoming).slice(0, 4);
+  const overdueRows = openRows.filter(item => item.due_date < today);
+  const weekRows = openRows.filter(item => item.due_date >= today && item.due_date <= nextWeek);
+  function moveMonth(delta: number) {
+    const next = new Date(Date.UTC(year, monthNumber - 1 + delta, 1, 12));
+    setMonth(`${next.getUTCFullYear()}-${String(next.getUTCMonth() + 1).padStart(2, '0')}`);
+    setSelected('');
+  }
+  return <section className="catalog-collection-overview" aria-label="Resumen del calendario de cobranza">
+    <div className="catalog-mini-calendar">
+      <div className="catalog-calendar-header"><div><span className="eyebrow">COBRANZA</span><h2>Calendario de pagos</h2></div><div className="catalog-calendar-controls"><button type="button" aria-label="Mes anterior" onClick={() => moveMonth(-1)}>‹</button><b>{new Date(Date.UTC(year, monthNumber - 1, 15, 12)).toLocaleDateString('es-MX', { month: 'short', year: 'numeric', timeZone: 'UTC' })}</b><button type="button" aria-label="Mes siguiente" onClick={() => moveMonth(1)}>›</button></div></div>
+      <div className="catalog-calendar-grid">{['D', 'L', 'M', 'M', 'J', 'V', 'S'].map((day, index) => <b className="catalog-calendar-weekday" key={`${day}-${index}`}>{day}</b>)}{Array.from({ length: firstWeekday }, (_, index) => <span className="catalog-calendar-blank" key={`blank-${index}`} />)}{Array.from({ length: daysInMonth }, (_, index) => {
+        const day = index + 1;
+        const iso = `${month}-${String(day).padStart(2, '0')}`;
+        const rows = dayMap.get(iso) || [];
+        const total = rows.reduce((sum, row) => sum + Number(row.balance), 0);
+        return <button type="button" key={iso} className={`catalog-calendar-day ${iso === today ? 'today' : ''} ${iso === selected ? 'selected' : ''} ${rows.length ? 'has-payments' : ''}`} aria-current={iso === today ? 'date' : undefined} aria-label={`${day}: ${rows.length} pagos por ${money(total)}`} onClick={() => setSelected(selected === iso ? '' : iso)}><span>{day}</span>{rows.length > 0 && <small>{money(total)}</small>}</button>;
+      })}</div>
+    </div>
+    <aside className="catalog-collection-summary"><div className="catalog-summary-heading"><div><span className="eyebrow">RESUMEN</span><h2>{selected ? `Pagos · ${new Date(`${selected}T12:00:00`).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' })}` : 'Cobranza próxima'}</h2></div>{selected && <button type="button" className="catalog-summary-reset" onClick={() => setSelected('')}>Próximos</button>}</div>
+      <div className="catalog-summary-metrics"><div><small>SALDO PENDIENTE</small><b>{money(openRows.reduce((sum, row) => sum + Number(row.balance), 0))}</b></div><div><small>VENCIDO</small><b>{money(overdueRows.reduce((sum, row) => sum + Number(row.balance), 0))}</b></div><div><small>PRÓXIMOS 7 DÍAS</small><b>{money(weekRows.reduce((sum, row) => sum + Number(row.balance), 0))}</b></div></div>
+      <div className="catalog-summary-list">{previewRows.length ? previewRows.map(row => <div className="catalog-summary-row" key={row.id}><span className="catalog-summary-date">{new Date(`${row.due_date}T12:00:00`).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' })}</span><span className="catalog-summary-customer"><b>{row.customer?.name || customers.find(customer => customer.id === row.customer_id)?.name || 'Cliente'}</b><small>Cuota {row.installment_number} · {row.payment_method || 'Forma pendiente'}</small></span><strong>{money(Number(row.balance))}</strong></div>) : <p className="catalog-summary-empty">{selected ? 'No hay pagos programados para esta fecha.' : 'No hay pagos próximos registrados.'}</p>}</div>
+    </aside>
+  </section>;
+}
+
+function CatalogView({ catalog, receivables, customers, onSave, onSavePromotion }: { catalog: CatalogPayload | null; receivables: Receivable[]; customers: Customer[]; onSave: (event: FormEvent<HTMLFormElement>, item: Package) => Promise<boolean>; onSavePromotion: (event: FormEvent<HTMLFormElement>, panelCount: number) => Promise<boolean> }) {
   const [editingPackage, setEditingPackage] = useState<Package | null>(null);
   const [editingPromotion, setEditingPromotion] = useState<QuotePromotion | null>(null);
   const [newCount, setNewCount] = useState(4);
@@ -1568,6 +1607,7 @@ function CatalogView({ catalog, onSave, onSavePromotion }: { catalog: CatalogPay
   function addPromotion() { if(currentNewPromotionCount===undefined)return;setEditingPromotion({id:'',panel_count:currentNewPromotionCount,period_label:'Noviembre 2026',generation_estimate_bimonthly:0,list_price_mxn:0,down_payment_percent:50,term_months:6,bimonthly_savings_estimate:0,cash_discount_percent:5,enabled:true,initial_payment_mxn:0,financed_balance_mxn:0,monthly_payment_mxn:0,bimonthly_payment_mxn:0,bimonthly_payment_count:3,monthly_installments_total_mxn:0,investment_total_mxn:0,cash_price_mxn:0}); }
   function addPackage() { editTechnical(newCount); }
   return <>
+    <CatalogCollectionOverview items={receivables} customers={customers}/>
     <section className="quote-price-catalog">
       <div className="table-toolbar quote-price-toolbar"><h2>Promociones por cantidad de paneles</h2><div className="toolbar-actions quote-catalog-actions"><select aria-label="Cantidad de paneles para nueva promoción" value={currentNewPromotionCount??''} onChange={event=>setNewPromotionCount(Number(event.target.value))} disabled={!missingPromotionCounts.length}><option value="" disabled>Selecciona paneles</option>{missingPromotionCounts.map(count=><option key={count} value={count}>{count} paneles</option>)}</select><button className="button button-primary" onClick={addPromotion} disabled={!missingPromotionCounts.length}>＋ Agregar fila</button></div></div>
       <div className="data-table-wrap quote-pricing-table-wrap"><table className="data-table quote-pricing-table"><thead><tr><th>Paneles</th><th title="La unidad se transcribe tal como aparece en el PDF">Generación bimestral · kW*</th><th>Precio de lista</th><th>Enganche</th><th>Plazo</th><th>Pago inicial</th><th>Pago mensual</th><th>Pago bimestral</th><th>Ahorro bim. PDBT</th><th>Total mensualidades</th><th>Inversión total</th><th>Contado · 5% desc.</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>{promotions.map(item=><tr key={item.panel_count}><td><b>{item.panel_count}</b></td><td>{Number(item.generation_estimate_bimonthly).toLocaleString('es-MX')}</td><td><b>{money(Number(item.list_price_mxn))}</b></td><td>{Number(item.down_payment_percent)}%</td><td>{item.term_months} meses</td><td>{money(Number(item.initial_payment_mxn))}</td><td>{money(Number(item.monthly_payment_mxn))}</td><td>{money(Number(item.bimonthly_payment_mxn))}<small className="sub-cell">{item.bimonthly_payment_count} pagos aprox.</small></td><td>{money(Number(item.bimonthly_savings_estimate))}</td><td>{money(Number(item.monthly_installments_total_mxn))}</td><td>{money(Number(item.investment_total_mxn))}</td><td><b>{money(Number(item.cash_price_mxn))}</b></td><td><span className={'status-chip '+(item.enabled?'status-approved':'status-draft')}>{item.enabled?'Visible':'Archivada'}</span></td><td><div className="quote-catalog-row-actions"><button className="button button-small button-outline" onClick={()=>setEditingPromotion(item)}>Editar</button><button className="quote-technical-link" onClick={()=>editTechnical(item.panel_count)}>{items.some(row=>row.panel_count===item.panel_count)?'Equipo técnico':'Configurar equipo'}</button></div></td></tr>)}</tbody></table>{!promotions.length&&<EmptyState title="No hay promociones registradas" body="Agrega las cantidades y condiciones de la tabla comercial."/>}</div>
