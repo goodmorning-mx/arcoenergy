@@ -2477,3 +2477,12 @@ La integración deja a stakeholders la revisión de valuación/costo, stock nega
 - **Criterios:** Cotizaciones ofrece una opción separada para el flujo agéntico; el área de carga acepta recibos PDF mediante selector o arrastrar y soltar; la propuesta se presenta a la derecha en escritorio y se reordena en móvil; la propuesta usa paquetes y promociones del catálogo; se puede continuar al cotizador con el tamaño recomendado; se identifica claramente cuando los valores son demostrativos y el recibo todavía no fue interpretado.
 - **Solución propuesta:** Se agregó una vista agéntica con menú de modos, carga PDF por selección/arrastre, panel de propuesta, tamaños y precios tomados de promociones habilitadas y continuación al formulario existente. La lectura automática real del PDF queda pendiente de la integración del backend de IA.
 - **Revisión:** nueva historia con checklist pendiente de revisión por los stakeholders.
+
+### US-71 · Iteración: cotizador encima de la tabla y UI mínima · 15/12/2026
+
+- **Fuente literal:** “si me gusto pero debe ir encima de la tabla no debe ir en otra pestana ademas quita todos los labels denuevo y explicaciones dejalo lo mas minimal posible”
+- **Autor:** Usuario de Arco Energy; nombre por confirmar.
+- **Historia interpretada:** Como vendedor, quiero ver el cotizador agéntico encima de la tabla de cotizaciones, sin tener que cambiar de pestaña y con una interfaz mínima, para cargar el recibo y revisar la propuesta junto a mis cotizaciones.
+- **Criterios:** el cotizador aparece siempre encima de la tabla; no hay pestaña o selector para mostrarlo; se conserva carga PDF por selector y arrastrar/soltar, panel derecho y uso de promociones del catálogo; se quitan explicaciones y etiquetas auxiliares y se conserva solo el texto necesario para reconocer y usar los controles.
+- **Solución propuesta:** Se quitó el selector por pestañas, se dejó el cotizador visible encima de la tabla y se compactaron la carga, la propuesta y los textos auxiliares.
+- **Revisión:** nueva versión de US-71 con checklist pendiente de revisión por los stakeholders.
