@@ -16,19 +16,17 @@ PDFs can be generated and downloaded. Google Drive requires the customer's folde
 ## Local development
 
 ```bash
-cp .env.example .env
-# Set a random AUTH_JWT_SECRET; set admin bootstrap values only in local .env.
-docker compose --profile hybrid up --build
+./dev up
 ```
 
-- Site: <http://localhost:18081>
+- Site: <http://localhost:18081/>
 - PWA: <http://localhost:18081/app/>
 - CRM: <http://localhost:18081/crm/>
-- CRM sign-in: <http://localhost:18081/crm/login> (also available at `/login`)
-- PWA sign-in: <http://localhost:18081/app/login>
 - API: <http://localhost:18081/api/health>
 
-Compose is for local development. DEV/PROD are separately managed Factory and Coolify resources. The product manifest in the Factory repository owns the hybrid routes, app resources, module pins and generated runtime bindings.
+The command starts hot-reload servers for all three frontends and the API, waits for health checks, applies database migrations and inserts repeatable DEMO data. Local credentials are generated privately and can be read with `./dev credentials`. Use `./dev down` to stop the stack while preserving the database. See [local development](docs/local-development.md) for the shared session workflow and all commands.
+
+DEV/PROD are separately managed Factory and Coolify resources. The product manifest in the Factory repository owns the hybrid routes, app resources, module pins and generated runtime bindings.
 
 ## Verify changes
 

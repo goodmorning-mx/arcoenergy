@@ -1,0 +1,88 @@
+# Hot-reload overlay for local work. The base compose remains the production-like
+# build used for integration checks; this overlay mounts source into dev servers.
+services:
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.dev
+    command: ["npm", "run", "dev", "--", "--host", "0.0.0.0", "--port", "5173"]
+    environment:
+      VITE_API_URL: /api
+      VITE_BASE_PATH: /app/
+    volumes:
+      - ./frontend:/app
+      - frontend_node_modules:/app/node_modules
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:5173/app/"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  crm:
+    build:
+      context: ./crm
+      dockerfile: Dockerfile.dev
+    command: ["npm", "run", "dev", "--", "--host", "0.0.0.0", "--port", "5174"]
+    environment:
+      VITE_API_URL: /api
+    volumes:
+      - ./crm:/app
+      - crm_node_modules:/app/node_modules
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:5174/crm/"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  seo:
+    build:
+      context: ./seo
+      dockerfile: Dockerfile.dev
+    command: ["npm", "run", "dev", "--", "--hostname", "0.0.0.0"]
+    environment:
+      NODE_ENV: development
+      NEXT_TELEMETRY_DISABLED: "1"
+    volumes:
+      - ./seo:/app
+      - seo_node_modules:/app/node_modules
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 45s
+
+  backend:
+    entrypoint: ["/bin/sh", "-c"]
+    command: ["python -m app.migrations && exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"]
+    environment:
+      APP_ENV: development
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:18081}
+    volumes:
+      - ./backend:/app
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 90s
+
+  gateway:
+    entrypoint: ["/bin/sh", "-c"]
+    command: ["cp /etc/nginx/local.conf /etc/nginx/conf.d/default.conf && exec nginx -g 'daemon off;'"]
+    environment:
+      REACT_UPSTREAM: http://frontend:5173
+      NEXT_UPSTREAM: http://seo:3000
+      API_UPSTREAM: http://backend:8000
+      CRM_UPSTREAM: http://crm:5174
+    ports:
+      - "${GATEWAY_PORT:-18081}:80"
+    volumes:
+      - ./gateway/nginx.local.conf:/etc/nginx/local.conf:ro
+
+volumes:
+  frontend_node_modules:
+  crm_node_modules:
+  seo_node_modules:

@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ENV_FILE="$ROOT/.env.local"
+COMPOSE=(docker compose --profile hybrid --env-file "$ENV_FILE" -f "$ROOT/compose.yaml" -f "$ROOT/compose.local.yaml" -p arcoenergy-local)
+
+usage() {
+  cat <<'EOF'
+Arco Energy local environment
+
+  ./dev up          Start the complete local stack and apply repeatable demo data
+  ./dev down        Stop containers (database and demo data are preserved)
+  ./dev status      Show container health
+  ./dev logs [svc]  Follow all logs, or one service (backend, crm, frontend, seo)
+  ./dev seed        Reapply the repeatable demo dataset without deleting records
+  ./dev credentials Show the local-only demo admin account
+EOF
+}
+
+command="${1:-help}"
+if [[ "$command" == "help" || "$command" == "-h" || "$command" == "--help" ]]; then
+  usage
+  exit 0
+fi
+
+if [[ ! -f "$ENV_FILE" ]]; then
+  python3 "$ROOT/scripts/init_local_env.py"
+fi
+
+case "$command" in
+  up)
+    "${COMPOSE[@]}" up -d --build --wait --wait-timeout 420
+    "${COMPOSE[@]}" exec -T backend python -m app.seed_dev_mock_data --apply
+    printf '\nStack local listo:\n  CRM:       http://localhost:18081/crm/\n  PWA:       http://localhost:18081/app/\n  Sitio:     http://localhost:18081/\n  API:       http://localhost:18081/api/health\n\nCredenciales: ./dev credentials\n'
+    ;;
+  down)
+    "${COMPOSE[@]}" down
+    ;;
+  status)
+    "${COMPOSE[@]}" ps
+    ;;
+  logs)
+    shift
+    "${COMPOSE[@]}" logs -f "$@"
+    ;;
+  seed)
+    "${COMPOSE[@]}" exec -T backend python -m app.seed_dev_mock_data --apply
+    ;;
+  credentials)
+    if [[ -f "$ROOT/.local-credentials" ]]; then
+      cat "$ROOT/.local-credentials"
+    else
+      printf 'Todavía no hay credenciales locales. Ejecuta ./dev up primero.\n' >&2
+      exit 1
+    fi
+    ;;
+  *)
+    usage >&2
+    exit 2
+    ;;
+esac
