@@ -2466,3 +2466,14 @@ La integración deja a stakeholders la revisión de valuación/costo, stock nega
 - **Criterios:** el botón aparece en la fila del título; se elimina el espacio vacío que ocupaba el botón encima de la tabla; el botón sigue abriendo el formulario actual; en pantallas estrechas el encabezado y la acción se acomodan sin desbordar.
 - **Solución propuesta:** Se movió el botón al encabezado junto al título, se retiró la barra vacía de la tabla y se conservó el mismo modal de registro.
 - **Revisión:** nueva versión de US-70 con checklist pendiente de revisión por los stakeholders.
+
+## Iteración CRM · Cotizador agéntico desde recibo de luz · 15/12/2026
+
+### US-71 · Generar una propuesta solar desde el recibo de electricidad
+
+- **Fuente literal:** “en el modulo de cotizaciones agrega un menu donde vamos a cotizar agenticamente un drag and drop donde se arrastra el recibo de luz, y a la derecha te genera la propuesta tipo agentical”
+- **Autor:** Usuario de Arco Energy; nombre por confirmar.
+- **Historia interpretada:** Como vendedor, quiero cargar o arrastrar el recibo de luz desde Cotizaciones y ver a la derecha una propuesta solar clara, para orientar al cliente con una recomendación de sistema y opciones de inversión.
+- **Criterios:** Cotizaciones ofrece una opción separada para el flujo agéntico; el área de carga acepta recibos PDF mediante selector o arrastrar y soltar; la propuesta se presenta a la derecha en escritorio y se reordena en móvil; la propuesta usa paquetes y promociones del catálogo; se puede continuar al cotizador con el tamaño recomendado; se identifica claramente cuando los valores son demostrativos y el recibo todavía no fue interpretado.
+- **Solución propuesta:** Se agregó una vista agéntica con menú de modos, carga PDF por selección/arrastre, panel de propuesta, tamaños y precios tomados de promociones habilitadas y continuación al formulario existente. La lectura automática real del PDF queda pendiente de la integración del backend de IA.
+- **Revisión:** nueva historia con checklist pendiente de revisión por los stakeholders.
