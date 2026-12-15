@@ -2448,3 +2448,21 @@ La integración deja a stakeholders la revisión de valuación/costo, stock nega
 - **Criterios:** dejar únicamente el encabezado “Gastos operativos”; quitar etiquetas auxiliares, búsqueda y filtros; conservar campos y acciones; presentar por proyecto los importes y cantidades de gastos para hoy, esta semana, este mes y total; abrir el historial completo en un modal; conservar correcciones contables y su signo en el cálculo.
 - **Solución propuesta:** Se quitó el encabezado auxiliar, la búsqueda y los filtros; se conservaron las columnas y acciones de la tabla con mayor jerarquía tipográfica. Se agregaron tarjetas por proyecto con importe y conteo diario, semanal, mensual y acumulado, y un modal de detalle con el historial completo.
 - **Revisión:** la tarjeta se registra como no terminada y queda pendiente de validación de Josué y Mario.
+
+### US-70 · Iteración: tabla primero y tarjetas compactas · 15/12/2026
+
+- **Fuente literal:** “si me gusto el de gastos pero cambia el orden la tabla debe ir primero y despues los proyectos, ademas haz su tarjeta mas angosta que quepan unas 3 en la row, ademas a la tabla agrega como que bolds a los titulos, hazla tipo material UI”
+- **Autor:** Usuario de Arco Energy; nombre por confirmar.
+- **Historia interpretada:** Como administrador o contador, quiero consultar primero una tabla de gastos con encabezados destacados y después tarjetas de actividad compactas, para revisar movimientos y comparar costos de proyectos con rapidez.
+- **Criterios:** la tabla precede a las tarjetas; los títulos de columnas tienen mayor peso y contraste con estilo Material UI; caben tres tarjetas por fila en escritorio, dos en tablet y una en móvil; se conservan los cuatro periodos y el modal de detalle.
+- **Solución propuesta:** Se movió la tabla al inicio del módulo, se reforzó el estilo de sus encabezados y se redujo la cuadrícula a tres columnas en escritorio. Los cuatro periodos se acomodan en dos columnas dentro de cada tarjeta.
+- **Revisión:** versión nueva de US-70 con checklist pendiente de revisión por los stakeholders.
+
+### US-70 · Iteración: acción junto al título · 15/12/2026
+
+- **Fuente literal:** “a ver en gastos quita todo ese espacio que ocupa con el boton de registrar gasto, el boton de registrar gasto debe ir en row con el label gastos operativos”
+- **Autor:** Usuario de Arco Energy; nombre por confirmar.
+- **Historia interpretada:** Como usuario con permiso para registrar gastos, quiero tener la acción “Registrar gasto” en la misma fila que el título “Gastos operativos”, para aprovechar mejor el espacio y entrar al formulario desde el encabezado.
+- **Criterios:** el botón aparece en la fila del título; se elimina el espacio vacío que ocupaba el botón encima de la tabla; el botón sigue abriendo el formulario actual; en pantallas estrechas el encabezado y la acción se acomodan sin desbordar.
+- **Solución propuesta:** Se movió el botón al encabezado junto al título, se retiró la barra vacía de la tabla y se conservó el mismo modal de registro.
+- **Revisión:** nueva versión de US-70 con checklist pendiente de revisión por los stakeholders.
