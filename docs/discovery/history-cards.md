@@ -2457,3 +2457,12 @@ La integración deja a stakeholders la revisión de valuación/costo, stock nega
 - **Criterios:** la tabla precede a las tarjetas; los títulos de columnas tienen mayor peso y contraste con estilo Material UI; caben tres tarjetas por fila en escritorio, dos en tablet y una en móvil; se conservan los cuatro periodos y el modal de detalle.
 - **Solución propuesta:** Se movió la tabla al inicio del módulo, se reforzó el estilo de sus encabezados y se redujo la cuadrícula a tres columnas en escritorio. Los cuatro periodos se acomodan en dos columnas dentro de cada tarjeta.
 - **Revisión:** versión nueva de US-70 con checklist pendiente de revisión por los stakeholders.
+
+### US-70 · Iteración: acción junto al título · 15/12/2026
+
+- **Fuente literal:** “a ver en gastos quita todo ese espacio que ocupa con el boton de registrar gasto, el boton de registrar gasto debe ir en row con el label gastos operativos”
+- **Autor:** Usuario de Arco Energy; nombre por confirmar.
+- **Historia interpretada:** Como usuario con permiso para registrar gastos, quiero tener la acción “Registrar gasto” en la misma fila que el título “Gastos operativos”, para aprovechar mejor el espacio y entrar al formulario desde el encabezado.
+- **Criterios:** el botón aparece en la fila del título; se elimina el espacio vacío que ocupaba el botón encima de la tabla; el botón sigue abriendo el formulario actual; en pantallas estrechas el encabezado y la acción se acomodan sin desbordar.
+- **Solución propuesta:** Se movió el botón al encabezado junto al título, se retiró la barra vacía de la tabla y se conservó el mismo modal de registro.
+- **Revisión:** nueva versión de US-70 con checklist pendiente de revisión por los stakeholders.

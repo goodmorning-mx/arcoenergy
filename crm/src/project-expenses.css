@@ -1,6 +1,12 @@
 .page-heading-expenses {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
   margin-bottom: 1.15rem;
 }
+
+.page-heading-expenses .heading-actions { flex: 0 0 auto; }
 
 .project-expenses-module {
   --expense-ink: #102e28;
@@ -119,7 +125,6 @@
 .project-expense-empty small { max-width: 34rem; }
 
 .project-expense-table-card { min-width: 0; overflow: hidden; padding: .35rem .55rem; }
-.project-expense-table-toolbar { display: flex; justify-content: flex-end; padding: .65rem .6rem .25rem; }
 .project-expense-table-card .data-table-wrap { padding: .4rem .35rem .65rem; }
 .project-expense-table { min-width: 850px; }
 .project-expense-table thead { background: #f4f7f5; }
@@ -144,6 +149,8 @@
 .project-expense-modal-table-wrap { max-height: min(58vh, 680px); overflow: auto; padding: .3rem; }
 
 @media (max-width: 720px) {
+  .page-heading-expenses { flex-direction: row; align-items: center; flex-wrap: wrap; }
+  .page-heading-expenses .heading-actions { width: auto; }
   .project-expense-activity { grid-template-columns: minmax(0, 1fr); }
   .project-expense-card { padding: 1rem; }
   .project-expense-periods { gap: .3rem; }
