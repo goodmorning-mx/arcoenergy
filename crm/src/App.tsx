@@ -635,7 +635,7 @@ export default function App() {
   const visibleCustomers = customers.filter(item => `${item.name} ${item.city} ${item.email} ${item.phone}`.toLowerCase().includes(search.toLowerCase()));
   const financialReportOnly = view === 'contabilidad' && ['balance', 'income', 'cash'].includes(accountingSection);
   const contentOnly = financialReportOnly || view === 'cobranza';
-  const wideModule = ['clientes','ventas','proyectos','instalaciones','gastos','cobranza','contabilidad'].includes(view);
+  const wideModule = ['clientes','ventas','proyectos','instalaciones','gastos','cobranza','contabilidad','catalogo'].includes(view);
 
   return <div className="crm-app">
     <aside className="crm-sidebar">
