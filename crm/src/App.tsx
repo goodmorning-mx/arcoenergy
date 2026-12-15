@@ -204,7 +204,7 @@ export default function App() {
     setLoading(true);
     try {
       if (!accessToken) return;
-      const publicCatalog = await request<CatalogPayload>('/catalog');
+      const publicCatalog = await request<CatalogPayload>('/catalog', accessToken);
       setCatalog(publicCatalog);
       const tasks: Promise<void>[] = [];
       if (can('customers:read')) tasks.push(request<Customer[]>('/customers', accessToken).then(setCustomers));
