@@ -2437,3 +2437,14 @@ La integración deja a stakeholders la revisión de valuación/costo, stock nega
 - **Archivos recibidos:** 5 PDF y 2 DOCX en `Downloads/admincontent`; los binarios se mantienen fuera del repositorio y se almacenan en el Drive privado.
 - **Autor:** Por confirmar. El texto fue enviado por el usuario de Arco Energy.
 - **Estado:** Pendiente de despliegue, carga de los siete archivos y revisión por stakeholders.
+
+## Iteración CRM · Actividad de gastos por proyecto · 14/12/2026
+
+### US-70 · Tarjetas de actividad de gastos por proyecto
+
+- **Fuente literal:** “ok entonces empeiza por modificar la tabla quita todos los Labels solamente quiero que dejes el label gastos operativos, a la tabla hazla mas rich con bolds semibolds que se vea tipo agentical UI, creo que los campos actualmente estan bien. pero tambien quita el buscador y los filtros ahorita decidimos como van a ser pero comienza por quita todo eso. ademas como actividad vas a poner tarjetas de gastos por proyecto, con tarjetas, que muestran en grande el nombre del proyecto y cuantos gastos lleva acumulados y cuantos hoy cuantos esta semana cuantos este mes y en total osea los 4 acumulaciones y cuando le damos click a esa tarjeta se abre un modal con todos los gastos de ese proyecto. tomalo como /goal se termina hasta que ya este integrado en dev”
+- **Autor:** Usuario de Arco Energy; nombre por confirmar.
+- **Historia interpretada:** Como administrador o contador, quiero consultar los gastos en una tabla legible y revisar tarjetas de actividad por proyecto con importes y cantidades de hoy, esta semana, este mes y el acumulado, para entender los costos del proyecto y abrir su historial completo.
+- **Criterios:** dejar únicamente el encabezado “Gastos operativos”; quitar etiquetas auxiliares, búsqueda y filtros; conservar campos y acciones; presentar por proyecto los importes y cantidades de gastos para hoy, esta semana, este mes y total; abrir el historial completo en un modal; conservar correcciones contables y su signo en el cálculo.
+- **Solución propuesta:** Se quitó el encabezado auxiliar, la búsqueda y los filtros; se conservaron las columnas y acciones de la tabla con mayor jerarquía tipográfica. Se agregaron tarjetas por proyecto con importe y conteo diario, semanal, mensual y acumulado, y un modal de detalle con el historial completo.
+- **Revisión:** la tarjeta se registra como no terminada y queda pendiente de validación de Josué y Mario.
