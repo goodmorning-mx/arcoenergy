@@ -1,0 +1,33 @@
+.dashboard-collections-overview{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin:0 0 28px;align-items:stretch}
+.dashboard-mini-calendar,.dashboard-collection-summary{min-width:0;padding:18px 20px;border:1px solid #e3e9e4;border-radius:14px;background:#fff;box-shadow:0 2px 8px #19372b08}
+.dashboard-collection-calendar-header,.dashboard-collection-summary-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.dashboard-collection-calendar-header h2,.dashboard-collection-summary-heading h2{margin:4px 0 0;color:#18372d;font:750 16px Manrope,sans-serif;letter-spacing:-.2px}
+.dashboard-collection-calendar-controls{display:flex;align-items:center;gap:8px;color:#31453a;text-transform:capitalize}
+.dashboard-collection-calendar-controls b{min-width:82px;text-align:center;font-size:12px}
+.dashboard-collection-calendar-controls button{display:grid;place-items:center;width:30px;height:30px;border:1px solid #dce5df;border-radius:8px;background:#fff;color:#087a50;font-size:20px;line-height:1;cursor:pointer}
+.dashboard-collection-calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.dashboard-collection-calendar-weekday{padding:4px 0;text-align:center;color:#78867d;font-size:10px;font-weight:700}
+.dashboard-collection-calendar-blank{min-height:50px}
+.dashboard-collection-calendar-day{display:flex;min-width:0;min-height:50px;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:3px;padding:6px;border:1px solid transparent;border-radius:8px;background:transparent;color:#35483c;text-align:left;cursor:pointer}
+.dashboard-collection-calendar-day>span{display:grid;place-items:center;width:22px;height:22px;border-radius:7px;font-size:11px;font-weight:650}
+.dashboard-collection-calendar-day small{max-width:100%;overflow:hidden;color:#62756a;font-size:9px;line-height:1.1;text-overflow:ellipsis;white-space:nowrap}
+.dashboard-collection-calendar-day:hover,.dashboard-collection-calendar-day.selected{border-color:#8fc3a2;background:#f0f8f2}
+.dashboard-collection-calendar-day.today>span{background:#087a50;color:#fff;font-weight:800}
+.dashboard-collection-calendar-day.has-payments{background:#f5faf6}
+.dashboard-collection-calendar-day.has-payments small{color:#087a50;font-weight:700}
+.dashboard-collection-calendar-day.today.has-payments{border-color:#087a50}
+.dashboard-collection-summary-reset{padding:7px 10px;border:1px solid #d9e5dc;border-radius:8px;background:#fff;color:#176c4e;font-size:11px;font-weight:700;cursor:pointer}
+.dashboard-collection-summary-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 14px}
+.dashboard-collection-summary-metrics>div{display:grid;gap:6px;min-width:0;padding:10px 11px;border-radius:9px;background:#f4f7f4}
+.dashboard-collection-summary-metrics small{color:#76857b;font-size:9px;font-weight:700;letter-spacing:.35px}
+.dashboard-collection-summary-metrics b{overflow:hidden;color:#18372d;font-size:14px;font-variant-numeric:tabular-nums;text-overflow:ellipsis;white-space:nowrap}
+.dashboard-collection-summary-list{display:grid;gap:2px}
+.dashboard-collection-summary-row{display:flex;align-items:center;gap:10px;min-width:0;padding:9px 2px;border-top:1px solid #edf0ed}
+.dashboard-collection-summary-date{flex:none;width:42px;color:#62756a;font-size:10px;font-weight:700;text-transform:capitalize}
+.dashboard-collection-summary-customer{display:grid;flex:1;min-width:0;gap:3px}
+.dashboard-collection-summary-customer b{overflow:hidden;color:#253b2e;font-size:11px;text-overflow:ellipsis;white-space:nowrap}
+.dashboard-collection-summary-customer small{overflow:hidden;color:#7b8980;font-size:9px;text-overflow:ellipsis;white-space:nowrap}
+.dashboard-collection-summary-row>strong{flex:none;color:#18372d;font-size:11px;font-variant-numeric:tabular-nums}
+.dashboard-collection-summary-empty{margin:22px 0;color:#839087;font-size:11px;text-align:center}
+@media(max-width:920px){.dashboard-collections-overview{grid-template-columns:minmax(0,1fr);gap:12px}.dashboard-mini-calendar,.dashboard-collection-summary{padding:16px}}
+@media(max-width:600px){.dashboard-collection-calendar-day{min-height:44px;padding:4px}.dashboard-collection-calendar-blank{min-height:44px}.dashboard-collection-summary-metrics{gap:5px}.dashboard-collection-summary-metrics>div{padding:8px}.dashboard-collection-summary-metrics small{font-size:8px}.dashboard-collection-summary-metrics b{font-size:12px}}
