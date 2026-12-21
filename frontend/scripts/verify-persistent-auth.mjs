@@ -237,10 +237,12 @@ async function verifySurface(route) {
     const storedRefreshToken = await waitFor("(() => { try { return JSON.parse(localStorage.getItem('arcoenergy-auth-tokens') || 'null')?.refresh_token || '' } catch { return '' } })()", 'persistent token storage', value => Boolean(value));
     if (loginCount !== 1) fail(`Expected one intercepted login on ${route}, received ${loginCount}.`);
 
+    const refreshCountBeforeReload = refreshCount;
     if (isReviewRoute) await send('Page.reload');
     else await send('Page.navigate', { url: `${origin}${loginPath}` });
     try {
-      await waitFor(`location.pathname.startsWith('${landingPath}') && !document.querySelector('input[name=password]') && (() => { try { return (JSON.parse(localStorage.getItem('arcoenergy-auth-tokens') || 'null')?.refresh_token || '').startsWith('browser-check-refresh-') } catch { return false } })()`, 'session renewal and authenticated route restoration after reload');
+      if (!isReviewRoute) await waitForRequestCount(refreshCountBeforeReload + 1, `session refresh on ${route} reload`);
+      await waitFor(`location.pathname.startsWith('${landingPath}') && !document.querySelector('input[name=password]') && (() => { try { const refresh = JSON.parse(localStorage.getItem('arcoenergy-auth-tokens') || 'null')?.refresh_token || ''; return refresh.startsWith('browser-check-refresh-') && ( ${isReviewRoute ? 'true' : `refresh !== ${JSON.stringify(storedRefreshToken)}`} ); } catch { return false } })()`, 'session renewal and authenticated route restoration after reload');
     } catch (error) {
       const state = await evaluate("JSON.stringify({ path: location.pathname, loginVisible: Boolean(document.querySelector('input[name=password]')), tokens: localStorage.getItem('arcoenergy-auth-tokens')?.slice(0, 160), body: document.body?.innerText?.slice(0, 300) })");
       fail(`${error.message}; login calls=${loginCount}, refresh calls=${refreshCount}, browser state=${state}.`);
