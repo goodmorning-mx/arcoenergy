@@ -46,7 +46,7 @@ async function verifySurface(route) {
   const isReviewRoute = route === '/crm-review';
   const reviewPath = '/crm/story-cards/review';
   const loginPath = isReviewRoute ? '/crm/login' : `${route}/login`;
-  const landingPath = isReviewRoute ? reviewPath : `${route}/`;
+  const landingPath = isReviewRoute ? reviewPath : route === '/workspace' ? '/workspace' : `${route}/`;
   const port = await freePort();
   const profile = await mkdtemp(join(tmpdir(), 'arcoenergy-auth-chrome-'));
   const child = spawn(chromeBin, [
@@ -150,7 +150,7 @@ async function verifySurface(route) {
         const token = authorization.replace(/^Bearer\s+/i, '');
         const invalid = invalidAccessTokens.has(token);
         void complete(invalid ? 401 : 201, invalid ? { detail: 'Expired access token.' } : { id: 'browser-check-movement' });
-      } else if (route === '/crm' && pathname.endsWith('/v1/agent/chat')) {
+      } else if ((route === '/crm' || route === '/workspace') && pathname.endsWith('/v1/agent/chat')) {
         agentChatRequests += 1;
         void complete(200, {
           conversationId: 'browser-check-agent-conversation',
@@ -229,7 +229,7 @@ async function verifySurface(route) {
       return true;
     })()`, 'login form render and submit');
     try {
-      await waitFor(`location.pathname === '${landingPath}' && !document.querySelector('input[name=password]')`, 'authenticated landing view after login');
+      await waitFor(`location.pathname.startsWith('${landingPath}') && !document.querySelector('input[name=password]')`, 'authenticated landing view after login');
     } catch (error) {
       const state = await evaluate("JSON.stringify({ path: location.pathname, loginVisible: Boolean(document.querySelector('input[name=password]')), tokens: localStorage.getItem('arcoenergy-auth-tokens')?.slice(0, 160), returnTo: sessionStorage.getItem('arcoenergy-return-to'), body: document.body?.innerText?.slice(0, 300) })");
       fail(`${error.message}; login calls=${loginCount}, refresh calls=${refreshCount}, browser state=${state}.`);
@@ -240,7 +240,7 @@ async function verifySurface(route) {
     if (isReviewRoute) await send('Page.reload');
     else await send('Page.navigate', { url: `${origin}${loginPath}` });
     try {
-      await waitFor(`location.pathname === '${landingPath}' && !document.querySelector('input[name=password]') && (() => { try { return (JSON.parse(localStorage.getItem('arcoenergy-auth-tokens') || 'null')?.refresh_token || '').startsWith('browser-check-refresh-') } catch { return false } })()`, 'session renewal and authenticated route restoration after reload');
+      await waitFor(`location.pathname.startsWith('${landingPath}') && !document.querySelector('input[name=password]') && (() => { try { return (JSON.parse(localStorage.getItem('arcoenergy-auth-tokens') || 'null')?.refresh_token || '').startsWith('browser-check-refresh-') } catch { return false } })()`, 'session renewal and authenticated route restoration after reload');
     } catch (error) {
       const state = await evaluate("JSON.stringify({ path: location.pathname, loginVisible: Boolean(document.querySelector('input[name=password]')), tokens: localStorage.getItem('arcoenergy-auth-tokens')?.slice(0, 160), body: document.body?.innerText?.slice(0, 300) })");
       fail(`${error.message}; login calls=${loginCount}, refresh calls=${refreshCount}, browser state=${state}.`);
@@ -322,7 +322,7 @@ async function verifySurface(route) {
       if (refreshCount < refreshCountBeforeQueue + 2 || queuedAttempts.length < 2) fail(`Expected failed refresh attempts and a queued field action; refresh calls=${refreshCount}, action retries=${queuedAttempts.length}.`);
       if (queuedAttempts.some(attempt => JSON.parse(attempt.body).operation_id !== queuedId)) fail('Failed-refresh retry changed or lost the queued action identifier.');
       if (queuedActions.length !== 1) fail(`Expected one pending field action after refresh failure, received ${queuedActions.length}.`);
-    } else if (route === '/crm') {
+    } else if (route === '/crm' || route === '/workspace') {
       await evaluate("document.querySelector('button.agent-launcher')?.click()");
       await waitFor("Boolean(document.querySelector('section[aria-label=\"¿Qué necesitas resolver?\"] input[aria-label=Mensaje]'))", 'CRM agent chat panel');
       await evaluate(`(() => {
@@ -480,11 +480,11 @@ function tokenResponse(sequence, route) {
   };
 }
 
-for (const route of ['/app', '/crm', '/crm-review']) {
+for (const route of ['/app', '/workspace', '/crm-review']) {
   await verifySurface(route);
   console.log(route === '/app'
     ? '/app login, saved-session and expired-access field-action checks passed.'
     : route === '/crm-review'
       ? '/crm/story-cards/review table, author filter, finished radio, comment modal and persistence checks passed.'
-      : '/crm login and saved-session browser checks passed.');
+      : `${route} login and saved-session browser checks passed.`);
 }
