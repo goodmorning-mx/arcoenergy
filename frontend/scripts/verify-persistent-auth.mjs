@@ -152,15 +152,17 @@ async function verifySurface(route) {
         void complete(invalid ? 401 : 201, invalid ? { detail: 'Expired access token.' } : { id: 'browser-check-movement' });
       } else if ((route === '/crm' || route === '/workspace') && pathname.endsWith('/v1/agent/chat')) {
         agentChatRequests += 1;
-        void complete(200, {
-          conversationId: 'browser-check-agent-conversation',
-          confirmation: {
-            tool: 'arcoenergy.schedule_followup', arguments: { customer_id: 'browser-check-customer' },
-            summary: 'Programar seguimiento de prueba', details: ['Cliente: Rosa de prueba', 'Fecha: 2026-11-20'],
-            confirmation_token: 'browser-check-secret-token', intent_id: 'browser-check-intent',
-            idempotency_key: 'browser-check-idempotency-key',
-          },
-        });
+        void complete(200, route === '/workspace'
+          ? { conversationId: 'browser-check-agent-conversation', content: 'Revisa el preview del paquete y dime qué quieres ajustar.' }
+          : {
+              conversationId: 'browser-check-agent-conversation',
+              confirmation: {
+                tool: 'arcoenergy.schedule_followup', arguments: { customer_id: 'browser-check-customer' },
+                summary: 'Programar seguimiento de prueba', details: ['Cliente: Rosa de prueba', 'Fecha: 2026-11-20'],
+                confirmation_token: 'browser-check-secret-token', intent_id: 'browser-check-intent',
+                idempotency_key: 'browser-check-idempotency-key',
+              },
+            });
       } else if (isReviewRoute && pathname.endsWith('/v1/history-cards')) {
         void complete(200, reviewCardFixture);
       } else if (isReviewRoute && pathname.endsWith('/v1/history-card-reviews')) {
@@ -324,7 +326,21 @@ async function verifySurface(route) {
       if (refreshCount < refreshCountBeforeQueue + 2 || queuedAttempts.length < 2) fail(`Expected failed refresh attempts and a queued field action; refresh calls=${refreshCount}, action retries=${queuedAttempts.length}.`);
       if (queuedAttempts.some(attempt => JSON.parse(attempt.body).operation_id !== queuedId)) fail('Failed-refresh retry changed or lost the queued action identifier.');
       if (queuedActions.length !== 1) fail(`Expected one pending field action after refresh failure, received ${queuedActions.length}.`);
-    } else if (route === '/crm' || route === '/workspace') {
+    } else if (route === '/workspace') {
+      await evaluate("document.querySelector('button[aria-label=\"Cotizador AI\"]')?.click()");
+      await waitFor("Boolean(document.querySelector('section[role=dialog][aria-labelledby=sp-agent-focus-title] textarea[aria-label=\"Mensaje para el cotizador\"]'))", 'agentic quote workspace with chat and preview');
+      await evaluate(`(() => {
+        const input = document.querySelector('textarea[aria-label="Mensaje para el cotizador"]');
+        const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set;
+        setter.call(input, 'Recomienda un paquete para revisar');
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        input.closest('form').requestSubmit();
+      })()`);
+      await waitFor("document.body.innerText.includes('Revisa el preview del paquete')", 'agent response in cotizador preview');
+      if (agentChatRequests !== 1) fail(`Expected one simulated cotizador agent request, received ${agentChatRequests}.`);
+      if (!await evaluate("Boolean(document.querySelector('section[aria-label=\"Vista previa de cotización\"]'))")) fail('The cotizador did not show its spatial preview.');
+      latestRefreshToken = await evaluate("JSON.parse(localStorage.getItem('arcoenergy-auth-tokens') || 'null')?.refresh_token || ''");
+    } else if (route === '/crm') {
       await evaluate("document.querySelector('button.agent-launcher')?.click()");
       await waitFor("Boolean(document.querySelector('section[aria-label=\"¿Qué necesitas resolver?\"] input[aria-label=Mensaje]'))", 'CRM agent chat panel');
       await evaluate(`(() => {
