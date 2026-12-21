@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 from datetime import date, datetime, time, timedelta, timezone
 from decimal import Decimal
+from zoneinfo import ZoneInfo
 from uuid import NAMESPACE_URL, uuid5
 
 from sqlalchemy import select
@@ -47,7 +48,7 @@ def _put(db: Session, model_cls, key: str, **values):
 
 
 def seed(db: Session, today: date | None = None) -> dict[str, int]:
-    today = today or date.today()
+    today = today or datetime.now(ZoneInfo("America/Cancun")).date()
     now = datetime.combine(today, time(12), tzinfo=timezone.utc)
     counts: dict[str, int] = {}
 
@@ -158,7 +159,7 @@ def seed(db: Session, today: date | None = None) -> dict[str, int]:
         ("004", "mariana", "assigned", 2),
         ("005", "roberto", "assigned", 5),
         ("006", "fernando", "in_progress", 1),
-        ("007", "lucia", "in_progress", 9),
+        ("007", "lucia", "cfe_in_progress", 9),
         ("008", "ernesto", "closed", -18),
         ("009", "paola", "closed", -26),
         ("010", "mariana", "assigned", 16),
@@ -380,6 +381,21 @@ def seed(db: Session, today: date | None = None) -> dict[str, int]:
             paid_amount=paid, status="paid" if paid>=amount else "overdue" if due<0 else "partial" if paid else "pending",
             payment_method="Transferencia", created_at=now-timedelta(days=20))
         receivables[k] = receivable
+
+    # Extra visual fixtures place several customer cards in today's and tomorrow's groups.
+    # They are clearly demo receivables and are stable across repeated local seed runs.
+    for cust, due, amount, inst_no in [
+        ("mariana", 0, Decimal("4850.00"), 1),
+        ("paola", 0, Decimal("6200.00"), 1),
+        ("lucia", 1, Decimal("5350.00"), 1),
+        ("ernesto", 1, Decimal("7100.00"), 1),
+    ]:
+        key = f"receivable-preview-{cust}-{due:+d}"
+        put(Receivable, key, customer_id=customers[cust].id,
+            quote_id=quotes[f"quote-{cust}"].id, installment_number=inst_no,
+            due_date=today+timedelta(days=due), amount=amount, paid_amount=Decimal("0.00"),
+            status="pending", payment_method="Transferencia",
+            created_at=now-timedelta(days=8))
 
     # Opening accounts and posted journal rows are balanced and intentionally demo-labelled.
     def journal(key, folio, occurred, description, project, source_type, source_id, pairs):

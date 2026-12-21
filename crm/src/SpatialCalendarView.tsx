@@ -1,0 +1,30 @@
+import { useMemo, useState } from 'react';
+import './spatial-calendar.css';
+
+export type SpatialCalendarEventType = 'seguimiento' | 'instalacion' | 'cobranza';
+export type SpatialCalendarEvent = { id: string; type: SpatialCalendarEventType; title: string; date: string; detail: string; status: string };
+const iso = (date: Date) => date.getFullYear() + '-' + String(date.getMonth()+1).padStart(2,'0') + '-' + String(date.getDate()).padStart(2,'0');
+const monthLabel = (date: Date) => new Intl.DateTimeFormat('es-MX',{month:'long',year:'numeric'}).format(date);
+const typeLabel: Record<SpatialCalendarEventType,string> = { seguimiento:'Seguimiento', instalacion:'Instalación', cobranza:'Cobranza' };
+
+export function SpatialCalendarView({ events, selectedDate, onDateSelect, onOpenType }: { events: SpatialCalendarEvent[]; selectedDate?: string; onDateSelect?: (date:string)=>void; onOpenType?:(type:SpatialCalendarEventType)=>void }) {
+  const today = iso(new Date());
+  const [internalDate,setInternalDate] = useState(selectedDate || today);
+  const activeDate = selectedDate || internalDate;
+  const [month,setMonth] = useState(()=>{const d=new Date((selectedDate || today)+'T12:00:00');return new Date(d.getFullYear(),d.getMonth(),1)});
+  const chooseDate = (date:string) => { if(!selectedDate)setInternalDate(date); onDateSelect?.(date); };
+  const days = new Date(month.getFullYear(),month.getMonth()+1,0).getDate();
+  const offset = (new Date(month.getFullYear(),month.getMonth(),1).getDay()+6)%7;
+  const cells = [...Array.from({length:offset},()=>null),...Array.from({length:days},(_,i)=>i+1)];
+  const eventsByDate = useMemo(()=>events.reduce<Record<string,SpatialCalendarEvent[]>>((out,event)=>{(out[event.date]??=[]).push(event);return out},{}),[events]);
+  const dayEvents = useMemo(()=>events.filter(event=>event.date===activeDate),[events,activeDate]);
+  const selectedLabel = new Intl.DateTimeFormat('es-MX',{weekday:'long',day:'numeric',month:'long'}).format(new Date(activeDate+'T12:00:00'));
+  const monthMove=(delta:number)=>setMonth(current=>new Date(current.getFullYear(),current.getMonth()+delta,1));
+  const dayCounts={seguimiento:dayEvents.filter(x=>x.type==='seguimiento').length,instalacion:dayEvents.filter(x=>x.type==='instalacion').length,cobranza:dayEvents.filter(x=>x.type==='cobranza').length};
+  return <section className="sp-calendar-view" aria-label="Calendario de actividades">
+    <div className="scv-main"><header className="scv-heading"><div><span>ARCO ENERGY · AGENDA</span><h1>Calendario</h1><p>Seguimientos, instalaciones y pagos en una sola vista.</p></div><div className="scv-month-nav"><button type="button" aria-label="Mes anterior" onClick={()=>monthMove(-1)}>‹</button><strong>{monthLabel(month)}</strong><button type="button" aria-label="Mes siguiente" onClick={()=>monthMove(1)}>›</button></div></header>
+      <div className="scv-grid" role="grid" aria-label={'Calendario de '+monthLabel(month)}>{['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'].map((day,i)=><span className="scv-weekday" role="columnheader" key={day+i}>{day}</span>)}{cells.map((day,i)=>{if(!day)return <span className="scv-empty-cell" key={'blank'+i} aria-hidden="true"/>;const date=iso(new Date(month.getFullYear(),month.getMonth(),day));const dayEvents=eventsByDate[date]||[];const kinds=[...new Set(dayEvents.map(event=>event.type))];const eventSummary=kinds.map(kind=>typeLabel[kind].toLowerCase()).join(', ');return <button type="button" role="gridcell" key={date} aria-label={day+' '+monthLabel(month)+(dayEvents.length?', '+dayEvents.length+' actividades: '+eventSummary:'')} aria-pressed={activeDate===date} className={'scv-day '+(date===today?'is-today ':'')+(date===activeDate?'is-selected ':'')+(dayEvents.length?'has-events':'')} onClick={()=>chooseDate(date)}><span className="scv-day-number">{day}</span>{dayEvents.length>0&&<><i aria-hidden="true">{dayEvents.length}</i><span className="scv-day-types" aria-hidden="true">{kinds.map(kind=><b key={kind} className={'scv-dot scv-dot-'+kind}/>)}</span></>}</button>})}</div>
+      <footer className="scv-legend"><span><i className="scv-dot scv-dot-today"/>Hoy</span><span><i className="scv-dot scv-dot-followup"/>Seguimiento</span><span><i className="scv-dot scv-dot-install"/>Instalación</span><span><i className="scv-dot scv-dot-payment"/>Cobranza</span></footer>
+    </div><aside className="scv-day-panel"><div className="scv-day-head"><span>ACTIVIDAD DEL DÍA</span><h2>{selectedLabel}</h2><b>{dayEvents.length} {dayEvents.length===1?'evento':'eventos'}</b></div><div className="scv-day-summary" aria-label="Resumen por tipo">{Object.entries(dayCounts).map(([type,count])=><button type="button" key={type} onClick={()=>count&&onOpenType?.(type as SpatialCalendarEventType)} disabled={!count||!onOpenType} className={`type-${type}`}><span>{type==='seguimiento'?'Seguimientos':type==='instalacion'?'Instalaciones':'Cobranza'}</span><b>{count}</b></button>)}</div>{dayEvents.length?<div className="scv-event-list">{dayEvents.map(event=><article className={'scv-event type-'+event.type} key={event.id}><i aria-hidden="true"/><div><span>{typeLabel[event.type]} · {event.status}</span><h3>{event.title}</h3><p>{event.detail}</p><button type="button" className="scv-event-action" onClick={()=>onOpenType?.(event.type)} disabled={!onOpenType}>Abrir {event.type==='seguimiento'?'seguimientos':event.type==='instalacion'?'instalación':'cobranza'} ↗</button></div></article>)}</div>:<div className="scv-empty" role="status"><span>✦</span><strong>Sin actividades programadas</strong><p>Al agregar seguimientos, instalaciones o vencimientos aparecerán aquí.</p></div>}<div className="scv-quick-actions" aria-label="Accesos rápidos"><button type="button" onClick={()=>onOpenType?.('seguimiento')} disabled={!onOpenType}>Seguimientos ↗</button><button type="button" onClick={()=>onOpenType?.('instalacion')} disabled={!onOpenType}>Instalaciones ↗</button><button type="button" onClick={()=>onOpenType?.('cobranza')} disabled={!onOpenType}>Cobranza ↗</button></div></aside>
+  </section>;
+}

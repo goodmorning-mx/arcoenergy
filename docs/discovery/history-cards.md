@@ -2448,3 +2448,41 @@ La integración deja a stakeholders la revisión de valuación/costo, stock nega
 - **Criterios:** dejar únicamente el encabezado “Gastos operativos”; quitar etiquetas auxiliares, búsqueda y filtros; conservar campos y acciones; presentar por proyecto los importes y cantidades de gastos para hoy, esta semana, este mes y total; abrir el historial completo en un modal; conservar correcciones contables y su signo en el cálculo.
 - **Solución propuesta:** Se quitó el encabezado auxiliar, la búsqueda y los filtros; se conservaron las columnas y acciones de la tabla con mayor jerarquía tipográfica. Se agregaron tarjetas por proyecto con importe y conteo diario, semanal, mensual y acumulado, y un modal de detalle con el historial completo.
 - **Revisión:** la tarjeta se registra como no terminada y queda pendiente de validación de Josué y Mario.
+
+### US-70 · Iteración: tabla primero y tarjetas compactas · 15/12/2026
+
+- **Fuente literal:** “si me gusto el de gastos pero cambia el orden la tabla debe ir primero y despues los proyectos, ademas haz su tarjeta mas angosta que quepan unas 3 en la row, ademas a la tabla agrega como que bolds a los titulos, hazla tipo material UI”
+- **Autor:** Usuario de Arco Energy; nombre por confirmar.
+- **Historia interpretada:** Como administrador o contador, quiero consultar primero una tabla de gastos con encabezados destacados y después tarjetas de actividad compactas, para revisar movimientos y comparar costos de proyectos con rapidez.
+- **Criterios:** la tabla precede a las tarjetas; los títulos de columnas tienen mayor peso y contraste con estilo Material UI; caben tres tarjetas por fila en escritorio, dos en tablet y una en móvil; se conservan los cuatro periodos y el modal de detalle.
+- **Solución propuesta:** Se movió la tabla al inicio del módulo, se reforzó el estilo de sus encabezados y se redujo la cuadrícula a tres columnas en escritorio. Los cuatro periodos se acomodan en dos columnas dentro de cada tarjeta.
+- **Revisión:** versión nueva de US-70 con checklist pendiente de revisión por los stakeholders.
+
+### US-70 · Iteración: acción junto al título · 15/12/2026
+
+- **Fuente literal:** “a ver en gastos quita todo ese espacio que ocupa con el boton de registrar gasto, el boton de registrar gasto debe ir en row con el label gastos operativos”
+- **Autor:** Usuario de Arco Energy; nombre por confirmar.
+- **Historia interpretada:** Como usuario con permiso para registrar gastos, quiero tener la acción “Registrar gasto” en la misma fila que el título “Gastos operativos”, para aprovechar mejor el espacio y entrar al formulario desde el encabezado.
+- **Criterios:** el botón aparece en la fila del título; se elimina el espacio vacío que ocupaba el botón encima de la tabla; el botón sigue abriendo el formulario actual; en pantallas estrechas el encabezado y la acción se acomodan sin desbordar.
+- **Solución propuesta:** Se movió el botón al encabezado junto al título, se retiró la barra vacía de la tabla y se conservó el mismo modal de registro.
+- **Revisión:** nueva versión de US-70 con checklist pendiente de revisión por los stakeholders.
+
+## Iteración CRM · Cotizador agéntico desde recibo de luz · 15/12/2026
+
+### US-71 · Generar una propuesta solar desde el recibo de electricidad
+
+- **Fuente literal:** “en el modulo de cotizaciones agrega un menu donde vamos a cotizar agenticamente un drag and drop donde se arrastra el recibo de luz, y a la derecha te genera la propuesta tipo agentical”
+- **Autor:** Usuario de Arco Energy; nombre por confirmar.
+- **Historia interpretada:** Como vendedor, quiero cargar o arrastrar el recibo de luz desde Cotizaciones y ver a la derecha una propuesta solar clara, para orientar al cliente con una recomendación de sistema y opciones de inversión.
+- **Criterios:** Cotizaciones ofrece una opción separada para el flujo agéntico; el área de carga acepta recibos PDF mediante selector o arrastrar y soltar; la propuesta se presenta a la derecha en escritorio y se reordena en móvil; la propuesta usa paquetes y promociones del catálogo; se puede continuar al cotizador con el tamaño recomendado; se identifica claramente cuando los valores son demostrativos y el recibo todavía no fue interpretado.
+- **Solución propuesta:** Se agregó una vista agéntica con menú de modos, carga PDF por selección/arrastre, panel de propuesta, tamaños y precios tomados de promociones habilitadas y continuación al formulario existente. La lectura automática real del PDF queda pendiente de la integración del backend de IA.
+- **Revisión:** nueva historia con checklist pendiente de revisión por los stakeholders.
+
+### US-71 · Iteración: cotizador encima de la tabla y UI mínima · 15/12/2026
+
+- **Fuente literal:** “si me gusto pero debe ir encima de la tabla no debe ir en otra pestana ademas quita todos los labels denuevo y explicaciones dejalo lo mas minimal posible”
+- **Autor:** Usuario de Arco Energy; nombre por confirmar.
+- **Historia interpretada:** Como vendedor, quiero ver el cotizador agéntico encima de la tabla de cotizaciones, sin tener que cambiar de pestaña y con una interfaz mínima, para cargar el recibo y revisar la propuesta junto a mis cotizaciones.
+- **Criterios:** el cotizador aparece siempre encima de la tabla; no hay pestaña o selector para mostrarlo; se conserva carga PDF por selector y arrastrar/soltar, panel derecho y uso de promociones del catálogo; se quitan explicaciones y etiquetas auxiliares y se conserva solo el texto necesario para reconocer y usar los controles.
+- **Solución propuesta:** Se quitó el selector por pestañas, se dejó el cotizador visible encima de la tabla y se compactaron la carga, la propuesta y los textos auxiliares.
+- **Revisión:** nueva versión de US-71 con checklist pendiente de revisión por los stakeholders.
