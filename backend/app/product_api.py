@@ -616,6 +616,10 @@ class InstallationInput(BaseModel):
     notes: str = ""
 
 
+class InstallationStatusInput(BaseModel):
+    status: Literal["assigned", "in_progress", "cfe_in_progress"]
+
+
 class PushSubscriptionInput(BaseModel):
     endpoint: str = Field(min_length=16, max_length=4096)
     keys: dict[str, str]
@@ -1893,6 +1897,23 @@ def create_installation(data: InstallationInput, identity: AuthIdentity = Depend
     db.commit(); db.refresh(row)
     _queue_installation_push(db, background_tasks, installers, row.folio or row.id)
     return {**_serialize_installation(row), "assigned_installers": installers, "confirmed_installers": []}
+
+
+@router.patch("/installations/{installation_id}/status", dependencies=[Depends(require_permissions(auth_service, "installations:write"))])
+def update_installation_status(installation_id: str, data: InstallationStatusInput, identity: AuthIdentity = Depends(identity_dependency(auth_service)), db: Session = Depends(get_db)):
+    installation = db.scalar(select(Installation).where(Installation.id == installation_id).with_for_update())
+    if installation is None:
+        raise HTTPException(404, "Orden de trabajo no encontrada.")
+    if installation.status in {"closed", "cancelled"}:
+        raise HTTPException(409, "La orden ya está cerrada o cancelada y no acepta cambios de etapa.")
+    if installation.status == data.status:
+        return _serialize_installation(installation)
+    installation.status = data.status
+    label = {"assigned": "Confirmada para instalar", "in_progress": "En progreso", "cfe_in_progress": "En trámite con CFE"}[data.status]
+    db.add(Activity(customer_id=installation.customer_id, kind="cambio de etapa", note=f"{installation.folio or 'Orden'} · {label}", created_by=identity.email or ""))
+    db.commit()
+    db.refresh(installation)
+    return _serialize_installation(installation)
 
 
 def _sale_result(db: Session, sale: Sale):
@@ -4324,6 +4345,7 @@ async def read_purchase_invoice_document(request: Request):
         "image/png": (".png", b"\x89PNG\r\n\x1a\n"),
         "image/webp": (".webp", b"RIFF"),
     }
+
     expected = formats.get(content_type)
     if expected is None:
         raise HTTPException(415, "Selecciona un PDF o fotografía JPG, PNG o WebP.")
@@ -4353,6 +4375,74 @@ async def read_purchase_invoice_document(request: Request):
         "purchase_created": False,
     }
 
+
+def _suggest_cfe_bill_fields(text: str) -> dict[str, list[dict[str, str]]]:
+    """Suggest CFE fields for human review; never treats OCR output as a quote input."""
+    normalized = re.sub(r"\s+", " ", text).strip()
+    suggestions: dict[str, list[dict[str, str | float]]] = {
+        "customer_name": [], "consumption_kwh": [], "billing_period": [], "tariff": [], "service_number": [], "total_mxn": [],
+    }
+    month = r"(?:ene(?:ro)?|feb(?:rero)?|mar(?:zo)?|abr(?:il)?|may(?:o)?|jun(?:io)?|jul(?:io)?|ago(?:sto)?|sep(?:tiembre)?|oct(?:ubre)?|nov(?:iembre)?|dic(?:iembre)?)"
+    patterns = {
+        "customer_name": re.compile(r"(?:nombre(?:\s+del\s+(?:servicio|titular|cliente))?|titular|usuario)\s*[:\-]\s*([A-ZÁÉÍÓÚÜÑ][A-ZÁÉÍÓÚÜÑa-záéíóúüñ .,'-]{2,80}?)(?=\s+(?:no\.?\s*de\s*servicio|numero\s+de\s+servicio|tarifa|periodo|consumo|medidor|domicilio|calle|total|fecha|lectura)\b|$)", re.I),
+        "consumption_kwh": re.compile(r"(?:consumo(?:\s+del\s+periodo)?\s*\(kwh\)\s*[:\-]?\s*([\d,]+(?:\.\d+)?)|consumo\s+kwh\s*[:\-]?\s*([\d,]+(?:\.\d+)?)\s*kwh?\b|kwh\s+consumidos?\s*[:\-]?\s*([\d,]+(?:\.\d+)?))", re.I),
+        "billing_period": re.compile(rf"(?:(?:periodo\s+(?:facturado|de\s+consumo)\s*[:\-]?\s*)?(\d{{1,2}}\s+{month}\s+\d{{2,4}}\s*(?:al|a|[-–])\s*\d{{1,2}}\s+{month}\s+\d{{2,4}}))", re.I),
+        "tariff": re.compile(r"\b(1A|1B|1C|1D|1E|1F|DAC|PDBT|GDBT)\b", re.I),
+        "service_number": re.compile(r"(?:no\.?\s*de\s*servicio|numero\s+de\s+servicio|servicio)\s*[:\-]?\s*(\d{10,14})", re.I),
+        "total_mxn": re.compile(r"(?:total\s+a\s+pagar|importe\s+a\s+pagar|total\s+del\s+recibo|total\s+facturado|total)\s*[:$\s]*\$?\s*(\d{1,3}(?:,\d{3})*(?:\.\d{2})|\d+(?:\.\d{2}))", re.I),
+    }
+    for field_name, pattern in patterns.items():
+        for match in pattern.finditer(normalized):
+            value = re.sub(r"\s+", " ", next((group for group in match.groups() if group is not None), match.group(0))).strip()
+            if field_name == "service_number":
+                value = f"••••{value[-4:]}"
+            if not any(item["value"] == value for item in suggestions[field_name]):
+                # The score is a deterministic extraction heuristic, not model confidence.
+                confidence = 0.82 if field_name in {"service_number", "total_mxn"} else 0.78
+                if field_name == "customer_name":
+                    confidence = 0.68
+                if field_name == "billing_period":
+                    confidence = 0.76
+                if field_name == "tariff":
+                    confidence = 0.72
+                suggestions[field_name].append({"value": value, "confidence": confidence})
+            if len(suggestions[field_name]) >= 5:
+                break
+    return suggestions
+
+
+@router.post("/quotes/read-electric-bill", dependencies=[Depends(require_permissions(auth_service, "quotes:write"))])
+async def read_electric_bill_for_quote(request: Request):
+    """OCR a CFE bill transiently and return reviewable candidates, never persist the source."""
+    content_type = request.headers.get("content-type", "").split(";", 1)[0].strip().lower()
+    expected = _PURCHASE_INVOICE_TYPES.get(content_type)
+    if expected is None:
+        raise HTTPException(415, "Selecciona un recibo CFE en PDF o imagen JPG, PNG o WebP.")
+    try:
+        declared_length = int(request.headers.get("content-length", "0"))
+    except ValueError:
+        raise HTTPException(400, "Tamaño de archivo no válido.") from None
+    if declared_length > _PURCHASE_INVOICE_MAX_BYTES:
+        raise HTTPException(413, "El recibo debe pesar 12 MB o menos.")
+    content = bytearray()
+    async for chunk in request.stream():
+        if len(content) + len(chunk) > _PURCHASE_INVOICE_MAX_BYTES:
+            raise HTTPException(413, "El recibo debe pesar 12 MB o menos.")
+        content.extend(chunk)
+    raw = bytes(content)
+    if not raw or not raw.startswith(expected[1]) or (content_type == "image/webp" and raw[8:12] != b"WEBP"):
+        raise HTTPException(415, "El contenido del archivo no coincide con su formato.")
+    extracted_text, extraction_method = await run_in_threadpool(_extract_purchase_invoice_text, raw, content_type)
+    # Do not return/store raw bill text: it commonly contains customer name, address and service number.
+    return {
+        "filename": "recibo-cfe",
+        "extraction_method": extraction_method,
+        "suggestions": _suggest_cfe_bill_fields(extracted_text[:40_000]),
+        "review_only": True,
+        "source_stored": False,
+        "quote_created": False,
+        "notice": "Confirma los datos antes de usarlos para dimensionar el sistema.",
+    }
 
 @router.put("/purchases/{purchase_id}/invoice-file")
 async def upload_purchase_invoice_file(

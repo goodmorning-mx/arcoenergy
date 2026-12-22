@@ -20,7 +20,7 @@ export function PersistentAuthProvider({ children }: { children: React.ReactNode
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const tokensRef = useRef<Tokens | null>(null);
-  const renewing = useRef(false);
+  const renewing = useRef<Promise<void> | null>(null);
   const rememberRef = useRef(false);
   const update = (next: Tokens | null, remember = next?.remember ?? rememberRef.current) => {
     const normalized = next ? { ...next, remember, expires_at: next.expires_at || Date.now() + next.expires_in * 1000 } : null;
@@ -35,9 +35,9 @@ export function PersistentAuthProvider({ children }: { children: React.ReactNode
   };
   const renew = async (force = false) => {
     const current = tokensRef.current;
-    if (!current || renewing.current) return;
+    if (!current) return;
+    if (renewing.current) { await renewing.current; return; }
     if (!force && current.expires_at && current.expires_at - Date.now() > 90_000) return;
-    renewing.current = true;
     const rotate = async () => {
       const latest = (current.remember ? localStorage : sessionStorage).getItem(KEY);
       if (latest) {
@@ -48,16 +48,20 @@ export function PersistentAuthProvider({ children }: { children: React.ReactNode
       }
       update(await refreshTokens(current.refresh_token), current.remember);
     };
-    try {
+    const renewal = (async () => {
+      try {
       if (navigator.locks) await navigator.locks.request(`${KEY}-refresh`, rotate);
       else await rotate();
       setError(null);
-    }
-    catch (cause) {
-      if (cause instanceof InvalidSessionError) { update(null); setError('La sesión ya no está activa. Inicia sesión nuevamente.'); }
-      else { setError(null); window.setTimeout(() => void renew(), 30_000); }
-    }
-    finally { renewing.current = false; }
+      }
+      catch (cause) {
+        if (cause instanceof InvalidSessionError) { update(null); setError('La sesión ya no está activa. Inicia sesión nuevamente.'); }
+        else { setError(null); window.setTimeout(() => void renew(), 30_000); }
+      }
+    })();
+    renewing.current = renewal;
+    try { await renewal; }
+    finally { if (renewing.current === renewal) renewing.current = null; }
   };
   useEffect(() => {
     let mounted = true;

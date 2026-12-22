@@ -1,10 +1,12 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { PersistentAuthProvider } from './persistent-auth';
+import { ThemeProvider } from './theme';
 import App from './App';
+import './theme.css';
 import './styles.css';
 import './reports.css';
 import './cfdi.css';
 import './quote-share.css';
 import './payments.css';
-ReactDOM.createRoot(document.getElementById('root')!).render(<React.StrictMode><PersistentAuthProvider><App /></PersistentAuthProvider></React.StrictMode>);
+ReactDOM.createRoot(document.getElementById('root')!).render(<React.StrictMode><ThemeProvider><PersistentAuthProvider><App /></PersistentAuthProvider></ThemeProvider></React.StrictMode>);

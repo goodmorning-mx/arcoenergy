@@ -1,0 +1,274 @@
+.sp-workspace{--sp-ink:#f0f6f2;--sp-muted:#a4b5ac;position:relative;isolation:isolate;display:flex;flex-direction:column;min-height:100dvh;overflow:hidden;background:#101a17;color:var(--sp-ink);font-family:var(--font-body,'DM Sans',sans-serif)}
+.sp-backdrop{position:absolute;inset:0;z-index:-1;overflow:hidden;background:radial-gradient(ellipse at 12% 5%,#718c7333,transparent 35%),radial-gradient(ellipse at 82% 25%,#56a58620,transparent 38%),linear-gradient(135deg,#121b18 0%,#18231f 55%,#111b17 100%)}.sp-backdrop:before{position:absolute;inset:0;content:'';opacity:.23;background-image:linear-gradient(#eff9f308 1px,transparent 1px),linear-gradient(90deg,#eff9f308 1px,transparent 1px);background-size:52px 52px;mask-image:linear-gradient(to bottom,#000,transparent 88%)}.sp-backdrop i{position:absolute;width:32vw;height:32vw;min-width:250px;min-height:250px;border-radius:50%;filter:blur(95px);opacity:.14}.sp-backdrop i:nth-child(1){top:-18%;left:-5%;background:#c7d8a1}.sp-backdrop i:nth-child(2){right:15%;bottom:-20%;background:#3b9f7b}.sp-backdrop i:nth-child(3){top:18%;right:-22%;background:#8ca99a}
+.sp-topbar{position:relative;z-index:10;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px clamp(16px,3.1vw,48px);border-bottom:1px solid #ffffff16}.sp-brand{display:flex;align-items:center;gap:14px;color:#f2f6f4;text-decoration:none;font-size:1.15rem;font-weight:600;letter-spacing:-.04em}.sp-brand>span:last-child{display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:8px}.sp-brand>span:last-child>i{color:#81958b;font-style:normal;font-weight:400}.sp-brand>span:last-child>b{font-weight:450}.sp-brand small{grid-column:1/-1;margin-top:3px;color:#82978c;font-size:.54rem;font-weight:700;letter-spacing:.16em}.sp-brand-mark{position:relative;display:block;width:37px;height:24px;border-bottom:2px solid #98e5bd}.sp-brand-mark i{position:absolute;bottom:1px;left:50%;width:20px;height:20px;border:1.6px solid #98e5bd;border-bottom:0;border-radius:24px 24px 0 0;transform:translateX(-50%)}.sp-brand-mark i:nth-child(2){width:32px;height:13px;opacity:.74}.sp-brand-mark i:nth-child(3){width:42px;height:5px;opacity:.45}.sp-top-actions{display:flex;align-items:center;gap:12px}.sp-prototype-badge{padding:5px 8px;border:1px solid #f3c77b33;border-radius:999px;background:#f3c77b0c;color:#e2be80;font-size:.5rem;font-weight:800;letter-spacing:.1em}.sp-presence{display:flex;align-items:center;gap:8px;color:#abbab2;font-size:.7rem}.sp-presence i,.sp-agent-context i{width:7px;height:7px;border-radius:50%;background:#8cdeb2;box-shadow:0 0 0 4px #8cdeb21b}.sp-agent-prompt{display:flex;align-items:center;gap:10px;min-width:245px;padding:10px 14px;border:1px solid #ffffff20;border-radius:999px;background:#f9fffb12;color:#e9f3ed;text-align:left;backdrop-filter:blur(18px)}.sp-agent-prompt>span{color:#95e0b8}.sp-agent-prompt>b{flex:1;font-size:.71rem;font-weight:550}.sp-agent-prompt kbd{padding:3px 5px;border:1px solid #ffffff1c;border-radius:5px;color:#99aba1;font: .57rem var(--font-body,'DM Sans',sans-serif)}.sp-close-workspace{width:37px;height:37px;border:1px solid #ffffff1c;border-radius:50%;background:#ffffff08;color:#dce9e1;font-size:1rem}
+.sp-stage{position:relative;display:flex;flex:1;flex-direction:column;width:min(1600px,100%);min-height:0;margin:0 auto;padding:clamp(18px,3vh,34px) clamp(16px,3vw,48px) 104px}.sp-view-switch{position:fixed;z-index:20;bottom:max(18px,env(safe-area-inset-bottom));left:50%;display:flex;align-items:center;gap:5px;padding:7px;border:1px solid #ffffff29;border-radius:999px;background:#25302ce8;box-shadow:0 15px 42px #0005,inset 0 1px #ffffff18;backdrop-filter:blur(28px);transform:translateX(-50%)}.sp-view-switch button{display:flex;align-items:center;gap:8px;min-height:42px;padding:0 17px;border:1px solid transparent;border-radius:999px;background:transparent;color:#b9c6bf;font-size:.72rem;font-weight:550;white-space:nowrap;transition:background .2s,color .2s}.sp-view-switch button>span{font-size:1rem}.sp-view-switch button:hover{background:#ffffff0d;color:white}.sp-view-switch button.active{border-color:#ffffff16;background:#ffffff18;color:#f3faf6;box-shadow:0 2px 7px #0002}.sp-view-switch button.active>span{color:#97e5bc}.sp-content{min-width:0;animation:sp-arrive .28s ease both}@keyframes sp-arrive{from{opacity:0;transform:translateY(6px) scale(.996)}to{opacity:1;transform:none}}
+.sp-agent-fab{position:fixed;z-index:30;right:25px;bottom:24px;display:flex;align-items:center;gap:10px;padding:9px 12px 9px 10px;border:1px solid #b8f0d342;border-radius:17px;background:linear-gradient(135deg,#12674f,#0b3329);box-shadow:0 10px 34px #0209067a,0 0 25px #68d7a51d;color:#f2fff8}.sp-agent-fab>span{display:grid;place-items:center;width:31px;height:31px;border:1px solid #c7ffe142;border-radius:11px;background:#ffffff12;color:#b1f2cf}.sp-agent-fab>b{font-size:.71rem}.sp-agent-fab>i{display:grid;place-items:center;width:23px;height:23px;border:1px solid #ffffff23;border-radius:8px;color:#b1efd0;font-size:.7rem;font-style:normal}.sp-agent-fab:hover{transform:translateY(-2px);box-shadow:0 13px 40px #0209068a,0 0 29px #68d7a52d}.sp-return-crm{position:fixed;z-index:25;left:18px;bottom:22px;padding:9px 12px;border:1px solid #ffffff20;border-radius:999px;background:#18231fd9;color:#a9b9b0;font-size:.65rem;backdrop-filter:blur(16px)}
+.sp-agent-dock{position:fixed;z-index:40;top:14px;right:14px;bottom:14px;display:flex;width:min(420px,calc(100vw - 28px));flex-direction:column;overflow:hidden;border:1px solid #ffffff25;border-radius:25px;background:linear-gradient(155deg,#263530f5,#17221ef5);box-shadow:0 22px 85px #0009,inset 0 1px #ffffff14;backdrop-filter:blur(36px);animation:sp-dock-in .24s cubic-bezier(.2,.75,.2,1) both}@keyframes sp-dock-in{from{opacity:0;transform:translateX(25px) scale(.98)}to{opacity:1;transform:none}}.sp-agent-dock>header{display:flex;align-items:center;gap:11px;padding:17px 18px;border-bottom:1px solid #ffffff14}.sp-agent-dock-mark{display:grid;place-items:center;width:37px;height:37px;border:1px solid #8fe3b448;border-radius:13px;background:#86e1b51a;color:#a9edc7}.sp-agent-dock>header>div{display:grid;gap:3px;flex:1}.sp-agent-dock>header b{color:#f1f7f3;font-size:.8rem}.sp-agent-dock>header small{color:#9eafa7;font-size:.62rem}.sp-agent-dock>header button{width:31px;height:31px;border:1px solid #ffffff20;border-radius:50%;background:#ffffff08;color:#d6e3dc;font-size:1.1rem}.sp-agent-context{display:flex;align-items:center;gap:9px;margin:12px 16px;padding:9px 11px;border:1px solid #ffffff14;border-radius:11px;background:#ffffff08;color:#9eafa7;font-size:.61rem}.sp-agent-context i{width:6px;height:6px}.sp-agent-context b{margin-left:auto;color:#d9e8df;font-weight:600}.sp-agent-chat{position:relative;flex:1;min-height:0;margin:0 12px;overflow:auto;border:1px solid #ffffff14;border-radius:16px;background:#111a17}.sp-agent-chat>div{height:100%;min-height:320px}.sp-agent-thinking{position:absolute;right:12px;bottom:9px;color:#9be5bc;font-size:.6rem}.sp-agent-safety{padding:13px 18px;color:#8fa299;font-size:.59rem;line-height:1.5}
+.sp-workspace .spatial-clients,.sp-workspace .spatial-agenda,.sp-workspace .spatial-resource-view{color:var(--sp-ink)}.sp-workspace .spatial-clients__heading h1,.sp-workspace .sa-heading h1{color:#f0f6f2}.sp-workspace .sa-heading p,.sp-workspace .sa-event p{color:#a9b9b0}.sp-workspace .spatial-agenda{padding:0;background:transparent;color:#edf5f0}.sp-workspace .sa-toolbar,.sp-workspace .sa-timeline,.sp-workspace .sa-side,.sp-workspace .spatial-client-list,.sp-workspace .spatial-proposal-card,.sp-workspace .spatial-resource-view,.sp-workspace .sr-metrics article,.sp-workspace .sr-panel{border-color:#ffffff20;background:linear-gradient(145deg,#1e2d28e8,#182520e8);box-shadow:0 18px 50px #0003,inset 0 1px #ffffff12;backdrop-filter:blur(24px)}.sp-workspace .sa-toolbar{color:#eef5f0}.sp-workspace .sa-filters{background:#ffffff0b}.sp-workspace .sa-filters button{color:#aebdb5}.sp-workspace .sa-filters button.active{background:#ffffff18;color:#e6f3eb;box-shadow:none}.sp-workspace .sa-timeline,.sp-workspace .sa-side{color:#e7f1eb}.sp-workspace .sa-section-title span,.sp-workspace .sa-time span,.sp-workspace .sa-calendar b,.sp-workspace .sa-calendar button{color:#a7b8af}.sp-workspace .sa-event{border-color:#ffffff19}.sp-workspace .sa-event:hover,.sp-workspace .sa-event.selected{background:#ffffff0b}.sp-workspace .sa-calendar button.today{background:#82dfb0;color:#12392d}.sp-workspace .spatial-client-row{color:#eff6f1}.sp-workspace .spatial-client-row small,.sp-workspace .spatial-proposal-card p{color:#b7c8be}.sp-workspace .spatial-panel-title{border-color:#ffffff1d}.sp-workspace .spatial-resource-view{padding:0;border-radius:0;background:transparent;box-shadow:none}.sp-workspace .sr-heading h2,.sp-workspace .sr-panel h3,.sp-workspace .sr-metrics strong{color:#f2f8f4}.sp-workspace .sr-heading p,.sp-workspace .sr-metrics small,.sp-workspace .sr-metrics span,.sp-workspace .sr-product small,.sp-workspace .sr-qty small{color:#acbdb4}.sp-workspace .sr-panel-title{color:#edf5f0}.sp-workspace .sr-stock-row{border-color:#ffffff18}.sp-workspace .sr-switch{background:#ffffff0b}.sp-workspace .sr-switch button{color:#c4d1ca}.sp-workspace .sr-switch button.active{color:#103a2d;background:#c9f1dd}
+@media(max-width:860px){.sp-stage{padding-top:20px}.sp-agent-fab{right:15px;bottom:84px}.sp-return-crm{bottom:85px}}
+@media(max-width:620px){.sp-topbar{padding:13px 14px}.sp-brand{font-size:.94rem;gap:10px}.sp-brand-mark{transform:scale(.84);transform-origin:left center;margin-right:-5px}.sp-presence{display:none}.sp-prototype-badge{display:none}.sp-top-actions{gap:7px}.sp-agent-prompt{min-width:0;padding:9px 11px;gap:7px}.sp-agent-prompt>b{font-size:.64rem}.sp-agent-prompt kbd{display:none}.sp-close-workspace{width:34px;height:34px}.sp-stage{padding:17px 13px 112px}.sp-view-switch{bottom:max(11px,env(safe-area-inset-bottom));width:calc(100% - 16px);justify-content:space-around;gap:0;padding:5px;border-radius:19px}.sp-view-switch button{flex:1;min-height:48px;flex-direction:column;justify-content:center;gap:2px;padding:3px 2px;border-radius:14px;font-size:.55rem}.sp-view-switch button>span{font-size:.97rem}.sp-agent-fab{right:12px;bottom:76px;padding:7px 9px 7px 7px}.sp-agent-fab>span{width:28px;height:28px}.sp-agent-fab>b{font-size:.65rem}.sp-return-crm{left:10px;bottom:79px;padding:7px 10px}.sp-agent-dock{top:7px;right:7px;bottom:7px;width:calc(100vw - 14px);border-radius:21px}}
+@media(prefers-reduced-motion:reduce){.sp-content,.sp-agent-dock{animation:none}.sp-event,.sp-agent-fab{transition:none}}
+
+/* Immersive workspace environment: warm office scene behind suspended glass panels. */
+.sp-backdrop{background-color:#474d49;background-image:linear-gradient(180deg,#1017142e 0%,#121a1660 64%,#1218149e 100%),url('./assets/spatial-office.webp');background-position:center 57%;background-size:cover;background-repeat:no-repeat}
+.sp-backdrop:before{opacity:1;background:radial-gradient(ellipse at 48% 35%,#111b1708 0%,#1017142e 62%,#0c110fa1 100%),linear-gradient(180deg,#131a1624 0%,transparent 24%,transparent 70%,#11171370 100%);backdrop-filter:blur(1.5px)}
+.sp-backdrop:after{position:absolute;inset:0;pointer-events:none;content:'';background:linear-gradient(90deg,#141a1666 0%,transparent 13%,transparent 87%,#11171366 100%)}
+.sp-backdrop i{opacity:.055;filter:blur(115px)}
+.sp-workspace .sp-panel,.sp-workspace .sa-toolbar,.sp-workspace .sa-timeline,.sp-workspace .sa-side,.sp-workspace .spatial-client-list,.sp-workspace .spatial-proposal-card,.sp-workspace .sr-metrics article,.sp-workspace .sr-panel{border-color:#ffffff36;background:linear-gradient(145deg,#8a918e76,#343b38b8);box-shadow:0 25px 65px #090d0b55,inset 0 1px #ffffff2b;backdrop-filter:blur(30px) saturate(138%);-webkit-backdrop-filter:blur(30px) saturate(138%)}
+.sp-workspace .sa-toolbar{background:linear-gradient(145deg,#7f888276,#3a413eb8)}
+.sp-workspace .sp-proposal-feature,.sp-workspace .sr-note,.sp-workspace .sa-agent-note{box-shadow:0 14px 34px #090d0b25,inset 0 1px #ffffff1d}
+@media(max-width:620px){.sp-backdrop{background-position:52% center}.sp-backdrop:after{background:linear-gradient(90deg,#141a1640,transparent 25%,transparent 75%,#11171340)}}
+
+/* Host the existing CRM modules inside the spatial shell without their old frame. */
+.sp-workspace-hosted .sp-stage{width:min(1740px,100%);padding-top:clamp(16px,2.5vh,30px)}
+.sp-workspace-hosted .sp-hosted-content{width:100%;min-width:0}
+.sp-workspace-hosted .crm-workspace{display:block;min-width:0;min-height:0;margin:0;padding:0;background:transparent}
+.sp-workspace-hosted .crm-workspace.with-agent{display:block;padding:0}
+.sp-workspace-hosted .crm-main{min-width:0;min-height:0;margin:0;background:transparent}
+.sp-workspace-hosted .crm-topbar,.sp-workspace-hosted .agent-panel{display:none}
+.sp-workspace-hosted .page-content,.sp-workspace-hosted .page-content.page-content-wide{width:100%;max-width:none;margin:0;padding:0;background:transparent}
+.sp-workspace-hosted .page-heading{margin:0 0 18px;color:#edf5f0}
+.sp-workspace-hosted .page-heading h1{color:#f0f6f2}
+.sp-workspace-hosted .page-heading .heading-actions .button{box-shadow:0 10px 28px #08120d40}
+.sp-workspace-hosted .page-foot{color:#d0ddd4}
+.sp-workspace-hosted .financial-report-only{padding:0}
+@media(max-width:700px){.sp-workspace-hosted .sp-stage{padding-inline:10px}.sp-workspace-hosted .page-heading{align-items:flex-start}.sp-workspace-hosted .page-content,.sp-workspace-hosted .page-content.page-content-wide{padding:0}}
+
+/* Hosted Spatial CRM shell: one immersive scene with a permission-aware module drawer. */
+.sp-workspace-hosted .sp-stage{width:100%;max-width:none;min-height:0;flex:1;padding-top:clamp(12px,2vw,28px)}
+.sp-workspace-hosted .sp-hosted-content{width:100%;max-width:none;min-height:0;padding:0 clamp(12px,2.5vw,38px) 112px}
+.sp-module-menu-trigger{display:inline-flex;align-items:center;gap:10px;padding:10px 14px;border:1px solid #ffffff32;border-radius:13px;background:#ffffff12;color:#eef7f1;font:inherit;font-size:.78rem;cursor:pointer;backdrop-filter:blur(16px)}
+.sp-module-menu-trigger:hover,.sp-module-menu-trigger[aria-expanded=true]{border-color:#a9e7c580;background:#ffffff20}
+.sp-module-menu-trigger span{color:#bdebd0}
+.sp-module-scrim{position:fixed;inset:0;z-index:39;border:0;background:#06100cc7;backdrop-filter:blur(5px);animation:sp-fade-in .18s ease both}
+.sp-module-drawer{position:fixed;z-index:40;top:16px;right:16px;bottom:16px;width:min(760px,calc(100vw - 32px));overflow:auto;padding:20px;border:1px solid #ffffff32;border-radius:26px;background:linear-gradient(150deg,#24332edb,#111a17f2);box-shadow:0 30px 100px #0009,inset 0 1px #ffffff23;backdrop-filter:blur(32px) saturate(140%);animation:sp-drawer-in .22s cubic-bezier(.2,.75,.25,1) both}
+.sp-module-drawer>header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:15px;padding:0 2px 14px;border-bottom:1px solid #ffffff20;color:#f2f7f3}.sp-module-drawer>header>div{display:grid;gap:4px}.sp-module-drawer>header b{font-size:1rem}.sp-module-drawer>header small{color:#acbcb3;font-size:.7rem}.sp-module-drawer>header button{width:36px;height:36px;border:1px solid #ffffff27;border-radius:50%;background:#ffffff12;color:#edf6f0;font-size:1.25rem;cursor:pointer}.sp-module-drawer .sp-module-switcher{grid-template-columns:repeat(2,minmax(0,1fr));padding:0;border:0;border-radius:0;background:none;box-shadow:none;backdrop-filter:none}
+.sp-workspace-hosted .sp-agent-fab{right:clamp(14px,2vw,30px);bottom:clamp(16px,2vw,30px)}
+@keyframes sp-fade-in{from{opacity:0}to{opacity:1}}
+@keyframes sp-drawer-in{from{opacity:0;transform:translateX(18px) scale(.985)}to{opacity:1;transform:translateX(0) scale(1)}}
+@media(max-width:700px){.sp-workspace-hosted .sp-topbar{gap:8px;padding:12px 14px}.sp-workspace-hosted .sp-brand{font-size:.9rem}.sp-workspace-hosted .sp-module-menu-trigger{padding:8px 10px}.sp-workspace-hosted .sp-agent-prompt{padding:8px 10px}.sp-workspace-hosted .sp-agent-prompt>b{font-size:.65rem}.sp-module-drawer{inset:8px;width:auto;padding:14px;border-radius:22px}.sp-module-drawer .sp-module-switcher{grid-template-columns:1fr}.sp-workspace-hosted .sp-hosted-content{padding:0 10px 105px}}
+
+/* Floating Spatial navigation, shaped after the primary work areas. */
+.sp-primary-nav{z-index:25;gap:9px;padding:8px 10px;border-color:#ffffff38;background:linear-gradient(145deg,#777e7bd9,#252d2adf);box-shadow:0 24px 70px #0206048a,inset 0 1px #ffffff45;backdrop-filter:blur(32px) saturate(145%);-webkit-backdrop-filter:blur(32px) saturate(145%)}
+.sp-primary-nav button{gap:10px;min-height:48px;padding:0 22px;color:#eef5f1;font-size:.79rem;letter-spacing:-.01em}
+.sp-primary-nav button>span{font-size:1.08rem;opacity:.92}
+.sp-primary-nav button>b{font-weight:550}
+.sp-primary-nav button.active{border-color:#ffffff1f;background:#ffffff23;color:#fff;box-shadow:0 5px 18px #09110d2a,inset 0 1px #ffffff2c}
+.sp-primary-nav button.active>span{color:#a7ebc4}
+.sp-primary-nav button:focus-visible,.sp-module-menu-trigger:focus-visible{outline:2px solid #a7ebc4;outline-offset:3px}
+.sp-workspace-hosted .sp-stage{padding-bottom:132px}
+.sp-workspace-hosted .sp-hosted-content{padding-bottom:28px}
+.sp-workspace-hosted .sp-agent-fab{bottom:clamp(92px,9vh,112px)}
+
+/* Bring existing CRM module surfaces into the same suspended glass environment. */
+.sp-workspace-hosted .surface-card,.sp-workspace-hosted .table-surface,.sp-workspace-hosted .stat-card,.sp-workspace-hosted .panel,.sp-workspace-hosted .content-card,.sp-workspace-hosted .accounting-sheet,.sp-workspace-hosted .accounting-panel,.sp-workspace-hosted .accounting-metric,.sp-workspace-hosted .project-card,.sp-workspace-hosted .installation-column,.sp-workspace-hosted .project-expense-table-card,.sp-workspace-hosted .receivables-card,.sp-workspace-hosted .sale-card,.sp-workspace-hosted .supplier-card,.sp-workspace-hosted .purchase-card{border-color:#ffffff36!important;background:linear-gradient(145deg,#858d8972,#313936bb)!important;color:#f0f6f2;box-shadow:0 22px 55px #090d0b42,inset 0 1px #ffffff26!important;backdrop-filter:blur(27px) saturate(138%);-webkit-backdrop-filter:blur(27px) saturate(138%)}
+.sp-workspace-hosted .surface-card h1,.sp-workspace-hosted .surface-card h2,.sp-workspace-hosted .surface-card h3,.sp-workspace-hosted .table-surface h1,.sp-workspace-hosted .table-surface h2,.sp-workspace-hosted .table-surface h3,.sp-workspace-hosted .panel h2,.sp-workspace-hosted .accounting-sheet h2,.sp-workspace-hosted .project-card h3,.sp-workspace-hosted .project-card h4{color:#f3f8f5}
+.sp-workspace-hosted .surface-card p,.sp-workspace-hosted .surface-card small,.sp-workspace-hosted .surface-card label,.sp-workspace-hosted .table-surface p,.sp-workspace-hosted .table-surface small,.sp-workspace-hosted .panel p,.sp-workspace-hosted .muted-copy,.sp-workspace-hosted .page-foot{color:#c0cec6}
+.sp-workspace-hosted .data-table-wrap,.sp-workspace-hosted .table-wrap{border:1px solid #ffffff22;border-radius:16px;background:#17211dd1;overflow:auto}
+.sp-workspace-hosted .data-table th,.sp-workspace-hosted .data-table td{border-color:#ffffff1d;color:#edf5f0}
+.sp-workspace-hosted .data-table th{background:#ffffff0b;color:#b8c8bf}
+.sp-workspace-hosted input:not([type=checkbox]):not([type=radio]):not([type=file]),.sp-workspace-hosted select,.sp-workspace-hosted textarea{border-color:#ffffff3a!important;background:#17211ddf!important;color:#f0f6f2!important}
+.sp-workspace-hosted input::placeholder,.sp-workspace-hosted textarea::placeholder{color:#9ca8a4}
+.sp-workspace-hosted .accounting-balance-column>h3,.sp-workspace-hosted .accounting-income-head{background:#ffffff13;color:#edf5f0}
+.sp-workspace-hosted .accounting-formal-title{border-color:#ffffff34;background:linear-gradient(180deg,#d7f4e923,#ffffff0c);color:#f1f7f3}
+.sp-workspace-hosted .accounting-account,.sp-workspace-hosted .accounting-income-line{border-color:#ffffff20;color:#eaf3ed}
+.sp-workspace-hosted .accounting-balance-column .accounting-account.group{background:#ffffff0a}
+.sp-workspace-hosted .button-outline{border-color:#ffffff35;background:#ffffff12;color:#edf6f0}
+.sp-workspace-hosted .button-outline:hover{background:#ffffff22}
+.sp-workspace-hosted .catalog-warning,.sp-workspace-hosted .notice.warning{border-color:#f1c87355;background:#c18a241a;color:#f6dda4}
+.sp-workspace-hosted .notice.success{border-color:#88d5a844;background:#388a6225;color:#cbf2d9}
+.sp-workspace-hosted .modal-card{color:#202924}
+
+/* Bring module-specific cards onto the same dark, translucent material as Inicio. */
+.sp-workspace-hosted .accounting-hero,
+.sp-workspace-hosted .accounting-sheet,
+.sp-workspace-hosted .accounting-metric,
+.sp-workspace-hosted .customer-card,
+.sp-workspace-hosted .receivable-customer-card,
+.sp-workspace-hosted .installation-card,
+.sp-workspace-hosted .project-card,
+.sp-workspace-hosted .sale-card,
+.sp-workspace-hosted .supplier-card,
+.sp-workspace-hosted .purchase-card,
+.sp-workspace-hosted .project-expense-card,
+.sp-workspace-hosted .drive-file-card,
+.sp-workspace-hosted .metric-card,
+.sp-workspace-hosted .im-card,
+.sp-workspace-hosted .proposal-system-card,
+.sp-workspace-hosted .role-permission-card,
+.sp-workspace-hosted .receivables-card,
+.sp-workspace-hosted .receivables-calendar-card,
+.sp-workspace-hosted .installation-column{
+  border-color:#ffffff36!important;
+  background:linear-gradient(145deg,#858d8972,#313936bb)!important;
+  color:#f0f6f2!important;
+  box-shadow:0 20px 48px #090d0b42,inset 0 1px #ffffff26!important;
+  backdrop-filter:blur(27px) saturate(138%);
+  -webkit-backdrop-filter:blur(27px) saturate(138%);
+}
+.sp-workspace-hosted .customer-card-name,
+.sp-workspace-hosted .customer-card h3,
+.sp-workspace-hosted .receivable-customer-card h3,
+.sp-workspace-hosted .installation-card h4,
+.sp-workspace-hosted .project-card h3,
+.sp-workspace-hosted .project-card h4,
+.sp-workspace-hosted .drive-file-copy b,
+.sp-workspace-hosted .proposal-system-card strong,
+.sp-workspace-hosted .role-permission-card h3,
+.sp-workspace-hosted .accounting-hero h2,
+.sp-workspace-hosted .accounting-sheet h2,
+.sp-workspace-hosted .accounting-metric strong{color:#f3f8f5!important}
+.sp-workspace-hosted .customer-card-location,
+.sp-workspace-hosted .customer-card-contact,
+.sp-workspace-hosted .customer-card-footer,
+.sp-workspace-hosted .receivable-customer-card>p,
+.sp-workspace-hosted .receivable-card-next small,
+.sp-workspace-hosted .installation-card p,
+.sp-workspace-hosted .installation-card small,
+.sp-workspace-hosted .project-card p,
+.sp-workspace-hosted .project-card-meta,
+.sp-workspace-hosted .project-order-list small,
+.sp-workspace-hosted .drive-file-copy small,
+.sp-workspace-hosted .accounting-hero p{color:#c0cec6!important}
+.sp-workspace-hosted .customer-card-receivable,
+.sp-workspace-hosted .receivable-card-balance,
+.sp-workspace-hosted .installation-card-materials,
+.sp-workspace-hosted .proposal-system-card,
+.sp-workspace-hosted .customer-card-avatar{border-color:#ffffff24!important;background:#d9eee21a!important;color:#e7f4ec!important}
+.sp-workspace-hosted .customer-card-receivable b,
+.sp-workspace-hosted .customer-card-footer b{color:#b9edce!important}
+.sp-workspace-hosted .receivable-card-actions button:not(.primary-card-action){border-color:#ffffff35;background:#ffffff12;color:#eff7f2}
+.sp-workspace-hosted .installation-column-head span{background:#b3efd02c;color:#d6f5e3}
+.sp-workspace-hosted .installation-card-materials{border-color:#ffffff24}
+.sp-workspace-hosted .project-order-list{border-color:#ffffff24}
+
+/* Library-style module browser: compact area rail, clear group list, spacious tiles. */
+.sp-module-drawer .sp-module-switcher{display:grid;grid-template-columns:42px 150px minmax(0,1fr);align-items:stretch;gap:13px;min-height:calc(100% - 70px);padding:4px;border:0;border-radius:0;background:transparent;box-shadow:none;backdrop-filter:none}
+.sp-module-rail{display:grid;align-content:start;gap:8px;padding:7px 5px;border:1px solid #ffffff1b;border-radius:17px;background:#1118154a}
+.sp-module-rail button{display:grid;place-items:center;width:30px;height:34px;border:1px solid transparent;border-radius:10px;background:transparent;color:#aebdb5;font-size:.9rem;cursor:pointer}
+.sp-module-rail button.active,.sp-module-rail button:hover{border-color:#ffffff24;background:#ffffff17;color:#c6f1d7}
+.sp-module-sidebar{display:grid;align-content:start;gap:6px;padding:8px 0}
+.sp-module-sidebar-label{padding:2px 9px 7px;color:#8fa297;font-size:.53rem;font-weight:800;letter-spacing:.15em}
+.sp-module-sidebar>button{display:grid;grid-template-columns:25px minmax(0,1fr) auto;align-items:center;gap:8px;min-height:40px;padding:6px 8px;border:1px solid transparent;border-radius:11px;background:transparent;color:#b9c7bf;text-align:left;cursor:pointer}
+.sp-module-sidebar>button:hover,.sp-module-sidebar>button.active{border-color:#ffffff20;background:#ffffff13;color:#f1f7f3}
+.sp-module-sidebar>button>span{display:grid;place-items:center;width:24px;height:24px;border:1px solid #ffffff16;border-radius:8px;background:#ffffff0b;color:#b6e9cb}
+.sp-module-sidebar>button>b{font-size:.66rem;font-weight:600}
+.sp-module-sidebar>button>i{color:#94a79b;font-size:.55rem;font-style:normal}
+.sp-module-drawer .sp-module-group{min-width:0;padding:9px 0 0 14px;border-left:1px solid #ffffff1b;animation:sp-group-in .2s ease both}
+.sp-module-group-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 15px;padding:4px 2px 13px;border-bottom:1px solid #ffffff18}
+.sp-module-group-heading>div{display:flex;align-items:center;gap:10px;min-width:0}
+.sp-module-group-heading>div>span:last-child{display:grid;gap:3px}
+.sp-module-group-heading small{color:#8fa398;font-size:.48rem;font-weight:800;letter-spacing:.14em}
+.sp-module-group-heading h2{margin:0;color:#f0f6f2;font-size:.96rem;font-weight:650;letter-spacing:-.025em}
+.sp-module-group-heading>span:last-child{color:#a5b6ac;font-size:.56rem;white-space:nowrap}
+.sp-module-group-icon{display:grid;place-items:center;width:34px;height:34px;border:1px solid #a3e8bf42;border-radius:12px;background:#9ce4b91a;color:#bdeed0;font-size:1rem}
+.sp-module-card-grid{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(min(150px,100%),1fr));align-content:start;gap:9px!important}
+.sp-module-card-grid>button{display:grid!important;grid-template-columns:33px minmax(0,1fr) 18px;align-items:center;gap:9px;min-height:66px!important;padding:10px!important;border:1px solid #ffffff20!important;border-radius:14px!important;background:linear-gradient(145deg,#ffffff15,#ffffff07)!important;color:#eef5f0!important;text-align:left;box-shadow:inset 0 1px #ffffff12;transition:transform .18s,border-color .18s,background .18s}
+.sp-module-card-grid>button:hover,.sp-module-card-grid>button.active{transform:translateY(-2px);border-color:#a4e6c277!important;background:linear-gradient(145deg,#ffffff24,#a4e6c217)!important}
+.sp-module-card-grid>button>span{display:grid!important;place-items:center;flex:none!important;width:32px!important;height:32px!important;border:1px solid #ffffff1c!important;border-radius:11px!important;background:#ffffff10!important;color:#bcebd0!important;font-size:.95rem!important}
+.sp-module-card-grid>button>b{overflow:hidden;color:#f2f7f4!important;font-size:.66rem!important;font-weight:600!important;text-overflow:ellipsis;white-space:nowrap}
+.sp-module-card-grid>button>i{display:grid;place-items:center;width:18px;height:18px;border:1px solid #ffffff17;border-radius:7px;color:#9fbaaa;font-size:.58rem;font-style:normal}
+@keyframes sp-group-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media(max-width:700px){.sp-module-drawer .sp-module-switcher{grid-template-columns:34px 105px minmax(0,1fr);gap:7px;padding:0}.sp-module-rail{gap:5px;padding:5px 2px}.sp-module-rail button{width:28px;height:32px}.sp-module-sidebar>button{grid-template-columns:22px minmax(0,1fr);gap:5px;padding:5px 4px}.sp-module-sidebar>button>i{display:none}.sp-module-sidebar>button>b{font-size:.57rem}.sp-module-drawer .sp-module-group{padding-left:8px}.sp-module-group-heading>span:last-child{display:none}.sp-module-card-grid{grid-template-columns:1fr!important;gap:6px!important}.sp-module-card-grid>button{grid-template-columns:28px minmax(0,1fr) 15px;min-height:52px!important;padding:7px!important}.sp-module-card-grid>button>span{width:27px!important;height:27px!important}}
+
+/* Remove the old banner; keep a fixed title slot and a single shared content frame. */
+.sp-workspace-hosted .sp-topbar{display:none!important}
+.sp-workspace-hosted .sp-stage{width:min(1840px,100%);max-width:1840px;min-height:0;flex:1;margin:0 auto;padding:clamp(19px,2.3vw,34px) clamp(16px,3.1vw,52px) 132px}
+.sp-workspace-hosted .sp-stage-title{display:flex;min-height:55px;align-items:center;justify-content:space-between;gap:16px;width:100%;margin:0 auto 18px;padding:0 2px}
+.sp-workspace-hosted .sp-stage-title h1{margin:0;color:#f4f8f5;font:650 clamp(1.8rem,3vw,2.6rem)/1.1 var(--font-heading,Manrope,sans-serif);letter-spacing:-.055em}
+.sp-stage-modules{display:grid;place-items:center;width:38px;height:38px;border:1px solid #ffffff35;border-radius:13px;background:linear-gradient(145deg,#ffffff1b,#ffffff09);box-shadow:inset 0 1px #ffffff21;color:#deeee4;font-size:1rem;cursor:pointer;transition:transform .18s,border-color .18s,background .18s}
+.sp-stage-modules:hover,.sp-stage-modules[aria-expanded=true]{transform:translateY(-1px);border-color:#a6e5c47a;background:#ffffff20}
+.sp-workspace-hosted .sp-hosted-content{width:100%;max-width:none;min-width:0;margin:0 auto;padding:0 0 28px}
+.sp-workspace-hosted .sp-content{animation:sp-content-change .38s cubic-bezier(.2,.75,.25,1) both;transform-origin:top center}
+@keyframes sp-content-change{from{opacity:0;transform:translateY(9px);filter:blur(3px)}to{opacity:1;transform:translateY(0);filter:blur(0)}}
+.sp-workspace-hosted .sp-stage-title{min-height:54px;margin:0 0 12px;display:flex;align-items:center}
+.sp-workspace-hosted .sp-stage-title h1{margin:0;color:#f3f7f4;font-size:clamp(1.7rem,2.5vw,2.35rem);font-weight:600;letter-spacing:-.045em;line-height:1.1}
+.sp-workspace-hosted .page-heading{display:none}
+.sp-workspace-hosted .page-heading:has(.heading-actions > *){display:flex;min-height:42px;align-items:center;justify-content:flex-end;margin:0 0 12px}
+.sp-workspace-hosted .page-heading h1,.sp-workspace-hosted .page-heading p{display:none}
+.sp-workspace-hosted .page-content{min-height:0}
+.sp-workspace-hosted .page-foot{display:none}
+.spatial-agenda .sa-heading{max-width:none;margin:0 0 12px;justify-content:flex-end}
+.spatial-agenda .sa-heading>div{display:none}
+.spatial-agenda .sa-toolbar,.spatial-agenda .sa-layout{max-width:none}
+.spatial-agenda .sa-calendar{max-width:none}
+.spatial-agenda .sa-calendar-head,.spatial-agenda .sa-calendar-legend{max-width:none}
+.sp-workspace-hosted .sp-home-title{display:none}
+.sp-workspace-hosted .spatial-clients__intro{display:none}
+.sp-workspace-hosted .spatial-clients__heading{min-height:42px;align-items:center;margin:0 0 12px}
+.sp-workspace-hosted .sr-heading>div .sr-kicker,.sp-workspace-hosted .sr-heading>div h2,.sp-workspace-hosted .sr-heading>div p{display:none}
+.sp-workspace-hosted .sr-heading{min-height:42px;justify-content:flex-end;margin:0 0 12px}
+.sp-workspace-account{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:auto;padding:13px 4px 0;border-top:1px solid #ffffff1b;color:#eff6f1}
+.sp-workspace-account>span{display:grid;gap:3px;min-width:0}
+.sp-workspace-account>span>b{overflow:hidden;font-size:.68rem;text-overflow:ellipsis;white-space:nowrap}
+.sp-workspace-account>span>small{color:#9fb0a6;font-size:.55rem;text-transform:capitalize}
+.sp-workspace-account>button{padding:8px 11px;border:1px solid #ffffff22;border-radius:10px;background:#ffffff0e;color:#d8e8de;font-size:.58rem;cursor:pointer}
+.sp-workspace-account>button:hover{border-color:#f0ac9b66;background:#de796314;color:#ffd1c6}
+@media(max-width:700px){.sp-workspace-hosted .sp-stage{padding:17px 12px 118px}.sp-workspace-hosted .sp-stage-title{min-height:47px;margin-bottom:13px}.sp-workspace-hosted .sp-stage-title h1{font-size:1.75rem}.sp-stage-modules{width:34px;height:34px;border-radius:11px}.sp-workspace-hosted .sp-hosted-content{padding-bottom:10px}}
+@media(prefers-reduced-motion:reduce){.sp-workspace-hosted .sp-content{animation:none}}
+
+@media(max-width:700px){
+  .sp-primary-nav{bottom:max(10px,env(safe-area-inset-bottom));width:calc(100% - 18px);justify-content:space-around;gap:2px;padding:6px;border-radius:24px}
+  .sp-primary-nav button{flex:1;min-width:0;min-height:54px;flex-direction:column;justify-content:center;gap:3px;padding:3px 2px;border-radius:17px;font-size:.62rem}
+  .sp-primary-nav button>span{font-size:1.08rem}
+  .sp-workspace-hosted .sp-agent-fab{right:12px;bottom:calc(82px + env(safe-area-inset-bottom));}
+  .sp-workspace-hosted .sp-stage{padding-bottom:105px}
+  .sp-workspace-hosted .sp-hosted-content{padding:0 10px 10px}
+  .sp-workspace-hosted .data-table-wrap,.sp-workspace-hosted .table-wrap{border-radius:13px}
+}
+/* Module title lives in the shared stage header; keep per-module content aligned. */
+.sp-workspace-hosted .spatial-clients__intro,.sp-workspace-hosted .sq-heading>div:first-child,.sp-workspace-hosted .ss-head>div:first-child{display:none}
+.sp-workspace-hosted .spatial-clients__heading,.sp-workspace-hosted .sq-heading,.sp-workspace-hosted .ss-head{min-height:46px;align-items:center}
+.sp-workspace-hosted .sa-heading{justify-content:flex-end;min-height:42px;margin:0 auto 15px}
+.sp-workspace-hosted .sa-heading>div:first-child{display:none}
+
+/* Agenda establishes the single visual language: frosted charcoal glass on the room scene. */
+.sp-workspace-hosted .se-summary>article,.sp-workspace-hosted .se-table-wrap,.sp-workspace-hosted .sf-summary>div,.sp-workspace-hosted .sf-toolbar,.sp-workspace-hosted .sf-card,.sp-workspace-hosted .sf-empty,.sp-workspace-hosted .sp-project-card,.sp-workspace-hosted .sp-project-toolbar,.sp-workspace-hosted .sp-project-empty,.sp-workspace-hosted .spv-card,.sp-workspace-hosted .spv-purchase,.sp-workspace-hosted .sad-tabs,.sp-workspace-hosted .sad-search,.sp-workspace-hosted .sad-content,.sp-workspace-hosted .spr-tabs,.sp-workspace-hosted .spr-content,.sp-workspace-hosted .sop-tabs,.sp-workspace-hosted .sop-panel,.sp-workspace-hosted .sop-metrics>article,.sp-workspace-hosted .sop-package,.sp-workspace-hosted .sop-promo-list>article,.sp-workspace-hosted .sac-tabs,.sp-workspace-hosted .se-empty,.sp-workspace-hosted .sr-calendar,.sp-workspace-hosted .sr-group,.sp-workspace-hosted .sq-card,.sp-workspace-hosted .ss-card,.sp-workspace-hosted .sad-card{
+  border-color:#ffffff36!important;
+  background:linear-gradient(145deg,#8a918e76,#343b38b8)!important;
+  color:#edf5f0!important;
+  box-shadow:0 25px 65px #090d0b55,inset 0 1px #ffffff2b!important;
+  backdrop-filter:blur(30px) saturate(138%);-webkit-backdrop-filter:blur(30px) saturate(138%);
+}
+.sp-workspace-hosted .se-heading>div:first-child,.sp-workspace-hosted .sf-head>div:first-child,.sp-workspace-hosted .sp-project-heading>div:first-child,.sp-workspace-hosted .spv-head>div:first-child,.sp-workspace-hosted .sad-head>div:first-child,.sp-workspace-hosted .spr-heading>div:first-child,.sp-workspace-hosted .sop-heading>div:first-child,.sp-workspace-hosted .sac-heading>div:first-child,.sp-workspace-hosted .sa-heading>div:first-child,.sp-workspace-hosted .sq-heading>div:first-child,.sp-workspace-hosted .ss-head>div:first-child{display:none!important}
+.sp-workspace-hosted .se-heading,.sp-workspace-hosted .sf-head,.sp-workspace-hosted .sp-project-heading,.sp-workspace-hosted .spv-head,.sp-workspace-hosted .sad-head,.sp-workspace-hosted .spr-heading,.sp-workspace-hosted .sop-heading,.sp-workspace-hosted .sac-heading,.sp-workspace-hosted .sa-heading,.sp-workspace-hosted .sq-heading,.sp-workspace-hosted .ss-head{min-height:42px;margin:0 0 13px;align-items:center}
+.sp-workspace-hosted .se-heading,.sp-workspace-hosted .sf-head,.sp-workspace-hosted .sp-project-heading,.sp-workspace-hosted .spv-head,.sp-workspace-hosted .sop-heading{justify-content:flex-end}
+.sp-workspace-hosted .sp-project-card h2,.sp-workspace-hosted .sp-project-card h3,.sp-workspace-hosted .spv-card h2,.sp-workspace-hosted .spv-purchase h2,.sp-workspace-hosted .sf-card h2,.sp-workspace-hosted .se-table-wrap td,.sp-workspace-hosted .sop-panel h2,.sp-workspace-hosted .sop-package h3,.sp-workspace-hosted .accounting-workspace{color:#f1f7f3}
+.sp-workspace-hosted .sp-project-card p,.sp-workspace-hosted .sp-project-card small,.sp-workspace-hosted .spv-card p,.sp-workspace-hosted .spv-details,.sp-workspace-hosted .spv-purchase span,.sp-workspace-hosted .sf-card small,.sp-workspace-hosted .se-table-wrap small,.sp-workspace-hosted .sop-panel small,.sp-workspace-hosted .sop-panel p{color:#c0cec6}
+.sp-workspace-hosted .se-table-wrap table,.sp-workspace-hosted .sop-table-scroll table{border-color:#ffffff20}
+.sp-workspace-hosted .se-table-wrap th,.sp-workspace-hosted .sop-table-scroll th{background:#ffffff12;color:#e0ebe4}
+.sp-workspace-hosted .se-table-wrap td,.sp-workspace-hosted .sop-table-scroll td{border-color:#ffffff20}
+.sp-workspace-hosted .spv-balance,.sp-workspace-hosted .sop-package-top,.sp-workspace-hosted .sop-promo-list>article>div{border-color:#ffffff22;background:#ffffff0c;color:#eff6f2}
+.sp-workspace-hosted .sad-tabs button,.sp-workspace-hosted .spr-tabs button,.sp-workspace-hosted .sop-tabs button,.sp-workspace-hosted .sac-tabs button{color:#dce9e1}
+.sp-workspace-hosted .sad-tabs button.active,.sp-workspace-hosted .spr-tabs button.active,.sp-workspace-hosted .sop-tabs button.active,.sp-workspace-hosted .sac-tabs button.active{background:#b6e8cc2b;color:white}
+.sp-workspace-hosted .sa-install-card,.sp-workspace-hosted .sf-card,.sp-workspace-hosted .sp-project-order-list,.sp-workspace-hosted .sp-project-finance,.sp-workspace-hosted .spv-balance,.sp-workspace-hosted .sop-event,.sp-workspace-hosted .sa-install-materials{border-color:#ffffff24;background:#17211d70;color:#edf5f0}
+.sp-workspace-hosted .sp-project-progress i{background:#ffffff26}
+.sp-workspace-hosted .sp-project-progress i span{background:#a1e5bc}
+.sp-workspace-hosted .sp-project-status,.sp-workspace-hosted .spv-status{border-color:#ffffff24;background:#ffffff16;color:#e9f5ee}
+.sp-workspace-hosted .spv-actions button,.sp-workspace-hosted .spv-open,.sp-workspace-hosted .sf-state button,.sp-workspace-hosted .se-actions button,.sp-workspace-hosted .sop-actions button{border-color:#ffffff38;background:#ffffff12;color:#f1f7f3}
+.sp-workspace-hosted .spv-actions button:hover,.sp-workspace-hosted .spv-open:hover,.sp-workspace-hosted .sf-state button:hover,.sp-workspace-hosted .se-actions button:hover{background:#ffffff20}
+.sp-workspace-hosted .accounting-workspace .accounting-sheet,.sp-workspace-hosted .accounting-workspace .accounting-hero,.sp-workspace-hosted .accounting-workspace .accounting-balance-column,.sp-workspace-hosted .accounting-workspace .accounting-table,.sp-workspace-hosted .accounting-workspace .accounting-income-table{color:#eef5f0}
+.sp-workspace-hosted .accounting-hero h2,.sp-workspace-hosted .accounting-hero p{display:none}
+.sp-workspace-hosted .accounting-hero{justify-content:flex-end;min-height:42px;padding:0;border:0;background:transparent;box-shadow:none}
+.sp-workspace-hosted .accounting-formal-title,.sp-workspace-hosted .accounting-sheet-title,.sp-workspace-hosted .accounting-income-line,.sp-workspace-hosted .accounting-row{border-color:#ffffff26;color:#edf5f0}
+.sp-workspace-hosted .accounting-sheet-title h3,.sp-workspace-hosted .accounting-sheet-title p{color:#edf5f0}
+.sp-workspace-hosted .spv-card,.sp-workspace-hosted .sp-project-card{transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}
+.sp-workspace-hosted .spv-card:hover,.sp-workspace-hosted .sp-project-card:hover{transform:translateY(-3px);border-color:#b3ebce75!important;box-shadow:0 28px 70px #060b0870,inset 0 1px #ffffff36!important}
+@media(max-width:700px){.sp-workspace-hosted .se-summary,.sp-workspace-hosted .sop-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.sp-workspace-hosted .sp-project-grid,.sp-workspace-hosted .spv-grid{grid-template-columns:repeat(auto-fit,minmax(min(245px,100%),1fr))}}
+
+/* Every permitted workspace destination is a direct tab in the floating navigation. */
+.sp-workspace-hosted .sp-primary-nav{display:flex;width:max-content;max-width:calc(100vw - 32px);justify-content:flex-start;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;scrollbar-color:#aebfb67d transparent;overscroll-behavior-x:contain;scroll-behavior:smooth;scroll-snap-type:x proximity}
+.sp-workspace-hosted .sp-primary-nav button{flex:0 0 auto;min-width:max-content;scroll-snap-align:center}
+.sp-workspace-hosted .sp-primary-nav::-webkit-scrollbar{height:4px}
+.sp-workspace-hosted .sp-primary-nav::-webkit-scrollbar-track{background:transparent}
+.sp-workspace-hosted .sp-primary-nav::-webkit-scrollbar-thumb{border-radius:99px;background:#aebfb66b}
+@media(max-width:620px){.sp-workspace-hosted .sp-primary-nav{width:max-content;max-width:calc(100vw - 14px);justify-content:flex-start;gap:4px;padding:6px 8px;border-radius:18px}.sp-workspace-hosted .sp-primary-nav button{flex:0 0 auto;min-width:max-content;min-height:42px;flex-direction:row;gap:6px;padding:0 11px;border-radius:13px;font-size:.59rem}.sp-workspace-hosted .sp-primary-nav button>span{font-size:.87rem}.sp-workspace-hosted .sp-primary-nav::-webkit-scrollbar{height:3px}}
+
+/* Account actions live in the operating-system layer, outside module surfaces. */
+.sp-account-control{position:fixed;z-index:35;top:clamp(12px,2vw,24px);right:clamp(14px,2vw,30px);display:flex;justify-content:flex-end}
+.sp-account-trigger{display:grid;place-items:center;width:34px;height:34px;border:1px solid #ffffff32;border-radius:50%;background:#17231dbd;color:#d9f3e4;font-size:.72rem;font-weight:700;backdrop-filter:blur(20px);cursor:pointer;transition:background .18s,transform .18s}
+.sp-account-trigger:hover{background:#284138e8;transform:translateY(-1px)}
+.sp-account-trigger:focus-visible,.sp-account-menu button:focus-visible{outline:2px solid #a7ebc4;outline-offset:3px}
+.sp-account-menu{position:absolute;top:calc(100% + 9px);right:0;display:grid;gap:12px;width:min(270px,calc(100vw - 28px));padding:15px;border:1px solid #ffffff35;border-radius:18px;background:linear-gradient(145deg,#53605bdd,#202a26f5);box-shadow:0 20px 60px #0008,inset 0 1px #ffffff20;backdrop-filter:blur(28px) saturate(140%);animation:sp-drawer-in .18s ease both}
+.sp-account-menu>div{display:grid;gap:3px;min-width:0}.sp-account-menu b{overflow:hidden;color:#f2faf5;font-size:.76rem;text-overflow:ellipsis;white-space:nowrap}.sp-account-menu small{overflow:hidden;color:#b4c5bb;font-size:.65rem;text-overflow:ellipsis;white-space:nowrap}
+.sp-account-menu>button{display:flex;align-items:center;justify-content:space-between;padding:9px 10px;border:1px solid #ffffff25;border-radius:11px;background:#ffffff0c;color:#eff8f2;font:600 .7rem var(--font-body,'DM Sans',sans-serif);cursor:pointer}.sp-account-menu>button:hover{background:#ffffff18}

@@ -1,0 +1,8 @@
+import type { ReactNode } from 'react';
+import './spatial-reports.css';
+
+export type SpatialReportSection='operational'|'project_costing';
+export type SpatialReportTab={id:SpatialReportSection;label:string;icon:string};
+export type SpatialReportsViewProps={activeSection:SpatialReportSection;onSectionChange:(section:SpatialReportSection)=>void;children:ReactNode;sections?:SpatialReportTab[];periodLabel?:string;loading?:boolean};
+const tabs:SpatialReportTab[]=[{id:'operational',label:'Reporte operativo',icon:'▦'},{id:'project_costing',label:'Costeo por proyecto',icon:'◒'}];
+export function SpatialReportsView({activeSection,onSectionChange,children,sections=tabs,periodLabel,loading=false}:SpatialReportsViewProps){return <main className="sp-reports"><header className="spr-heading"><div><span className="spr-kicker">ARCO ENERGY · INTELIGENCIA DEL NEGOCIO</span><h1>Reportes</h1><p>Consulta la operación y el resultado preliminar por proyecto.</p></div>{periodLabel&&<span className="spr-period">{periodLabel}</span>}</header><nav className="spr-tabs" role="tablist" aria-label="Tipos de reporte">{sections.map(tab=><button key={tab.id} id={`reports-tab-${tab.id}`} type="button" role="tab" aria-controls="reports-panel" aria-selected={tab.id===activeSection} className={tab.id===activeSection?'active':''} onClick={()=>onSectionChange(tab.id)}><span aria-hidden="true">{tab.icon}</span>{tab.label}</button>)}</nav><section id="reports-panel" className="spr-content" role="tabpanel" aria-labelledby={`reports-tab-${activeSection}`} aria-busy={loading} tabIndex={0}>{loading&&<div role="status" className="spr-loading">Actualizando reporte…</div>}{children}</section></main>}

@@ -23,15 +23,24 @@ server {
   }
 
   location = /crm {
-    return 301 /crm/;
+    return 301 /workspace;
   }
 
   location = /login {
-    rewrite ^ /crm/login last;
+    rewrite ^ /workspace/login last;
   }
 
   location = /login/ {
-    rewrite ^ /crm/login last;
+    rewrite ^ /workspace/login last;
+  }
+
+  # The workspace is the public CRM route; the /crm prefix stays only for SPA assets.
+  location = /workspace {
+    rewrite ^ /crm/workspace last;
+  }
+
+  location ^~ /workspace/ {
+    rewrite ^/workspace/(.*)$ /crm/$1 last;
   }
 
   location /crm/ {
