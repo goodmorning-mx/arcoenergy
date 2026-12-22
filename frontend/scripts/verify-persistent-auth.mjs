@@ -46,7 +46,7 @@ async function verifySurface(route) {
   const isReviewRoute = route === '/crm-review';
   const reviewPath = '/crm/story-cards/review';
   const loginPath = isReviewRoute ? '/crm/login' : `${route}/login`;
-  const landingPath = isReviewRoute ? reviewPath : route === '/workspace' ? '/workspace' : `${route}/`;
+  const landingPath = isReviewRoute ? '/workspace/revisiones' : route === '/workspace' ? '/workspace' : `${route}/`;
   const port = await freePort();
   const profile = await mkdtemp(join(tmpdir(), 'arcoenergy-auth-chrome-'));
   const child = spawn(chromeBin, [
