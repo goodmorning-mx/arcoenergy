@@ -253,7 +253,8 @@ async function verifySurface(route) {
     if (!latestRefreshToken) fail(`The persistent session token was lost after reloading ${route}.`);
     if (!isReviewRoute && (refreshCount < 1 || latestRefreshToken === storedRefreshToken)) fail(`Refresh token was not rotated after reloading ${route}.`);
     if (route === '/app') {
-      await evaluate("Array.from(document.querySelectorAll('.rail-item')).find(button => button.textContent.includes('Inventario'))?.click()");
+      await waitFor("Array.from(document.querySelectorAll('button.rail-item, nav.mobile-nav button')).some(button => /Inventario|Stock/.test(button.textContent || ''))", 'installer inventory navigation');
+      await evaluate("Array.from(document.querySelectorAll('button.rail-item, nav.mobile-nav button')).find(button => /Inventario|Stock/.test(button.textContent || ''))?.click()");
       await waitFor("Boolean(document.querySelector('.field-actions select[name=installation_id]')) && Boolean(document.querySelector('.field-actions select[name=item_id]'))", 'installer inventory action form');
       await evaluate(`(() => {
         const select = document.querySelector('.field-actions select[name="installation_id"]');
