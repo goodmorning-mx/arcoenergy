@@ -55,6 +55,7 @@ export function SpatialWorkspace({ children, enabled = true, activeModule = 'cli
   const { identity, accessToken, logout } = useAuth();
   const [internalAgentOpen, setInternalAgentOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const navigationRef = useRef<HTMLElement>(null);
   const agentOpen = controlledAgentOpen ?? internalAgentOpen;
   const changeAgentOpen = (open: boolean) => { setInternalAgentOpen(open); onAgentOpenChange?.(open); };
@@ -77,6 +78,13 @@ export function SpatialWorkspace({ children, enabled = true, activeModule = 'cli
 
   return <main className={`sp-workspace sp-workspace-hosted ${agentOpen ? 'agent-is-open' : ''}`}>
     <div className="sp-backdrop" aria-hidden="true"><i/><i/><i/></div>
+    <div className="sp-account-control">
+      <button type="button" className="sp-account-trigger" aria-label="Opciones de cuenta" aria-expanded={accountMenuOpen} onClick={() => setAccountMenuOpen(open => !open)}>{(identity?.name || identity?.email || 'AE').trim().slice(0, 1).toLocaleUpperCase()}</button>
+      {accountMenuOpen && <section className="sp-account-menu" aria-label="Cuenta de usuario">
+        <div><b>{userName}</b><small>{identity?.email}</small></div>
+        <button type="button" title="Cerrar sesión" onClick={() => void closeWorkspace()}>Cerrar sesión <span aria-hidden="true">↗</span></button>
+      </section>}
+    </div>
     <div className="sp-stage">
       <div className="sp-stage-title"><h1>{displayHeading}</h1></div>
       <div key={activeModule} className="sp-content sp-hosted-content">{children}</div>

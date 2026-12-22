@@ -263,3 +263,12 @@
 .sp-workspace-hosted .sp-primary-nav::-webkit-scrollbar-track{background:transparent}
 .sp-workspace-hosted .sp-primary-nav::-webkit-scrollbar-thumb{border-radius:99px;background:#aebfb66b}
 @media(max-width:620px){.sp-workspace-hosted .sp-primary-nav{width:max-content;max-width:calc(100vw - 14px);justify-content:flex-start;gap:4px;padding:6px 8px;border-radius:18px}.sp-workspace-hosted .sp-primary-nav button{flex:0 0 auto;min-width:max-content;min-height:42px;flex-direction:row;gap:6px;padding:0 11px;border-radius:13px;font-size:.59rem}.sp-workspace-hosted .sp-primary-nav button>span{font-size:.87rem}.sp-workspace-hosted .sp-primary-nav::-webkit-scrollbar{height:3px}}
+
+/* Account actions live in the operating-system layer, outside module surfaces. */
+.sp-account-control{position:fixed;z-index:35;top:clamp(12px,2vw,24px);right:clamp(14px,2vw,30px);display:flex;justify-content:flex-end}
+.sp-account-trigger{display:grid;place-items:center;width:34px;height:34px;border:1px solid #ffffff32;border-radius:50%;background:#17231dbd;color:#d9f3e4;font-size:.72rem;font-weight:700;backdrop-filter:blur(20px);cursor:pointer;transition:background .18s,transform .18s}
+.sp-account-trigger:hover{background:#284138e8;transform:translateY(-1px)}
+.sp-account-trigger:focus-visible,.sp-account-menu button:focus-visible{outline:2px solid #a7ebc4;outline-offset:3px}
+.sp-account-menu{position:absolute;top:calc(100% + 9px);right:0;display:grid;gap:12px;width:min(270px,calc(100vw - 28px));padding:15px;border:1px solid #ffffff35;border-radius:18px;background:linear-gradient(145deg,#53605bdd,#202a26f5);box-shadow:0 20px 60px #0008,inset 0 1px #ffffff20;backdrop-filter:blur(28px) saturate(140%);animation:sp-drawer-in .18s ease both}
+.sp-account-menu>div{display:grid;gap:3px;min-width:0}.sp-account-menu b{overflow:hidden;color:#f2faf5;font-size:.76rem;text-overflow:ellipsis;white-space:nowrap}.sp-account-menu small{overflow:hidden;color:#b4c5bb;font-size:.65rem;text-overflow:ellipsis;white-space:nowrap}
+.sp-account-menu>button{display:flex;align-items:center;justify-content:space-between;padding:9px 10px;border:1px solid #ffffff25;border-radius:11px;background:#ffffff0c;color:#eff8f2;font:600 .7rem var(--font-body,'DM Sans',sans-serif);cursor:pointer}.sp-account-menu>button:hover{background:#ffffff18}
