@@ -328,6 +328,7 @@ async function verifySurface(route) {
       if (queuedAttempts.some(attempt => JSON.parse(attempt.body).operation_id !== queuedId)) fail('Failed-refresh retry changed or lost the queued action identifier.');
       if (queuedActions.length !== 1) fail(`Expected one pending field action after refresh failure, received ${queuedActions.length}.`);
     } else if (route === '/workspace') {
+      await waitFor("Boolean(document.querySelector('button[aria-label=\"Cotizador AI\"]'))", 'Cotizador AI action on workspace home');
       await evaluate("document.querySelector('button[aria-label=\"Cotizador AI\"]')?.click()");
       await waitFor("Boolean(document.querySelector('section[role=dialog][aria-labelledby=sp-agent-focus-title] textarea[aria-label=\"Mensaje para el cotizador\"]'))", 'agentic quote workspace with chat and preview');
       await evaluate(`(() => {
