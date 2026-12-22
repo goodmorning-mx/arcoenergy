@@ -421,7 +421,7 @@ async function verifySurface(route) {
     const retainedRefreshToken = await evaluate("JSON.parse(localStorage.getItem('arcoenergy-auth-tokens') || 'null')?.refresh_token || ''");
     if (retainedRefreshToken !== latestRefreshToken) fail(`A temporary refresh outage discarded the saved session on ${route}.`);
     await waitFor(`!document.querySelector('input[name=password]') && Boolean(localStorage.getItem('arcoenergy-auth-tokens'))`, 'session retention through temporary refresh outage');
-    if (route === '/workspace') {
+    if (route === '/workspace' || route === '/crm-review') {
       await evaluate("document.querySelector('button[aria-label=\"Opciones de cuenta\"]')?.click()");
       await waitFor("Boolean(document.querySelector('button[title=\"Cerrar sesión\"]'))", 'workspace account menu');
     }
