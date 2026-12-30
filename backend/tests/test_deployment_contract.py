@@ -104,6 +104,15 @@ def test_alembic_infrastructure_and_safe_database_url_handling() -> None:
     assert versions
     combined = "\n".join(path.read_text(encoding="utf-8") for path in versions)
     created_tables = re.findall(r'op\.create_table\(\s*[\"\']([^\"\']+)', combined)
+    workflow_migration = read(
+        "backend/alembic/versions/202612300173_agent_workflow_module_activities.py"
+    )
+    workflow_table = re.search(
+        r'table_name\s*=\s*["\']([^"\']+)["\']', workflow_migration
+    )
+    assert workflow_table
+    assert re.search(r"op\.create_table\(\s*table_name\b", workflow_migration)
+    created_tables.append(workflow_table.group(1))
     assert sorted(created_tables) == ["ae_accounting_accounts", "ae_accounting_entries", "ae_accounting_lines", "ae_admin_files", "ae_agent_action_intents", "ae_agent_workflow_module_activities", "ae_business_snapshot_runs", "ae_history_card_reviews", "ae_inventory_categories", "ae_inventory_import_batches", "ae_profitability_adjustments", "ae_projects", "ae_purchase_corrections", "ae_push_subscriptions", "ae_quote_price_catalog"]
 
 
