@@ -145,8 +145,8 @@ jobs:
           }
           smoke_render /app/login 'Iniciar sesión'
           smoke_render /app 'Iniciar sesión'
-          smoke_render /crm/login 'Inicia sesión'
-          smoke_render /crm 'Inicia sesión'
+          smoke_render /crm/login 'WORKSPACE OPERATIVO'
+          smoke_render /crm 'WORKSPACE OPERATIVO'
           smoke_render /login 'Inicia sesión'
       - name: Verify persistent sessions in Chrome
         run: node frontend/scripts/verify-persistent-auth.mjs
