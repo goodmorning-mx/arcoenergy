@@ -24,7 +24,7 @@ import {
   draftPwaAgentWorkflow,
   savePwaAgentWorkflow,
 } from "./pwa-agent-workflow";
-import { sendPwaAgentChat } from "./pwa-agent-chat";
+import { confirmPwaAgentChat, sendPwaAgentChat, type PwaAgentConfirmation } from "./pwa-agent-chat";
 import { resolveWorkflowOutputValue, type WorkflowDefinition } from "./pwa-workflows";
 import {
   getPwaWorkflowProgress,
@@ -97,6 +97,7 @@ type DemoDraft = {
   entityId?: string;
   state: PwaWorkbenchState;
   messages: PwaWorkbenchMessage[];
+  confirmation?: PwaAgentConfirmation;
   composer: string;
   checklist: Record<string, boolean>;
   action: "checklist" | "consumption" | "return";
@@ -236,6 +237,7 @@ export default function PwaDemoApp() {
   const [chatHistoryOpen, setChatHistoryOpen] = useState(false);
   const [chatHistoryQuery, setChatHistoryQuery] = useState("");
   const [activeWorkflow, setActiveWorkflow] = useState<WorkflowDefinition | null>(null);
+  const [workflowInitialValues, setWorkflowInitialValues] = useState<PwaWorkflowValues>({});
   const [workflowProposal, setWorkflowProposal] = useState<{
     moduleId: PwaActivityModuleId;
     activity: WorkflowDefinition;
@@ -291,6 +293,7 @@ export default function PwaDemoApp() {
       return;
     }
     try {
+      setWorkflowInitialValues({});
       setActiveWorkflow(getPwaWorkflow(workflowId, catalogScope));
     } catch {
       setNotice("Esta actividad ya no está disponible en el módulo.");
@@ -612,6 +615,7 @@ export default function PwaDemoApp() {
       kind: "chat",
       state: "asking",
       composer: "",
+      confirmation: undefined,
       messages: [
         ...draft.messages,
         ...(!promptAlreadyInDraft ? [message("person", prompt)] : []),
@@ -631,6 +635,7 @@ export default function PwaDemoApp() {
           ].join("\n\n");
       const completed: DemoDraft = {
         ...waiting,
+        confirmation: result.kind === "confirmation" ? result.confirmation : undefined,
         messages: [
           ...waiting.messages.slice(0, -1),
           message("agent", responseText),
@@ -656,6 +661,55 @@ export default function PwaDemoApp() {
       agentChatBusyRef.current = false;
       setAgentChatBusy(false);
     }
+  };
+
+  const confirmAgentAction = async () => {
+    if (!auth || !activeDraft || agentChatBusyRef.current) return;
+    const draft = activeDraft;
+    const confirmation = draft.confirmation;
+    if (!confirmation) return;
+    agentChatBusyRef.current = true;
+    setAgentChatBusy(true);
+    const waiting: DemoDraft = {
+      ...draft,
+      state: "preparing",
+      messages: [...draft.messages, message("agent", "Confirmando la acción…")],
+    };
+    saveDraft(waiting);
+    try {
+      const result = await confirmPwaAgentChat(auth, draft.id, confirmation);
+      saveDraft({
+        ...waiting,
+        state: "completed",
+        confirmation: undefined,
+        messages: [...waiting.messages.slice(0, -1), message("agent", result)],
+      });
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : "No se pudo confirmar la acción.";
+      saveDraft({
+        ...waiting,
+        state: "error",
+        messages: [...waiting.messages.slice(0, -1), message("agent", `${reason}\nNo se confirmó ningún cambio.`)],
+      });
+    } finally {
+      agentChatBusyRef.current = false;
+      setAgentChatBusy(false);
+    }
+  };
+
+  const editAgentAction = (arguments_: Record<string, unknown>) => {
+    if (!activeDraft) return;
+    if (activeDraft.confirmation?.tool === "arcoenergy.create_customer") {
+      const values = Object.fromEntries(Object.entries(arguments_).filter(([, value]) =>
+        value === null || typeof value === "string" || typeof value === "number" || typeof value === "boolean",
+      )) as PwaWorkflowValues;
+      setWorkflowInitialValues(values);
+      setActiveWorkflow(getPwaWorkflow("register-customer", catalogScope));
+      return;
+    }
+    const values = Object.entries(arguments_).map(([key, value]) => `${key}: ${String(value ?? "")}`).join("; ");
+    const prompt = `Actualiza la propuesta pendiente con estos datos: ${values}`;
+    void sendAuthenticatedAgentTurn(activeDraft, prompt);
   };
 
   const confirmWorkflowProposal = async () => {
@@ -1375,6 +1429,9 @@ export default function PwaDemoApp() {
   const currentModuleActivities = currentActivityModuleId
     ? getPwaActivityModule(currentActivityModuleId, catalogScope).activities
     : [];
+  const workbenchSuggestions = currentActivityModuleId
+    ? getPwaActivityModule(currentActivityModuleId, catalogScope).suggestions
+    : getPwaHomeSuggestions();
 
   return (
     <div
@@ -1384,7 +1441,7 @@ export default function PwaDemoApp() {
         view={view}
         items={moduleItems.filter((item) => canOpenPwaModule(store.profile, item.id))}
         immersive={homeImmersive}
-        conversationTitle={activeDraft ? chatTitle(activeDraft) : undefined}
+        conversationTitle={activeDraft ? chatTitle(activeDraft) : homeImmersive ? title : undefined}
         onOpenHistory={() => {
           setChatHistoryQuery("");
           setChatHistoryOpen(true);
@@ -2240,10 +2297,16 @@ export default function PwaDemoApp() {
         </form>
       </section>
 
-      {activeDraft && homeImmersive ? (
+      {homeImmersive ? (
         <PwaAgenticConversation
-          key={activeDraft.id}
-          messages={activeDraft.messages}
+          key={activeDraft?.id || `new-${view}`}
+          messages={activeDraft?.messages || []}
+          suggestions={activeDraft ? [] : workbenchSuggestions}
+          onSelectPrompt={(prompt) => setHomeComposer(prompt)}
+          confirmation={activeDraft?.confirmation}
+          onConfirm={activeDraft?.confirmation ? confirmAgentAction : undefined}
+          onEditConfirmation={activeDraft?.confirmation ? editAgentAction : undefined}
+          confirming={agentChatBusy}
         />
       ) : activeDraft && (
         <PwaDemoWorkbench
@@ -2717,6 +2780,7 @@ export default function PwaDemoApp() {
               inverter: "Inversor residencial 5 kW",
               paymentMethod: "Contado",
             } : {}),
+            ...(activeWorkflow.id === "register-customer" ? workflowInitialValues : {}),
             ...(activeWorkflowProgress?.values || {}),
           }}
           initialSlideIndex={activeWorkflowProgress?.slideIndex || 0}
@@ -2733,8 +2797,25 @@ export default function PwaDemoApp() {
             if (key === "total") return money(Number(value) || 0);
             return String(value ?? "Sin completar");
           }}
-          onClose={() => setActiveWorkflow(null)}
+          onClose={() => {
+            setWorkflowProgress(removePwaWorkflowProgress(activeWorkflow.id, catalogScope));
+            setWorkflowInitialValues({});
+            setActiveWorkflow(null);
+          }}
           onComplete={(values) => {
+            if (activeWorkflow.id === "register-customer") {
+              if (!auth?.accessToken) throw new Error("Inicia sesión para solicitar la confirmación de GM Agent.");
+              const chatDraft = activeDraft?.kind === "chat" ? activeDraft : initialDraft("chat");
+              const editedValues = Object.entries(values).map(([key, value]) => `${key}: ${String(value ?? "")}`).join("; ");
+              setActiveWorkflow(null);
+              setWorkflowInitialValues({});
+              setView("hoy");
+              setHomeImmersive(true);
+              setActiveDraft(chatDraft);
+              saveDraft(chatDraft);
+              void sendAuthenticatedAgentTurn(chatDraft, `Quiero registrar un cliente con estos datos: ${editedValues}`);
+              return;
+            }
             completeWorkflow(activeWorkflow, values);
             setWorkflowProgress(removePwaWorkflowProgress(activeWorkflow.id, catalogScope));
           }}

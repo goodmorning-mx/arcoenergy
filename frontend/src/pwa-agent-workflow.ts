@@ -3,7 +3,7 @@ import {
   savePwaWorkflowToModule,
   type PwaActivityModuleId,
 } from "./pwa-activity-catalog";
-import { isWorkflowDefinition, type WorkflowDefinition } from "./pwa-workflows";
+import { isWorkflowDefinition, normalizeWorkflowDefinition, type WorkflowDefinition } from "./pwa-workflows";
 
 export type SavedPwaAgentWorkflow = {
   activity: WorkflowDefinition;
@@ -34,7 +34,7 @@ export async function draftPwaAgentWorkflow(
   }
 
   const envelope = isRecord(payload) ? payload : null;
-  const draft = envelope?.activity;
+  const draft = normalizeWorkflowDefinition(envelope?.activity);
   if (
     envelope?.moduleId !== moduleId ||
     !isWorkflowDefinition(draft) ||
@@ -65,7 +65,8 @@ export async function savePwaAgentWorkflow(
   if (!auth.identity?.organization_id) {
     throw new Error("No se pudo identificar la organización. La actividad no se guardó.");
   }
-  if (!isWorkflowDefinition(activity) || activity.output.kind === "quote" || !activity.home) {
+  const normalizedActivity = normalizeWorkflowDefinition(activity);
+  if (!normalizedActivity || normalizedActivity.output.kind === "quote" || !normalizedActivity.home) {
     throw new Error("La actividad ya no cumple el contrato permitido y no se guardó.");
   }
 
@@ -77,7 +78,7 @@ export async function savePwaAgentWorkflow(
         Authorization: `Bearer ${auth.accessToken}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ moduleId, activity }),
+      body: JSON.stringify({ moduleId, activity: normalizedActivity }),
       signal: AbortSignal.timeout(8000),
     });
   } catch {
@@ -93,7 +94,7 @@ export async function savePwaAgentWorkflow(
   }
 
   const envelope = isRecord(payload) ? payload : null;
-  const saved = envelope?.activity;
+  const saved = normalizeWorkflowDefinition(envelope?.activity);
   if (
     envelope?.moduleId !== moduleId ||
     !isWorkflowDefinition(saved) ||

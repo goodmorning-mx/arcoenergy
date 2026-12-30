@@ -159,6 +159,7 @@ class Activity(Base):
     kind: Mapped[str] = mapped_column(String(60), nullable=False)
     note: Mapped[str] = mapped_column(Text, default="")
     created_by: Mapped[str] = mapped_column(String(180), default="")
+    agent_intent_id: Mapped[str | None] = mapped_column(String(36), nullable=True, unique=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
 
 

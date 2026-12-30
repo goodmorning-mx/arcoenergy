@@ -240,6 +240,9 @@ async function verifySurface(route) {
     if (route === '/workspace' && (!workspaceLoginPrefill?.email || !workspaceLoginPrefill?.password)) {
       fail(`Local Workspace demo credentials were not pre-filled: ${JSON.stringify(workspaceLoginPrefill)}.`);
     }
+    if (!isReviewRoute && refreshCount !== 0) {
+      fail(`Anonymous login on ${route} waited on a session refresh before sign-in; refresh calls=${refreshCount}.`);
+    }
     await waitFor(`(() => {
       if (document.readyState !== 'complete') return false;
       const set = (name, value) => {

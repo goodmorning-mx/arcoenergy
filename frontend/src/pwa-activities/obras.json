@@ -7,17 +7,34 @@
       "version": 1,
       "slides": [
         {
-          "id": "context",
-          "title": "Contexto",
-          "prompt": "Primero reunamos el contexto de la visita.",
+          "id": "step-1",
+          "type": "input",
+          "title": "Cliente",
+          "prompt": "A quién corresponde este documento.",
           "fields": [
             {
               "id": "customerName",
               "type": "text",
               "label": "Cliente",
-              "help": "A quién corresponde este documento.",
               "required": true
-            },
+            }
+          ],
+          "tasks": [
+            {
+              "id": "task-1",
+              "title": "Cliente",
+              "fieldIds": [
+                "customerName"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "step-2",
+          "type": "input",
+          "title": "Fecha de visita",
+          "prompt": "Completa fecha de visita.",
+          "fields": [
             {
               "id": "visitDate",
               "type": "date",
@@ -27,28 +44,43 @@
           ],
           "tasks": [
             {
-              "id": "identify-visit",
-              "title": "Identificar la visita",
-              "description": "Define a quién y cuándo corresponde el resumen.",
+              "id": "task-2",
+              "title": "Fecha de visita",
               "fieldIds": [
-                "customerName",
                 "visitDate"
               ]
             }
           ]
         },
         {
-          "id": "findings",
-          "title": "Hallazgos",
-          "prompt": "Anota lo que observaste y el siguiente paso sugerido.",
+          "id": "step-3",
+          "type": "input",
+          "title": "Observaciones",
+          "prompt": "Resume las condiciones encontradas durante la visita.",
           "fields": [
             {
               "id": "findings",
               "type": "textarea",
               "label": "Observaciones",
-              "help": "Resume las condiciones encontradas durante la visita.",
               "required": true
-            },
+            }
+          ],
+          "tasks": [
+            {
+              "id": "task-3",
+              "title": "Observaciones",
+              "fieldIds": [
+                "findings"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "step-4",
+          "type": "input",
+          "title": "Siguiente paso",
+          "prompt": "Completa siguiente paso.",
+          "fields": [
             {
               "id": "nextStep",
               "type": "text",
@@ -58,10 +90,9 @@
           ],
           "tasks": [
             {
-              "id": "capture-findings",
-              "title": "Registrar hallazgos y continuidad",
+              "id": "task-4",
+              "title": "Siguiente paso",
               "fieldIds": [
-                "findings",
                 "nextStep"
               ]
             }
@@ -69,13 +100,14 @@
         },
         {
           "id": "review",
+          "type": "review",
           "title": "Revisión",
           "prompt": "Revisa el borrador antes de generar el documento.",
           "fields": [],
           "tasks": [
             {
-              "id": "review-document",
-              "title": "Revisar resumen de visita",
+              "id": "review-result",
+              "title": "Revisar resultado",
               "fieldIds": []
             }
           ]

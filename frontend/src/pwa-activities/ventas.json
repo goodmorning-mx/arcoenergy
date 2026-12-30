@@ -7,16 +7,34 @@
       "version": 1,
       "slides": [
         {
-          "id": "system",
-          "title": "Sistema",
-          "prompt": "Ahora armemos el sistema. Puedes cambiar cada dato antes de revisar el importe.",
+          "id": "step-1",
+          "type": "input",
+          "title": "Cliente",
+          "prompt": "Completa cliente.",
           "fields": [
             {
               "id": "customerId",
               "type": "select",
               "label": "Cliente",
               "options": []
-            },
+            }
+          ],
+          "tasks": [
+            {
+              "id": "task-1",
+              "title": "Cliente",
+              "fieldIds": [
+                "customerId"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "step-2",
+          "type": "input",
+          "title": "Cantidad de paneles",
+          "prompt": "Completa cantidad de paneles.",
+          "fields": [
             {
               "id": "panelCount",
               "type": "number",
@@ -25,7 +43,24 @@
               "max": 20,
               "step": 1,
               "required": true
-            },
+            }
+          ],
+          "tasks": [
+            {
+              "id": "task-2",
+              "title": "Cantidad de paneles",
+              "fieldIds": [
+                "panelCount"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "step-3",
+          "type": "input",
+          "title": "Inversor",
+          "prompt": "Completa inversor.",
+          "fields": [
             {
               "id": "inverter",
               "type": "select",
@@ -41,7 +76,24 @@
                 }
               ],
               "required": true
-            },
+            }
+          ],
+          "tasks": [
+            {
+              "id": "task-3",
+              "title": "Inversor",
+              "fieldIds": [
+                "inverter"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "step-4",
+          "type": "input",
+          "title": "Forma de pago",
+          "prompt": "Completa forma de pago.",
+          "fields": [
             {
               "id": "paymentMethod",
               "type": "select",
@@ -61,13 +113,9 @@
           ],
           "tasks": [
             {
-              "id": "configure-system",
-              "title": "Configurar el sistema",
-              "description": "Selecciona cliente, componentes y forma de pago.",
+              "id": "task-4",
+              "title": "Forma de pago",
               "fieldIds": [
-                "customerId",
-                "panelCount",
-                "inverter",
                 "paymentMethod"
               ]
             }
@@ -75,14 +123,14 @@
         },
         {
           "id": "review",
+          "type": "review",
           "title": "Revisión",
           "prompt": "Revisemos juntos el cliente, los componentes y la estimación antes de guardarla.",
           "fields": [],
           "tasks": [
             {
-              "id": "review-proposal",
-              "title": "Revisar propuesta",
-              "description": "Confirma la información y el importe estimado.",
+              "id": "review-result",
+              "title": "Revisar resultado",
               "fieldIds": []
             }
           ]

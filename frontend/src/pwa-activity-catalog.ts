@@ -7,6 +7,7 @@ import clientesManifest from "./pwa-activities/clientes.json";
 import proveedoresManifest from "./pwa-activities/proveedores.json";
 import {
   isWorkflowDefinition,
+  normalizeWorkflowDefinition,
   type WorkflowDefinition,
 } from "./pwa-workflows";
 
@@ -159,13 +160,17 @@ export function syncPwaModuleActivities(
   remoteActivities: unknown,
   scope = "demo",
 ): void {
-  if (!Array.isArray(remoteActivities) || !remoteActivities.every(isWorkflowDefinition)) {
+  const normalizedRemote = Array.isArray(remoteActivities)
+    ? remoteActivities.map(normalizeWorkflowDefinition)
+    : [];
+  if (!Array.isArray(remoteActivities) || normalizedRemote.some((activity) => activity === null)) {
     throw new Error("El catálogo remoto contiene una definición inválida.");
   }
   const stored = readPersistedActivities(scope);
-  const remoteIds = new Set(remoteActivities.map((activity) => activity.id));
+  const remote = normalizedRemote as WorkflowDefinition[];
+  const remoteIds = new Set(remote.map((activity) => activity.id));
   const merged = [
-    ...remoteActivities,
+    ...remote,
     ...(stored[moduleId] || []).filter((activity) => !remoteIds.has(activity.id)),
   ];
   const usedIds = new Set([...workflows.keys()]);
@@ -189,15 +194,16 @@ export function savePwaWorkflowToModule(
   workflow: WorkflowDefinition,
   scope = "demo",
 ): void {
-  if (!isWorkflowDefinition(workflow) || !workflow.home) {
+  const normalizedWorkflow = normalizeWorkflowDefinition(workflow);
+  if (!normalizedWorkflow?.home) {
     throw new Error("GM Agent returned an activity without valid Home metadata.");
   }
-  if (workflows.has(workflow.id) || getAllPersistedPwaActivities(scope).some((item) => item.id === workflow.id)) {
-    throw new Error(`Ya existe una actividad con el identificador '${workflow.id}'.`);
+  if (workflows.has(normalizedWorkflow.id) || getAllPersistedPwaActivities(scope).some((item) => item.id === normalizedWorkflow.id)) {
+    throw new Error(`Ya existe una actividad con el identificador '${normalizedWorkflow.id}'.`);
   }
 
   const stored = readPersistedActivities(scope);
-  stored[moduleId] = [...(stored[moduleId] || []), workflow];
+  stored[moduleId] = [...(stored[moduleId] || []), normalizedWorkflow];
   try {
     window.localStorage.setItem(storageKeyFor(scope), JSON.stringify(stored));
     window.dispatchEvent(new Event(PWA_ACTIVITIES_UPDATED_EVENT));
@@ -218,10 +224,9 @@ function readPersistedActivities(scope = "demo"): Partial<Record<PwaActivityModu
     const result: Partial<Record<PwaActivityModuleId, WorkflowDefinition[]>> = {};
     for (const [moduleId, activities] of Object.entries(value)) {
       if (!isModuleId(moduleId) || !Array.isArray(activities)) continue;
-      const valid = activities.filter(
-        (activity): activity is WorkflowDefinition =>
-          isWorkflowDefinition(activity) && Boolean(activity.home),
-      );
+      const valid = activities
+        .map(normalizeWorkflowDefinition)
+        .filter((activity): activity is WorkflowDefinition => Boolean(activity?.home));
       result[moduleId] = valid;
     }
     return result;

@@ -67,6 +67,36 @@ export async function sendPwaAgentChat(
   return result;
 }
 
+/** Confirm the exact arguments returned for a pending GM Agent action. */
+export async function confirmPwaAgentChat(
+  auth: AuthValue,
+  conversationId: string,
+  confirmation: PwaAgentConfirmation,
+): Promise<string> {
+  if (!auth.accessToken) {
+    throw new Error("Inicia sesión para confirmar esta acción.");
+  }
+  let response: Response;
+  try {
+    response = await fetch("/api/v1/agent/chat", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${auth.accessToken}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ conversation_id: conversationId, confirmation }),
+    });
+  } catch {
+    throw new Error("No pudimos confirmar la acción. Revisa la conexión e inténtalo de nuevo.");
+  }
+  const payload: unknown = await response.json().catch(() => null);
+  if (!response.ok) throw new Error(readResponseError(response.status, payload));
+  if (!isRecord(payload) || typeof payload.content !== "string") {
+    throw new Error("GM Agent no confirmó el resultado de la acción.");
+  }
+  return payload.content;
+}
+
 function parseResult(value: unknown): PwaAgentChatResult | null {
   if (!isRecord(value) || typeof value.conversationId !== "string" || !value.conversationId) {
     return null;

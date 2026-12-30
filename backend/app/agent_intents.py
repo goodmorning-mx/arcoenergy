@@ -5,6 +5,7 @@ from contextvars import ContextVar
 from datetime import date, datetime, timedelta, timezone
 import hashlib
 import json
+import re
 import secrets
 from uuid import uuid4
 
@@ -31,6 +32,34 @@ def _arguments_hash(arguments: dict) -> str:
     return _hash(canonical)
 
 
+def validate_create_customer_arguments(arguments: dict) -> dict | None:
+    """Normalize and validate the bounded fields for an agent customer draft."""
+    allowed = {"name", "phone", "email", "city", "address"}
+    if set(arguments) - allowed:
+        return None
+    if any(not isinstance(value, str) for value in arguments.values()):
+        return None
+    values = {
+        key: str(arguments.get(key, "") or "").strip()
+        for key in allowed
+    }
+    if not 2 <= len(values["name"]) <= 180:
+        return None
+    if len(values["phone"]) > 40 or (
+        values["phone"] and sum(character.isdigit() for character in values["phone"]) < 10
+    ):
+        return None
+    if len(values["email"]) > 180 or (
+        values["email"] and not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", values["email"])
+    ):
+        return None
+    if values["city"] and not 2 <= len(values["city"]) <= 120:
+        return None
+    if len(values["address"]) > 500:
+        return None
+    return values
+
+
 class AgentActionIntentStore:
     """Stores only argument hashes and one-way token hashes, never CRM payloads."""
 
@@ -38,6 +67,8 @@ class AgentActionIntentStore:
         self.session_factory = session_factory
 
     def preview(self, *, context: RequestContext, tool_name: str, arguments: dict, idempotency_key: str | None):
+        if tool_name == "arcoenergy.create_customer":
+            return self._preview_create_customer(context=context, arguments=arguments)
         if tool_name != "arcoenergy.schedule_followup":
             raise HTTPException(403, "Esta acción no está habilitada para confirmación.")
         customer_name = str(arguments.get("customer_name", "")).strip()
@@ -85,6 +116,39 @@ class AgentActionIntentStore:
                 *( [f"Nota: {note}"] if note else [] ),
                 "La acción se registrará en la bitácora del cliente.",
             ],
+        }
+
+    def _preview_create_customer(self, *, context: RequestContext, arguments: dict):
+        values = validate_create_customer_arguments(arguments)
+        if values is None:
+            return {
+                "status": "rejected",
+                "summary": "Revisa los datos del cliente.",
+                "details": ["El nombre es obligatorio; teléfono, correo, ciudad y domicilio deben tener un formato válido."],
+            }
+        intent_id = str(uuid4())
+        token = secrets.token_urlsafe(32)
+        idempotency_key = str(uuid4())
+        now = datetime.now(timezone.utc)
+        expires_at = now + timedelta(minutes=10)
+        with self.session_factory.begin() as db:
+            db.add(AgentActionIntent(
+                id=intent_id, organization_id=context.organization_id, user_id=context.user_id,
+                conversation_id=context.metadata.get("conversation_id", ""), tool_name="arcoenergy.create_customer",
+                arguments_hash=_arguments_hash(arguments), confirmation_token_hash=_hash(token),
+                idempotency_key=idempotency_key, status="pending", expires_at=expires_at, created_at=now,
+            ))
+        details = [f"Nombre: {values['name']}"]
+        details.extend(
+            f"{label}: {values[key]}"
+            for key, label in (("phone", "Teléfono"), ("email", "Correo"), ("city", "Ciudad"), ("address", "Domicilio"))
+            if values[key]
+        )
+        details.append("El cliente y su actividad inicial se crearán al confirmar.")
+        return {
+            "status": "pending", "intent_id": intent_id, "confirmation_token": token,
+            "idempotency_key": idempotency_key, "expires_at": expires_at.isoformat(),
+            "summary": "Agregar cliente", "details": details,
         }
 
     def validate_confirmation(self, *, context: RequestContext, tool_name: str, arguments: dict,

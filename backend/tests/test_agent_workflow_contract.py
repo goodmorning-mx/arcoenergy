@@ -20,6 +20,40 @@ def test_every_pwa_module_has_executable_json_workflows_matching_api_contract() 
             workflow = WorkflowAgentDefinition.model_validate(definition)
             assert workflow.id not in workflow_ids
             workflow_ids.add(workflow.id)
+            assert workflow.slides[-1].type == "review"
+            assert workflow.slides[-1].fields == []
+            assert all(slide.type == "input" and len(slide.fields) == 1 for slide in workflow.slides[:-1])
+            mapped_fields = {
+                source for source in workflow.output.fields.values() if source not in {"derived:quoteTotal"}
+            }
+            assert mapped_fields == {
+                field.id for slide in workflow.slides if slide.type == "input" for field in slide.fields
+            }
+
+
+def test_workflow_contract_rejects_two_fields_on_one_input_slide() -> None:
+    manifest_path = Path(__file__).resolve().parents[2] / "frontend/src/pwa-activities/ventas.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    workflow = manifest["activities"][0]
+    input_slide = workflow["slides"][0]
+    field = dict(input_slide["fields"][0])
+    field["id"] = "secondField"
+    input_slide["fields"].append(field)
+
+    with pytest.raises(ValidationError):
+        WorkflowAgentDefinition.model_validate(workflow)
+
+
+def test_workflow_contract_requires_final_review_slide() -> None:
+    manifest_path = Path(__file__).resolve().parents[2] / "frontend/src/pwa-activities/ventas.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    workflow = manifest["activities"][0]
+    workflow["slides"][-1]["type"] = "input"
+
+    with pytest.raises(ValidationError, match="input slide must capture exactly one field"):
+        WorkflowAgentDefinition.model_validate(workflow)
+
+
 
 
 def test_workflow_contract_rejects_file_fields() -> None:

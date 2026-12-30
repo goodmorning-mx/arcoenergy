@@ -12,47 +12,132 @@
       },
       "slides": [
         {
-          "id": "customer-identification",
-          "title": "Identificación",
-          "prompt": "Indica a qué cliente corresponde el borrador y qué dato necesita revisión.",
+          "id": "step-1",
+          "type": "input",
+          "title": "Cliente",
+          "prompt": "Completa cliente.",
           "fields": [
-            { "id": "customer-record-name", "type": "text", "label": "Cliente", "required": true },
-            { "id": "customer-change-reason", "type": "textarea", "label": "Cambio solicitado", "help": "Resume la solicitud sin aplicar cambios al registro.", "required": true }
+            {
+              "id": "customer-record-name",
+              "type": "text",
+              "label": "Cliente",
+              "required": true
+            }
           ],
           "tasks": [
             {
-              "id": "customer-identify-change",
-              "title": "Describir la solicitud",
-              "description": "Anota el cliente y el dato que pidió revisar.",
-              "fieldIds": ["customer-record-name", "customer-change-reason"]
+              "id": "task-1",
+              "title": "Cliente",
+              "fieldIds": [
+                "customer-record-name"
+              ]
             }
           ]
         },
         {
-          "id": "customer-proposed-details",
-          "title": "Datos propuestos",
-          "prompt": "Registra solo la información nueva que se debe revisar antes de editar el registro.",
+          "id": "step-2",
+          "type": "input",
+          "title": "Cambio solicitado",
+          "prompt": "Resume la solicitud sin aplicar cambios al registro.",
           "fields": [
-            { "id": "customer-proposed-phone", "type": "text", "label": "Teléfono propuesto", "help": "Opcional; deja vacío si no cambia.", "required": false },
-            { "id": "customer-proposed-email", "type": "text", "label": "Correo propuesto", "help": "Opcional; deja vacío si no cambia.", "required": false },
-            { "id": "customer-review-notes", "type": "textarea", "label": "Notas para revisión", "required": false }
+            {
+              "id": "customer-change-reason",
+              "type": "textarea",
+              "label": "Cambio solicitado",
+              "required": true
+            }
           ],
           "tasks": [
             {
-              "id": "customer-capture-proposal",
-              "title": "Capturar propuesta",
-              "description": "Estos datos quedan en un borrador local para revisión.",
-              "fieldIds": ["customer-proposed-phone", "customer-proposed-email", "customer-review-notes"]
+              "id": "task-2",
+              "title": "Cambio solicitado",
+              "fieldIds": [
+                "customer-change-reason"
+              ]
             }
           ]
         },
         {
-          "id": "customer-review",
+          "id": "step-3",
+          "type": "input",
+          "title": "Teléfono propuesto",
+          "prompt": "Opcional; deja vacío si no cambia.",
+          "fields": [
+            {
+              "id": "customer-proposed-phone",
+              "type": "text",
+              "label": "Teléfono propuesto",
+              "required": false
+            }
+          ],
+          "tasks": [
+            {
+              "id": "task-3",
+              "title": "Teléfono propuesto",
+              "fieldIds": [
+                "customer-proposed-phone"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "step-4",
+          "type": "input",
+          "title": "Correo propuesto",
+          "prompt": "Opcional; deja vacío si no cambia.",
+          "fields": [
+            {
+              "id": "customer-proposed-email",
+              "type": "text",
+              "label": "Correo propuesto",
+              "required": false
+            }
+          ],
+          "tasks": [
+            {
+              "id": "task-4",
+              "title": "Correo propuesto",
+              "fieldIds": [
+                "customer-proposed-email"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "step-5",
+          "type": "input",
+          "title": "Notas para revisión",
+          "prompt": "Completa notas para revisión.",
+          "fields": [
+            {
+              "id": "customer-review-notes",
+              "type": "textarea",
+              "label": "Notas para revisión",
+              "required": false
+            }
+          ],
+          "tasks": [
+            {
+              "id": "task-5",
+              "title": "Notas para revisión",
+              "fieldIds": [
+                "customer-review-notes"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "review",
+          "type": "review",
           "title": "Revisión",
           "prompt": "Confirma que el borrador describe lo que se debe revisar.",
           "fields": [],
           "tasks": [
-            { "id": "customer-review-proposal", "title": "Revisar cambios propuestos", "fieldIds": [] }
+            {
+              "id": "review-result",
+              "title": "Revisar resultado",
+              "fieldIds": []
+            }
           ]
         }
       ],
@@ -68,9 +153,169 @@
           "notes": "customer-review-notes"
         }
       }
+    },
+    {
+      "id": "register-customer",
+      "title": "Registrar cliente",
+      "version": 1,
+      "home": {
+        "label": "Registrar cliente",
+        "summary": "Preparar los datos y revisar antes de confirmar",
+        "icon": "◎"
+      },
+      "slides": [
+        {
+          "id": "step-1",
+          "type": "input",
+          "title": "Nombre del cliente",
+          "prompt": "Escribe el nombre del cliente tal como debe aparecer en el registro.",
+          "fields": [
+            {
+              "id": "name",
+              "type": "text",
+              "label": "Nombre",
+              "required": true
+            }
+          ],
+          "tasks": [
+            {
+              "id": "task-1",
+              "title": "Nombre",
+              "fieldIds": [
+                "name"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "step-2",
+          "type": "input",
+          "title": "Teléfono",
+          "prompt": "Agrega el teléfono de contacto del cliente.",
+          "fields": [
+            {
+              "id": "phone",
+              "type": "text",
+              "label": "Teléfono",
+              "required": false
+            }
+          ],
+          "tasks": [
+            {
+              "id": "task-2",
+              "title": "Teléfono",
+              "fieldIds": [
+                "phone"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "step-3",
+          "type": "input",
+          "title": "Correo electrónico",
+          "prompt": "Agrega el correo de contacto del cliente.",
+          "fields": [
+            {
+              "id": "email",
+              "type": "text",
+              "label": "Correo electrónico",
+              "required": false
+            }
+          ],
+          "tasks": [
+            {
+              "id": "task-3",
+              "title": "Correo electrónico",
+              "fieldIds": [
+                "email"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "step-4",
+          "type": "input",
+          "title": "Ciudad",
+          "prompt": "Indica la ciudad donde se encuentra el cliente.",
+          "fields": [
+            {
+              "id": "city",
+              "type": "text",
+              "label": "Ciudad",
+              "required": true
+            }
+          ],
+          "tasks": [
+            {
+              "id": "task-4",
+              "title": "Ciudad",
+              "fieldIds": [
+                "city"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "step-5",
+          "type": "input",
+          "title": "Dirección",
+          "prompt": "Agrega la dirección del cliente si está disponible.",
+          "fields": [
+            {
+              "id": "address",
+              "type": "text",
+              "label": "Dirección",
+              "required": false
+            }
+          ],
+          "tasks": [
+            {
+              "id": "task-5",
+              "title": "Dirección",
+              "fieldIds": [
+                "address"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "review",
+          "type": "review",
+          "title": "Revisión",
+          "prompt": "Revisa los datos propuestos antes de pedir confirmación a GM Agent.",
+          "fields": [],
+          "tasks": [
+            {
+              "id": "review-result",
+              "title": "Revisar cliente",
+              "fieldIds": []
+            }
+          ]
+        }
+      ],
+      "output": {
+        "kind": "activity",
+        "title": "Registro de cliente",
+        "templateId": "agent-customer-create",
+        "fields": {
+          "name": "name",
+          "phone": "phone",
+          "email": "email",
+          "city": "city",
+          "address": "address"
+        }
+      }
     }
   ],
   "suggestions": [
+    {
+      "id": "register-customer",
+      "label": "Registrar cliente",
+      "detail": "Preparar sus datos y revisar el registro",
+      "prompt": "Quiero agregar un cliente nuevo",
+      "icon": "◎"
+    },
     {
       "id": "prepare-customer-update",
       "label": "Preparar actualización de cliente",
