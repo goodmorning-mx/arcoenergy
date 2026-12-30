@@ -471,6 +471,7 @@ async function verifySurface(route) {
         select.dispatchEvent(new Event('input', { bubbles: true }));
         select.dispatchEvent(new Event('change', { bubbles: true }));
       })()`);
+      await waitFor("document.querySelector('.field-actions form select[name=installation_id]')?.value === 'browser-check-order'", 'selected installation state');
       await waitFor("Array.from(document.querySelector('.field-actions select[name=item_id]').options).some(option => option.value === 'browser-check-item')", 'assigned item available for the installation');
       const accessTokenBeforeFieldAction = currentAccessToken;
       expireNextFieldAction = true;
@@ -485,8 +486,9 @@ async function verifySurface(route) {
         inputSetter.call(quantity, '1');
         quantity.dispatchEvent(new Event('input', { bubbles: true }));
         quantity.dispatchEvent(new Event('change', { bubbles: true }));
-        item.closest('form').requestSubmit();
       })()`);
+      await waitFor("(() => {const form=document.querySelector('.field-actions form');return form?.querySelector('select[name=item_id]')?.value==='browser-check-item'&&form?.querySelector('input[name=quantity]')?.value==='1'&&form.checkValidity()})()", 'valid field action values updated');
+      await evaluate("document.querySelector('.field-actions form')?.requestSubmit()");
       try {
         await waitFor("document.body.innerText.includes('Consumo registrado en la orden de trabajo.')", 'field action retry after access token renewal');
       } catch (error) {
@@ -515,8 +517,9 @@ async function verifySurface(route) {
         inputSetter.call(quantity, '1');
         quantity.dispatchEvent(new Event('input', { bubbles: true }));
         quantity.dispatchEvent(new Event('change', { bubbles: true }));
-        item.closest('form').requestSubmit();
       })()`);
+      await waitFor("(() => {const form=document.querySelector('.field-actions form');return form?.querySelector('select[name=item_id]')?.value==='browser-check-item'&&form?.querySelector('input[name=quantity]')?.value==='1'&&form.checkValidity()})()", 'valid queued field action values updated');
+      await evaluate("document.querySelector('.field-actions form')?.requestSubmit()");
       const queuedActions = await waitFor(`new Promise(resolve => {
         const request = indexedDB.open('arcoenergy-field-cache');
         request.onsuccess = () => {
