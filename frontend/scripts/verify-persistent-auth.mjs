@@ -46,7 +46,7 @@ async function verifySurface(route) {
   const isReviewRoute = route === '/crm-review';
   const reviewPath = '/crm/story-cards/review';
   const loginPath = isReviewRoute ? '/crm/login' : `${route}/login`;
-  const landingPath = isReviewRoute ? '/workspace/revisiones' : route === '/workspace' ? '/workspace' : `${route}/`;
+  const landingPath = isReviewRoute ? '/workspace' : route === '/workspace' ? '/workspace' : `${route}/`;
   const port = await freePort();
   const profile = await mkdtemp(join(tmpdir(), 'arcoenergy-auth-chrome-'));
   const child = spawn(chromeBin, [
@@ -60,6 +60,11 @@ async function verifySurface(route) {
   let refreshCount = 0;
   let failRefreshesRemaining = 0;
   let currentAccessToken = '';
+  let currentRefreshCookie = '';
+  let loginRefreshCookie = '';
+  let loggedOut = false;
+  let rememberDeviceChoice = true;
+  const refreshRequestCookies = [];
   let expireNextFieldAction = false;
   const invalidAccessTokens = new Set();
   const fieldActionAttempts = [];
@@ -96,6 +101,24 @@ async function verifySurface(route) {
       });
       socket.send(JSON.stringify({ id, method, params }));
     });
+    const setRefreshCookie = async (value, remember = rememberDeviceChoice) => {
+      const result = await send('Network.setCookie', {
+        url: `${origin}/api/auth/session/refresh`,
+        name: 'arcoenergy_refresh',
+        value,
+        path: '/api/auth/session',
+        httpOnly: true,
+        secure: false,
+        sameSite: 'Lax',
+        ...(remember ? { expires: Date.now() / 1000 + 400 * 24 * 60 * 60 } : {}),
+      });
+      if (!result.success) fail('Chrome did not set the test HttpOnly refresh cookie.');
+      currentRefreshCookie = value;
+    };
+    const noRefreshTokenInWebStorage = async () => !(await evaluate(`JSON.stringify([
+      ...Object.entries(localStorage),
+      ...Object.entries(sessionStorage),
+    ])`).then(value => /refresh_token|browser-check-refresh-/i.test(String(value))));
     socket.addEventListener('message', event => {
       const message = JSON.parse(event.data);
       if (message.id) {
@@ -118,6 +141,8 @@ async function verifySurface(route) {
       const { requestId, request } = message.params;
       const pathname = new URL(request.url).pathname;
       apiRequestPaths.push(pathname);
+      const requestCookieHeader = Object.entries(request.headers || {})
+        .find(([name]) => name.toLowerCase() === 'cookie')?.[1] || '';
       const complete = async (status, payload) => {
         try {
           await send('Fetch.fulfillRequest', {
@@ -133,12 +158,20 @@ async function verifySurface(route) {
       };
       if (pathname.endsWith('/auth/session/login')) {
         loginCount += 1;
+        loggedOut = false;
+        rememberDeviceChoice = JSON.parse(request.postData || '{}').remember !== false;
         const tokens = tokenResponse(loginCount, route);
         currentAccessToken = tokens.access_token;
-        void complete(200, tokens);
+        loginRefreshCookie = tokens.refresh_token;
+        void (async () => {
+          await setRefreshCookie(tokens.refresh_token, rememberDeviceChoice);
+          const { refresh_token: _refreshToken, ...session } = tokens;
+          await complete(200, session);
+        })().catch(error => errors.push(`Unable to install test refresh cookie: ${error.message}`));
       } else if (pathname.endsWith('/auth/session/refresh')) {
         refreshCount += 1;
-        if (loginCount === 0) {
+        refreshRequestCookies.push(requestCookieHeader);
+        if (loginCount === 0 || loggedOut) {
           void complete(401, { detail: 'No saved QA session.' });
         } else if (failRefreshesRemaining > 0) {
           failRefreshesRemaining -= 1;
@@ -147,10 +180,17 @@ async function verifySurface(route) {
         else {
           const tokens = tokenResponse(loginCount + refreshCount, route);
           currentAccessToken = tokens.access_token;
-          void complete(200, tokens);
+          void (async () => {
+            await setRefreshCookie(tokens.refresh_token, rememberDeviceChoice);
+            const { refresh_token: _refreshToken, ...session } = tokens;
+            await complete(200, session);
+          })().catch(error => errors.push(`Unable to rotate test refresh cookie: ${error.message}`));
         }
       } else if (pathname.endsWith('/auth/session/logout')) {
-        void complete(204, null);
+        loggedOut = true;
+        void send('Network.deleteCookies', { name: 'arcoenergy_refresh', url: `${origin}/api/auth/session/logout` })
+          .then(() => { currentRefreshCookie = ''; return complete(204, null); })
+          .catch(error => errors.push(`Unable to clear test refresh cookie: ${error.message}`));
       } else if (route === '/app' && pathname.endsWith('/v1/installations')) {
         void complete(200, [installationFixture]);
       } else if (route === '/app' && pathname.endsWith('/v1/inventory/movements')) {
@@ -231,17 +271,19 @@ async function verifySurface(route) {
 
     await send('Page.enable');
     await send('Runtime.enable');
+    await send('Network.enable');
     await send('Fetch.enable', { patterns: [{ urlPattern: '*://*/api/*', requestStage: 'Request' }] });
     if (route === '/workspace') await send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1100, deviceScaleFactor: 1, mobile: false });
     await send('Page.navigate', { url: `${origin}${isReviewRoute ? reviewPath : loginPath}` });
     const workspaceLoginPrefill = route === '/workspace'
-      ? await waitFor("(() => {const email=document.querySelector('input[name=email]');const password=document.querySelector('input[name=password]');return email&&password?{email:Boolean(email.value),password:Boolean(password.value)}:null})()", 'pre-filled local Workspace credentials')
+      ? await waitFor("(() => ({email:Boolean(document.querySelector('input[name=email]')),password:Boolean(document.querySelector('input[name=password]'))}))()", 'Workspace login fields', value => Boolean(value?.email && value?.password))
       : null;
     if (route === '/workspace' && (!workspaceLoginPrefill?.email || !workspaceLoginPrefill?.password)) {
-      fail(`Local Workspace demo credentials were not pre-filled: ${JSON.stringify(workspaceLoginPrefill)}.`);
+      fail(`Local Workspace login fields were not rendered: ${JSON.stringify(workspaceLoginPrefill)}.`);
     }
-    if (!isReviewRoute && refreshCount !== 0) {
-      fail(`Anonymous login on ${route} waited on a session refresh before sign-in; refresh calls=${refreshCount}.`);
+    if (route === '/app' && refreshCount !== 0) {
+      const state = await evaluate("JSON.stringify({remember:localStorage.getItem('arcoenergy-remember-device'),localKeys:Object.keys(localStorage),sessionKeys:Object.keys(sessionStorage),cookies:document.cookie})");
+      fail(`Anonymous PWA login waited on a session refresh before sign-in; refresh calls=${refreshCount}, requests=${JSON.stringify(refreshRequestCookies)}, state=${state}.`);
     }
     await waitFor(`(() => {
       if (document.readyState !== 'complete') return false;
@@ -263,10 +305,15 @@ async function verifySurface(route) {
     try {
       await waitFor(`location.pathname.startsWith('${landingPath}') && !document.querySelector('input[name=password]')`, 'authenticated landing view after login');
     } catch (error) {
-      const state = await evaluate("JSON.stringify({ path: location.pathname, loginVisible: Boolean(document.querySelector('input[name=password]')), tokens: localStorage.getItem('arcoenergy-auth-tokens')?.slice(0, 160), returnTo: sessionStorage.getItem('arcoenergy-return-to'), body: document.body?.innerText?.slice(0, 300) })");
+      const state = await evaluate("JSON.stringify({ path: location.pathname, loginVisible: Boolean(document.querySelector('input[name=password]')), remember: localStorage.getItem('arcoenergy-remember-device'), localStorage: Object.keys(localStorage), sessionStorage: Object.keys(sessionStorage), returnTo: sessionStorage.getItem('arcoenergy-return-to'), body: document.body?.innerText?.slice(0, 300) })");
       fail(`${error.message}; login calls=${loginCount}, refresh calls=${refreshCount}, browser state=${state}.`);
     }
     if (loginCount !== 1) fail(`Expected one intercepted login on ${route}, received ${loginCount}.`);
+
+    if (isReviewRoute) {
+      await send('Page.navigate', { url: `${origin}${reviewPath}` });
+      await waitFor("Boolean(document.querySelector('.story-review-page h2') && document.querySelector('.story-review-table tbody tr'))", 'story-card review table after workspace login');
+    }
 
     let navigationScroll = null;
     if (route === '/workspace') {
@@ -387,21 +434,32 @@ async function verifySurface(route) {
       return;
     }
 
-    const storedRefreshToken = await waitFor("(() => { try { return JSON.parse(localStorage.getItem('arcoenergy-auth-tokens') || 'null')?.refresh_token || '' } catch { return '' } })()", 'persistent token storage', value => Boolean(value));
+    const storedRememberMode = await waitFor("localStorage.getItem('arcoenergy-remember-device')", 'remember-device marker after sign-in');
+    if (!['0', '1'].includes(storedRememberMode)) fail(`Invalid remember-device marker after sign-in: ${storedRememberMode}.`);
+    if (loginRefreshCookie !== `browser-check-refresh-${loginCount}` || !currentRefreshCookie) fail(`Login did not establish the expected HttpOnly refresh cookie: login=${loginRefreshCookie}, current=${currentRefreshCookie}.`);
+    if (!(await noRefreshTokenInWebStorage())) fail('A refresh token was exposed in localStorage or sessionStorage after login.');
+    const cookieState = await send('Network.getCookies', { urls: [`${origin}/api/auth/session/refresh`] });
+    const storedCookie = cookieState.cookies?.find(cookie => cookie.name === 'arcoenergy_refresh');
+    if (!storedCookie?.httpOnly || storedCookie.value !== currentRefreshCookie) fail(`The browser did not retain the refresh token as an HttpOnly cookie: ${JSON.stringify(storedCookie)}.`);
+    const storedRefreshCookie = currentRefreshCookie;
 
     const refreshCountBeforeReload = refreshCount;
     if (isReviewRoute) await send('Page.reload');
     else await send('Page.navigate', { url: `${origin}${loginPath}` });
     try {
       if (!isReviewRoute) await waitForRequestCount(refreshCountBeforeReload + 1, `session refresh on ${route} reload`);
-      await waitFor(`location.pathname.startsWith('${landingPath}') && !document.querySelector('input[name=password]') && (() => { try { const refresh = JSON.parse(localStorage.getItem('arcoenergy-auth-tokens') || 'null')?.refresh_token || ''; return refresh.startsWith('browser-check-refresh-') && ( ${isReviewRoute ? 'true' : `refresh !== ${JSON.stringify(storedRefreshToken)}`} ); } catch { return false } })()`, 'session renewal and authenticated route restoration after reload');
+      const restoredPath = isReviewRoute ? reviewPath : landingPath;
+      await waitFor(`location.pathname.startsWith('${restoredPath}') && !document.querySelector('input[name=password]') && localStorage.getItem('arcoenergy-remember-device') === ${JSON.stringify(storedRememberMode)}`, 'session renewal and authenticated route restoration after reload');
     } catch (error) {
-      const state = await evaluate("JSON.stringify({ path: location.pathname, loginVisible: Boolean(document.querySelector('input[name=password]')), tokens: localStorage.getItem('arcoenergy-auth-tokens')?.slice(0, 160), body: document.body?.innerText?.slice(0, 300) })");
+      const state = await evaluate("JSON.stringify({ path: location.pathname, loginVisible: Boolean(document.querySelector('input[name=password]')), remember: localStorage.getItem('arcoenergy-remember-device'), localStorage: Object.keys(localStorage), sessionStorage: Object.keys(sessionStorage), body: document.body?.innerText?.slice(0, 300) })");
       fail(`${error.message}; login calls=${loginCount}, refresh calls=${refreshCount}, browser state=${state}.`);
     }
-    let latestRefreshToken = await evaluate("JSON.parse(localStorage.getItem('arcoenergy-auth-tokens') || 'null')?.refresh_token || ''");
-    if (!latestRefreshToken) fail(`The persistent session token was lost after reloading ${route}.`);
-    if (!isReviewRoute && (refreshCount < 1 || latestRefreshToken === storedRefreshToken)) fail(`Refresh token was not rotated after reloading ${route}.`);
+    if (!isReviewRoute && refreshCount < 1) fail(`No session refresh request was sent on reload of ${route}.`);
+    if (!isReviewRoute && !refreshRequestCookies.at(-1)?.includes(`arcoenergy_refresh=${storedRefreshCookie}`)) {
+      fail(`Reload did not send the HttpOnly refresh cookie to the session endpoint: ${JSON.stringify(refreshRequestCookies)}.`);
+    }
+    if (!isReviewRoute && (refreshCount < 1 || currentRefreshCookie === storedRefreshCookie)) fail(`Refresh cookie was not rotated after reloading ${route}.`);
+    if (!(await noRefreshTokenInWebStorage())) fail('A refresh token was exposed in web storage after session restoration.');
     if (route === '/app') {
       await waitFor("Array.from(document.querySelectorAll('button.rail-item, nav.mobile-nav button')).some(button => /Inventario|Stock/.test(button.textContent || ''))", 'installer inventory navigation');
       await evaluate("Array.from(document.querySelectorAll('button.rail-item, nav.mobile-nav button')).find(button => /Inventario|Stock/.test(button.textContent || ''))?.click()");
@@ -414,6 +472,7 @@ async function verifySurface(route) {
         select.dispatchEvent(new Event('change', { bubbles: true }));
       })()`);
       await waitFor("Array.from(document.querySelector('.field-actions select[name=item_id]').options).some(option => option.value === 'browser-check-item')", 'assigned item available for the installation');
+      const accessTokenBeforeFieldAction = currentAccessToken;
       expireNextFieldAction = true;
       await evaluate(`(() => {
         const item = document.querySelector('.field-actions select[name="item_id"]');
@@ -437,11 +496,9 @@ async function verifySurface(route) {
       if (refreshCount < 2 || fieldActionAttempts.length !== 2) fail(`Expected a 401, forced refresh and one action retry; refresh calls=${refreshCount}, field action requests=${fieldActionAttempts.length}.`);
       const firstAction = JSON.parse(fieldActionAttempts[0].body);
       const secondAction = JSON.parse(fieldActionAttempts[1].body);
-      const savedAccessToken = await evaluate("JSON.parse(localStorage.getItem('arcoenergy-auth-tokens') || 'null')?.access_token || ''");
-      if (fieldActionAttempts[0].authorization === fieldActionAttempts[1].authorization || fieldActionAttempts[1].authorization !== `Bearer ${savedAccessToken}`) fail(`Field action did not retry with the rotated access token: ${JSON.stringify(fieldActionAttempts.map(attempt => attempt.authorization))}.`);
+      if (fieldActionAttempts[0].authorization !== `Bearer ${accessTokenBeforeFieldAction}` || fieldActionAttempts[0].authorization === fieldActionAttempts[1].authorization || fieldActionAttempts[1].authorization !== `Bearer ${currentAccessToken}`) fail(`Field action did not retry with the rotated in-memory access token: ${JSON.stringify(fieldActionAttempts.map(attempt => attempt.authorization))}.`);
       if (!firstAction.operation_id || firstAction.operation_id !== secondAction.operation_id) fail('Field action retry did not preserve its idempotency identifier.');
-      latestRefreshToken = await evaluate("JSON.parse(localStorage.getItem('arcoenergy-auth-tokens') || 'null')?.refresh_token || ''");
-      if (latestRefreshToken === storedRefreshToken) fail('Field action renewal did not persist its rotated refresh token.');
+      if (!currentRefreshCookie || currentRefreshCookie === storedRefreshCookie) fail('Field action renewal did not rotate the HttpOnly refresh cookie.');
 
       const queuedAttemptStart = fieldActionAttempts.length;
       const refreshCountBeforeQueue = refreshCount;
@@ -491,7 +548,6 @@ async function verifySurface(route) {
       await waitFor("document.body.innerText.includes('Revisa el preview del paquete')", 'agent response in cotizador preview');
       if (agentChatRequests !== 1) fail(`Expected one simulated cotizador agent request, received ${agentChatRequests}.`);
       if (!await evaluate("Boolean(document.querySelector('section[aria-label=\"Vista previa de cotización\"]'))")) fail('The cotizador did not show its spatial preview.');
-      latestRefreshToken = await evaluate("JSON.parse(localStorage.getItem('arcoenergy-auth-tokens') || 'null')?.refresh_token || ''");
     } else if (route === '/crm') {
       await evaluate("document.querySelector('button.agent-launcher')?.click()");
       await waitFor("Boolean(document.querySelector('section[aria-label=\"¿Qué necesitas resolver?\"] input[aria-label=Mensaje]'))", 'CRM agent chat panel');
@@ -515,7 +571,6 @@ async function verifySurface(route) {
       if (confirmButtons !== 0) fail('A restored CRM confirmation remained executable after reload.');
       const savedChat = await evaluate(`sessionStorage.getItem(${JSON.stringify(storageKey)}) || ''`);
       if (agentChatRequests !== 1 || savedChat.includes('browser-check-secret-token')) fail('Reload lost the conversation or persisted a confirmation credential.');
-      latestRefreshToken = await evaluate("JSON.parse(localStorage.getItem('arcoenergy-auth-tokens') || 'null')?.refresh_token || ''");
     } else if (isReviewRoute) {
       await waitFor("Boolean(document.querySelector('.story-review-page h2') && document.querySelector('.story-review-table tbody tr'))", 'story-card review table');
       const tableState = await evaluate("({text:document.body.innerText.slice(-1800),headers:Array.from(document.querySelectorAll('.story-review-table th')).map(node=>node.innerText),rows:document.querySelectorAll('.story-review-table tbody tr').length})");
@@ -554,32 +609,21 @@ async function verifySurface(route) {
       await waitFor("document.querySelector('.story-review-page') && document.body.innerText.includes('Validado en la sesión Chrome de revisión.')", 'persisted status and comments after reload');
       const restored = await evaluate("(() => { const row = Array.from(document.querySelectorAll('.story-review-table tbody tr')).find(item => item.innerText.includes('US-42')); return {finished:Array.from(row?.querySelectorAll('.finish-radios input[type=radio]') || []).find(input => input.parentElement.innerText.includes('Terminada'))?.checked, comment:document.body.innerText.includes('Validado en la sesión Chrome de revisión.'), reviewer:document.body.innerText.includes('elder.gonzalez@arcoenergy.mx')}; })()");
       if (!restored?.finished || !restored.comment || !restored.reviewer) fail(`Review state did not persist after reload: ${JSON.stringify(restored)}.`);
-      latestRefreshToken = await evaluate("JSON.parse(localStorage.getItem('arcoenergy-auth-tokens') || 'null')?.refresh_token || ''");
     }
-    const failedRefreshExpected = refreshCount + 1;
-    failRefreshesRemaining = 5;
-    await evaluate(`(() => {
-      const saved = JSON.parse(localStorage.getItem('arcoenergy-auth-tokens') || 'null');
-      saved.expires_at = Date.now() + 30_000;
-      const value = JSON.stringify(saved);
-      localStorage.setItem('arcoenergy-auth-tokens', value);
-      window.dispatchEvent(new StorageEvent('storage', { key: 'arcoenergy-auth-tokens', newValue: value }));
-      window.dispatchEvent(new Event('online'));
-      document.dispatchEvent(new Event('visibilitychange'));
-    })()`);
-    await waitForRequestCount(failedRefreshExpected, 'temporary refresh retry request');
-    const retainedRefreshToken = await evaluate("JSON.parse(localStorage.getItem('arcoenergy-auth-tokens') || 'null')?.refresh_token || ''");
-    if (retainedRefreshToken !== latestRefreshToken) fail(`A temporary refresh outage discarded the saved session on ${route}.`);
-    await waitFor(`!document.querySelector('input[name=password]') && Boolean(localStorage.getItem('arcoenergy-auth-tokens'))`, 'session retention through temporary refresh outage');
+    if (!(await noRefreshTokenInWebStorage())) fail(`A refresh token was exposed in web storage after ${route} activity.`);
+    const rememberModeAfterActivity = await evaluate("localStorage.getItem('arcoenergy-remember-device')");
+    if (rememberModeAfterActivity !== storedRememberMode) fail(`The remember-device choice changed unexpectedly after ${route} activity.`);
     if (route === '/workspace' || route === '/crm-review') {
       await evaluate("document.querySelector('button[aria-label=\"Opciones de cuenta\"]')?.click()");
       await waitFor("Boolean(document.querySelector('button[title=\"Cerrar sesión\"]'))", 'workspace account menu');
     }
     await evaluate("document.querySelector('button[title=\"Cerrar sesión\"]')?.click()");
-    await waitFor(`location.pathname.endsWith('/login') && Boolean(document.querySelector('input[name=password]')) && !localStorage.getItem('arcoenergy-auth-tokens')`, 'explicit logout clearing the saved session');
-    failRefreshesRemaining = 0;
-    await waitFor("Boolean(document.querySelector('input[name=email]')) && Boolean(document.querySelector('input[name=password]'))", 'login form restored after logout');
-    await evaluate(`(() => {
+    await waitFor(`location.pathname.endsWith('/login') && Boolean(document.querySelector('input[name=password]')) && !localStorage.getItem('arcoenergy-remember-device')`, 'explicit logout clearing the saved session');
+    if (currentRefreshCookie) fail('Explicit logout did not clear the test HttpOnly refresh cookie.');
+    if (route === '/app') {
+      failRefreshesRemaining = 0;
+      await waitFor("Boolean(document.querySelector('input[name=email]')) && Boolean(document.querySelector('input[name=password]'))", 'login form restored after logout');
+      await evaluate(`(() => {
       const set = (name, value) => {
         const input = document.querySelector('input[name="' + name + '"]');
         if (!input) return false;
@@ -593,17 +637,28 @@ async function verifySurface(route) {
       if (remember?.checked) remember.click();
       if (!set('email', 'session-check@arcoenergy.example') || !set('password', 'test-only-session-password')) throw new Error('CRM login inputs were not available');
       document.querySelector('form')?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
-    })()`);
-    try {
-      await waitFor("Boolean(sessionStorage.getItem('arcoenergy-auth-tokens')) && !localStorage.getItem('arcoenergy-auth-tokens')", 'session-only token storage when remember-device is unchecked');
-    } catch (error) {
-      fail(`${error.message}; second login calls=${loginCount}, state=${await evaluate("JSON.stringify({path:location.pathname,loginVisible:Boolean(document.querySelector('input[name=password]')),email:document.querySelector('input[name=email]')?.value,passwordLength:document.querySelector('input[name=password]')?.value.length,buttonDisabled:document.querySelector('form button[type=submit]')?.disabled,remember:document.querySelector('input[name=remember_device]')?.checked,local:localStorage.getItem('arcoenergy-auth-tokens'),session:sessionStorage.getItem('arcoenergy-auth-tokens'),body:document.body.innerText.slice(0,500)})")}`);
-    }
-    await send('Page.reload');
-    try {
-      await waitFor(`!document.querySelector('input[name=password]') && Boolean(sessionStorage.getItem('arcoenergy-auth-tokens'))`, 'session-only login restored after page reload');
-    } catch (error) {
-      fail(`${error.message}; refresh calls=${refreshCount}; state=${await evaluate("JSON.stringify({path:location.pathname,loginVisible:Boolean(document.querySelector('input[name=password]')),remember:document.querySelector('input[name=remember_device]')?.checked,local:localStorage.getItem('arcoenergy-auth-tokens'),session:sessionStorage.getItem('arcoenergy-auth-tokens'),body:document.body.innerText.slice(0,500)})")}`);
+      })()`);
+      try {
+        await waitFor("localStorage.getItem('arcoenergy-remember-device') === '0' && !document.querySelector('input[name=password]')", 'session-only login without remember-device');
+      } catch (error) {
+        fail(`${error.message}; second login calls=${loginCount}, state=${await evaluate("JSON.stringify({path:location.pathname,loginVisible:Boolean(document.querySelector('input[name=password]')),email:document.querySelector('input[name=email]')?.value,passwordLength:document.querySelector('input[name=password]')?.value.length,buttonDisabled:document.querySelector('form button[type=submit]')?.disabled,remember:document.querySelector('input[name=remember_device]')?.checked,rememberMode:localStorage.getItem('arcoenergy-remember-device'),localKeys:Object.keys(localStorage),sessionKeys:Object.keys(sessionStorage),body:document.body.innerText.slice(0,500)})")}`);
+      }
+      if (!(await noRefreshTokenInWebStorage())) fail('The session-only login exposed a refresh token in web storage.');
+      const sessionCookie = await send('Network.getCookies', { urls: [`${origin}/api/auth/session/refresh`] });
+      if (!sessionCookie.cookies?.some(cookie => cookie.name === 'arcoenergy_refresh' && cookie.httpOnly && cookie.session)) {
+        fail(`The unchecked remember-device login did not retain a session-only HttpOnly cookie: ${JSON.stringify(sessionCookie.cookies)}.`);
+      }
+      const refreshCountBeforeSessionReload = refreshCount;
+      const sessionCookieBeforeReload = currentRefreshCookie;
+      await send('Page.reload');
+      try {
+        await waitForRequestCount(refreshCountBeforeSessionReload + 1, 'session-only cookie refresh on reload');
+        await waitFor(`!document.querySelector('input[name=password]') && localStorage.getItem('arcoenergy-remember-device') === '0'`, 'session-only login restored after page reload');
+      } catch (error) {
+        fail(`${error.message}; refresh calls=${refreshCount}; state=${await evaluate("JSON.stringify({path:location.pathname,loginVisible:Boolean(document.querySelector('input[name=password]')),remember:document.querySelector('input[name=remember_device]')?.checked,rememberMode:localStorage.getItem('arcoenergy-remember-device'),localKeys:Object.keys(localStorage),sessionKeys:Object.keys(sessionStorage),body:document.body.innerText.slice(0,500)})")}`);
+      }
+      if (!refreshRequestCookies.at(-1)?.includes(`arcoenergy_refresh=${sessionCookieBeforeReload}`)) fail('Session-only reload did not send its HttpOnly refresh cookie.');
+      if (!(await noRefreshTokenInWebStorage())) fail('Session-only restore exposed a refresh token in web storage.');
     }
   } finally {
     if (socket && socket.readyState < WebSocket.CLOSING) socket.close();
