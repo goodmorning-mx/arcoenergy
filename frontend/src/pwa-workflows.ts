@@ -30,6 +30,7 @@ export type WorkflowTaskDefinition = {
 
 export type WorkflowSlideDefinition = {
   id: string;
+  type: "input" | "review";
   title: string;
   prompt: string;
   fields: WorkflowFieldDefinition[];
@@ -122,23 +123,30 @@ export function isWorkflowDefinition(value: unknown): value is WorkflowDefinitio
   const fieldIds = new Set<string>();
   const fieldTypesById = new Map<string, WorkflowFieldDefinition["type"]>();
   let totalFieldCount = 0;
-  for (const slide of value.slides) {
+  let reviewCount = 0;
+  for (const [slideIndex, slide] of value.slides.entries()) {
     if (
       !isRecord(slide) ||
-      !hasOnlyKeys(slide, ["id", "title", "prompt", "fields", "tasks"]) ||
+      !hasOnlyKeys(slide, ["id", "type", "title", "prompt", "fields", "tasks"]) ||
       !isIdentifier(slide.id) ||
+      !["input", "review"].includes(String(slide.type)) ||
       slideIds.has(slide.id) ||
       !isBoundedString(slide.title, 1, 120) ||
       !isBoundedString(slide.prompt, 1, 500) ||
       !Array.isArray(slide.fields) ||
-      slide.fields.length > 30 ||
+      slide.fields.length > 1 ||
       !Array.isArray(slide.tasks) ||
-      slide.tasks.length < 1 ||
-      slide.tasks.length > 10
+      slide.tasks.length !== 1
     ) {
       return false;
     }
     slideIds.add(slide.id);
+
+    if (
+      (slide.type === "input" && slide.fields.length !== 1) ||
+      (slide.type === "review" && (slide.fields.length !== 0 || slideIndex !== value.slides.length - 1))
+    ) return false;
+    if (slide.type === "review") reviewCount += 1;
 
     const currentFieldIds = new Set<string>();
     for (const field of slide.fields) {
@@ -187,14 +195,19 @@ export function isWorkflowDefinition(value: unknown): value is WorkflowDefinitio
       ) return false;
       taskIds.add(task.id);
     }
+    const taskFieldIds = slide.tasks[0].fieldIds;
+    if (
+      (slide.type === "input" && (taskFieldIds.length !== 1 || taskFieldIds[0] !== slide.fields[0].id)) ||
+      (slide.type === "review" && taskFieldIds.length !== 0)
+    ) return false;
   }
-  if (totalFieldCount > 80) return false;
+  if (totalFieldCount > 80 || reviewCount !== 1) return false;
 
   const outputMappingsValid = Object.entries(value.output.fields).every(([key, source]) =>
     fieldIds.has(source as string) ||
     (value.output.kind === "quote" && key === "total" && source === "derived:quoteTotal"),
   );
-  if (!outputMappingsValid) return false;
+  if (!outputMappingsValid || ![...fieldIds].every((fieldId) => Object.values(value.output.fields as Record<string, string>).includes(fieldId))) return false;
   if (value.output.kind === "quote") {
     const mappings = value.output.fields as Record<string, string>;
     const requiredKeys = ["customerId", "panelCount", "inverter", "paymentMethod", "total"];
@@ -209,6 +222,71 @@ export function isWorkflowDefinition(value: unknown): value is WorkflowDefinitio
     ) return false;
   }
   return true;
+}
+
+/** Upgrade previously saved multi-field workflow drafts without dropping their output data. */
+export function normalizeWorkflowDefinition(value: unknown): WorkflowDefinition | null {
+  if (isWorkflowDefinition(value)) return value;
+  if (!isRecord(value) || !Array.isArray(value.slides) || !isRecord(value.output)) return null;
+
+  const slides: WorkflowSlideDefinition[] = [];
+  let reviewPrompt = "Revisa el resultado preparado y corrige cualquier dato antes de confirmarlo.";
+  for (const sourceSlide of value.slides) {
+    if (!isRecord(sourceSlide) || !Array.isArray(sourceSlide.fields)) return null;
+    if (sourceSlide.fields.length === 0) {
+      if (typeof sourceSlide.prompt === "string" && (sourceSlide.type === "review" || /revisi[oó]n|review/i.test(String(sourceSlide.title || "")))) {
+        reviewPrompt = sourceSlide.prompt;
+      }
+      continue;
+    }
+    for (const field of sourceSlide.fields) {
+      if (!isRecord(field) || typeof field.id !== "string" || typeof field.label !== "string") return null;
+      const step = slides.length + 1;
+      const taskDescription = Array.isArray(sourceSlide.tasks)
+        ? sourceSlide.tasks.find((task) => isRecord(task) && Array.isArray(task.fieldIds) && task.fieldIds.includes(field.id))?.description
+        : undefined;
+      const instruction = typeof field.help === "string" && field.help.trim()
+        ? field.help
+        : typeof taskDescription === "string" && taskDescription.trim()
+          ? taskDescription
+          : typeof sourceSlide.prompt === "string" && sourceSlide.prompt.trim()
+            ? sourceSlide.prompt
+            : `Completa ${field.label.toLocaleLowerCase()}.`;
+      slides.push({
+        id: `step-${step}`,
+        type: "input",
+        title: field.label,
+        prompt: instruction,
+        fields: [field as unknown as WorkflowFieldDefinition],
+        tasks: [{ id: `task-${step}`, title: field.label, fieldIds: [field.id] }],
+      });
+    }
+  }
+  if (slides.length === 0) return null;
+
+  const outputFields = { ...(isRecord(value.output.fields) ? value.output.fields as Record<string, string> : {}) };
+  if (value.output.kind !== "quote") {
+    for (const slide of slides) {
+      const field = slide.fields[0];
+      if (Object.values(outputFields).includes(field.id)) continue;
+      const key = outputFields[field.id] === undefined ? field.id : `captured_${field.id}`;
+      outputFields[key] = field.id;
+    }
+  }
+
+  const normalized = {
+    ...value,
+    slides: [...slides, {
+      id: "review",
+      type: "review" as const,
+      title: "Revisión",
+      prompt: reviewPrompt,
+      fields: [],
+      tasks: [{ id: "review-result", title: "Revisar resultado", fieldIds: [] }],
+    }],
+    output: { ...value.output, fields: outputFields },
+  };
+  return isWorkflowDefinition(normalized) ? normalized : null;
 }
 
 function isRecord(value: unknown): value is Record<string, any> {

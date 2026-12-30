@@ -92,7 +92,12 @@ export function PersistentAuthProvider({ children }: { children: React.ReactNode
         if (legacy?.tokens.refresh_token) {
           rememberRef.current = legacy.remember;
           update(await sessionRequest('upgrade', { refresh_token: legacy.tokens.refresh_token, remember: legacy.remember }), legacy.remember);
-        } else await renew(true);
+        } else if (savedMode !== null) {
+          // Only probe the HttpOnly refresh cookie when this browser has already
+          // signed in. A new anonymous visit should reach the login form without
+          // waiting on a session refresh request that cannot restore a session.
+          await renew(true);
+        }
       } catch (cause) {
         if (cause instanceof InvalidSessionError) update(null, false);
         else window.setTimeout(() => void renew(true), 30_000);

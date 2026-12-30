@@ -118,7 +118,7 @@ export default function PwaWorkflowRunner({
     const common = {
       id: `${workflow.id}-${field.id}`,
       "aria-invalid": Boolean(error),
-      "aria-describedby": error ? `${workflow.id}-${field.id}-error` : field.help ? `${workflow.id}-${field.id}-help` : undefined,
+      "aria-describedby": error ? `${workflow.id}-${field.id}-error` : undefined,
     };
     let control;
     if (field.type === "select") {
@@ -138,12 +138,14 @@ export default function PwaWorkflowRunner({
     return <label className={`pwa-workflow-field${error ? " has-error" : ""}`} key={field.id} htmlFor={field.type === "checkbox" ? undefined : common.id}>
       <span className="pwa-workflow-field-label">{field.label}{field.required && <b aria-hidden="true"> ·</b>}</span>
       {control}
-      {field.help && field.type !== "checkbox" && <small id={`${workflow.id}-${field.id}-help`}>{field.help}</small>}
       {error && <small className="pwa-workflow-field-error" id={`${workflow.id}-${field.id}-error`} role="alert">{error}</small>}
     </label>;
   };
 
   const outputEntries = Object.entries(workflow.output.fields).filter(([, source]) => source.startsWith("derived:") || fieldById.has(source));
+  const slideIndexByFieldId = new Map(
+    workflow.slides.flatMap((item, index) => item.fields.map((field) => [field.id, index] as const)),
+  );
 
   return <div className="pwa-workflow-backdrop">
     <section className="pwa-workflow" role="dialog" aria-modal="true" aria-labelledby={`${workflow.id}-title`}>
@@ -169,19 +171,19 @@ export default function PwaWorkflowRunner({
         <main className="pwa-workflow-content" key={slide.id}>
           <div className="pwa-workflow-agent"><span aria-hidden="true">✦</span><p>{slide.prompt}</p></div>
           <section className="pwa-workflow-slide">
-            <span className="pwa-workflow-kicker">PASO {slideIndex + 1} · {slide.title}</span>
-            <h1 id={`${workflow.id}-title`}>{slide.title}</h1>
-            {slide.tasks.map((task) => {
-              const taskFields = task.fieldIds.map((id) => slide.fields.find((field) => field.id === id)).filter((field): field is WorkflowFieldDefinition => Boolean(field));
-              return <div className="pwa-workflow-task" key={task.id}>
-                <div><strong>{task.title}</strong>{task.description && <small>{task.description}</small>}</div>
-                {taskFields.map(renderField)}
-              </div>;
-            })}
-            {slide.fields.filter((field) => !slide.tasks.some((task) => task.fieldIds.includes(field.id))).map(renderField)}
-            {slideIndex === workflow.slides.length - 1 && outputEntries.length > 0 && <section className="pwa-workflow-review" aria-label="Resumen del resultado">
+            {slide.type === "input" && slide.fields[0] && renderField(slide.fields[0])}
+            {slide.type === "review" && <section className="pwa-workflow-review" aria-label="Resumen del resultado">
               <h2>Revisa el resultado</h2>
-              {outputEntries.map(([key, source]) => <div key={key}><span>{fieldById.get(source)?.label || (key === "total" ? "Importe total" : key)}</span><strong>{formatOutputValue(key, resolveWorkflowOutputValue(source, values, workflow.output.fields), values)}</strong></div>)}
+              <p>{workflow.output.title}</p>
+              {outputEntries.map(([key, source]) => {
+                const field = fieldById.get(source);
+                const editIndex = slideIndexByFieldId.get(source);
+                return <div className="pwa-workflow-review-row" key={key}>
+                  <span>{field?.label || (key === "total" ? "Importe total" : key)}</span>
+                  <strong>{formatOutputValue(key, resolveWorkflowOutputValue(source, values, workflow.output.fields), values)}</strong>
+                  {editIndex !== undefined && <button type="button" onClick={() => { setSlideIndex(editIndex); setNotice(""); setErrors({}); }}>Editar</button>}
+                </div>;
+              })}
             </section>}
             {notice && <p className="pwa-workflow-notice" role="alert">{notice}</p>}
           </section>
@@ -192,7 +194,7 @@ export default function PwaWorkflowRunner({
             if (slideIndex === workflow.slides.length - 1) void complete();
             else if (validateSlide()) { setSlideIndex((current) => current + 1); setErrors({}); setNotice(""); }
             else setNotice("Revisa los datos marcados antes de continuar.");
-          }}>{saving ? "Guardando…" : slideIndex === workflow.slides.length - 1 ? `Confirmar ${workflow.output.title.toLocaleLowerCase()}` : "Continuar"}<span aria-hidden="true">→</span></button>
+          }}>{saving ? "Guardando…" : slide.type === "review" ? `Aceptar y ${workflow.output.title.toLocaleLowerCase()}` : "Continuar"}<span aria-hidden="true">→</span></button>
         </footer>
       </>}
     </section>

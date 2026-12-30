@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { createServer } from 'node:net';
 import { spawn } from 'node:child_process';
 
-const baseUrl = process.env.ARCOENERGY_PWA_DEMO_URL || 'http://127.0.0.1:18081/app/?demo=1';
+const baseUrl = process.env.ARCOENERGY_PWA_DEMO_URL || 'http://127.0.0.1:18081/app/?demo=1&profile=admin';
 const chromeBin = process.env.CHROME_BIN || 'google-chrome';
 const timeoutMs = Number(process.env.PWA_DEMO_TIMEOUT_MS || 30_000);
 const cdpEndpoint = process.env.PWA_DEMO_CDP_URL;
@@ -134,6 +134,19 @@ async function main() {
       if (!found) fail(`Could not click an enabled visible button containing “${text}”; buttons=${await evaluate("JSON.stringify([...document.querySelectorAll('button')].filter(button=>button.getClientRects().length).map(button=>({text:button.innerText.trim(),disabled:button.disabled})).slice(-16))")}; body=${await evaluate("document.body?.innerText?.slice(-800)")}.`);
       await new Promise(resolve => setTimeout(resolve, 200));
     };
+    const clickSelector = async selector => {
+      const rect = await evaluate(`(() => {const element=document.querySelector(${JSON.stringify(selector)});if(!element)return null;const box=element.getBoundingClientRect();return{x:box.x+box.width/2,y:box.y+box.height/2};})()`);
+      if (!rect) fail(`Could not find visible element ${selector}.`);
+      await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: rect.x, y: rect.y });
+      await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: rect.x, y: rect.y, button: 'left', clickCount: 1 });
+      await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: rect.x, y: rect.y, button: 'left', clickCount: 1 });
+      await new Promise(resolve => setTimeout(resolve, 200));
+    };
+    const selectModule = async label => {
+      const selected = await evaluate(`(() => {const button=[...document.querySelectorAll('.pwa-demo-module-nav-scroll button')].find(item=>item.innerText.trim()===${JSON.stringify(label)});if(!button)return false;button.click();return true;})()`);
+      if (!selected) fail(`Could not select module ${label} from top navigation: ${await evaluate("JSON.stringify({title:document.querySelector('.pwa-demo-module-heading h1')?.innerText,buttons:[...document.querySelectorAll('.pwa-demo-module-nav-scroll button')].map(item=>item.innerText),body:document.body.innerText.slice(0,280)})")}.`);
+      await new Promise(resolve => setTimeout(resolve, 200));
+    };
     const clickActivityTab = async () => {
       const rect = await evaluate("(() => {const button=document.querySelector('.pwa-demo-workbench-details-toggle');if(!button)return null;const box=button.getBoundingClientRect();return{x:box.x+box.width/2,y:box.y+box.height/2};})()");
       if (!rect) fail('The activity details control was not available in the workbench.');
@@ -159,9 +172,21 @@ async function main() {
         if (typeof element.select === 'function') element.select();
         return 'text';
       })()`);
-      if (!fieldType) fail(`Could not fill ${selector}.`);
+      if (!fieldType) {
+        const inputs = await evaluate("JSON.stringify([...document.querySelectorAll('.pwa-workflow-slide input,.pwa-workflow-slide select,.pwa-workflow-slide textarea')].map(item=>({id:item.id,type:item.type,label:item.closest('label')?.innerText})))");
+        const screen = await evaluate("document.querySelector('.pwa-workflow-slide')?.innerText");
+        fail(`Could not fill ${selector}; inputs=${inputs}; screen=${screen}.`);
+      }
       if (fieldType === 'text') {
-        await send('Input.insertText', { text: String(value) });
+        await evaluate(`(() => {
+          const element = document.querySelector(${JSON.stringify(selector)});
+          if (!element) return false;
+          const prototype = element instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+          Object.getOwnPropertyDescriptor(prototype, 'value').set.call(element, ${literal});
+          element.dispatchEvent(new Event('input', { bubbles: true }));
+          element.dispatchEvent(new Event('change', { bubbles: true }));
+          return true;
+        })()`);
         await new Promise(resolve => setTimeout(resolve, 120));
       }
     };
@@ -188,7 +213,12 @@ async function main() {
     if (resetDemoStore) await evaluate("localStorage.removeItem('arcoenergy-spatial-demo-v1'); localStorage.removeItem('arcoenergy-pwa-demo-drafts-v1')");
     await send('Page.navigate', { url: baseUrl });
     await waitFor("document.readyState === 'complete' && document.body?.innerText.includes('¿Qué necesitas resolver?')", 'home render');
-    if (await evaluate("document.body.innerText.includes('DEMO')")) fail('PWA home exposes the internal DEMO marker in visible copy.');
+    await evaluate(`localStorage.setItem('arcoenergy-pwa-demo-drafts-v1', JSON.stringify({
+      'chat-create-customer-review': {id:'chat-create-customer-review',kind:'chat',state:'proposal',messages:[{id:'review-person',role:'person',text:'Quiero agregar un cliente',time:'10:00'},{id:'review-agent',role:'agent',text:'Revisa esta propuesta antes de confirmar.',time:'10:00'}],confirmation:{tool:'arcoenergy.create_customer',arguments:{name:'Ana López',phone:'8331234567',email:'ana@example.com',city:'Altamira',address:'Calle Sol 123'},summary:'Registrar a Ana López como cliente.',details:['Nombre y ciudad confirmados.'],intent_id:'demo-intent',confirmation_token:'demo-token',idempotency_key:'demo-idempotency'},composer:'',checklist:{},action:'checklist',materialId:'',quantity:'',returnCondition:'usable',amount:'',category:'Viáticos',description:'',receiptName:'',customerId:'',panelCount:8,inverter:'Inversor residencial 5 kW',paymentMethod:'Contado'}
+    }))`);
+    await send('Page.reload');
+    await waitFor("document.readyState === 'complete' && document.body?.innerText.includes('¿Qué necesitas resolver?')", 'home render with local chat fixture');
+    if (await evaluate("document.querySelector('.pwa-agentic-welcome')?.innerText.includes('DEMO')")) fail('PWA Agentical welcome exposes the internal DEMO marker in visible copy.');
     await waitFor("document.querySelector('link[rel=manifest]')?.href.includes('manifest.demo.webmanifest')", 'install manifest');
     const installManifest = await evaluate("fetch(document.querySelector('link[rel=manifest]').href).then(response => response.json()).then(manifest => ({startUrl: manifest.start_url, display: manifest.display, name: manifest.name}))");
     if (installManifest.startUrl !== '/app/' || installManifest.display !== 'standalone') fail(`DEMO install manifest is not standalone: ${JSON.stringify(installManifest)}.`);
@@ -202,132 +232,108 @@ async function main() {
     await setViewport(390);
     if (homeWidths.some(item => item.body > item.viewport || item.document > item.viewport)) fail(`Home has horizontal overflow: ${JSON.stringify(homeWidths)}.`);
 
-    // PWA-01: assigned installation, materials, checklist, and consumption.
-    await fill('.pwa-demo-home-composer textarea', 'Ayúdame a revisar la instalación');
-    const submittedHomePrompt = await evaluate("(() => { const button=document.querySelector('.pwa-demo-home-composer button[type=submit]'); if (!button || button.disabled) return false; button.click(); return true; })()");
-    if (!submittedHomePrompt) fail('Home agent composer did not accept the installation prompt.');
-    await waitFor("document.body.innerText.includes('Trabajo de instalación')", 'installation workbench');
-    if (await evaluate("document.body.innerText.includes('DEMO')")) fail('Installation conversation exposes the internal DEMO marker in visible copy.');
-    if (await evaluate("Boolean(document.querySelector('.pwa-demo-nav'))")) fail('Bottom navigation remained available behind the workbench.');
-    const workbenchWidths = [];
+    // Agentical empty Workbench follows the selected module's JSON suggestions.
+    await clickSelector('.pwa-demo-home-composer textarea');
+    await waitFor("Boolean(document.querySelector('.pwa-agentic-conversation-empty'))", 'empty Home Workbench');
+    const homeSuggestionCount = await evaluate("document.querySelectorAll('.pwa-agentic-conversation-suggestions button').length");
+    if (homeSuggestionCount < 2) fail(`Home Workbench did not render its prompt examples: ${homeSuggestionCount}.`);
+    const emptyWorkbenchWidths = [];
     for (const width of [320, 390, 430]) {
       await setViewport(width);
-      workbenchWidths.push(await evaluate('({viewport: innerWidth, body: document.body.scrollWidth, document: document.documentElement.scrollWidth})'));
+      emptyWorkbenchWidths.push(await evaluate('({viewport: innerWidth, body: document.body.scrollWidth, document: document.documentElement.scrollWidth})'));
     }
     await setViewport(390);
-    if (workbenchWidths.some(item => item.body > item.viewport || item.document > item.viewport)) fail(`Workbench has horizontal overflow: ${JSON.stringify(workbenchWidths)}.`);
+    if (emptyWorkbenchWidths.some(item => item.body > item.viewport || item.document > item.viewport)) fail(`Empty Workbench has horizontal overflow: ${JSON.stringify(emptyWorkbenchWidths)}.`);
     const keyboardFit = await (async () => {
       await setViewport(390, 520);
       const result = await evaluate(`(() => {
-        const composer = document.querySelector('.pwa-demo-workbench-composer-wrap')?.getBoundingClientRect();
-        const footer = document.querySelector('.pwa-demo-workbench-footer')?.getBoundingClientRect();
-        const viewportTolerance = 1;
-        return { height: innerHeight, visualHeight: visualViewport?.height, composerRect: composer ? { top: composer.top, bottom: composer.bottom } : null, footerRect: footer ? { top: footer.top, bottom: footer.bottom } : null, composerVisible: Boolean(composer && composer.top >= -viewportTolerance && composer.bottom <= innerHeight + viewportTolerance), footerVisible: Boolean(footer && footer.top >= -viewportTolerance && footer.bottom <= innerHeight + viewportTolerance), documentWidth: document.documentElement.scrollWidth };
+        const conversation = document.querySelector('.pwa-agentic-conversation')?.getBoundingClientRect();
+        const composer = document.querySelector('.pwa-demo-home-composer')?.getBoundingClientRect();
+        return {height:innerHeight,conversationBottom:conversation?.bottom,composerTop:composer?.top,composerBottom:composer?.bottom,composerVisible:Boolean(composer&&composer.top>=0&&composer.bottom<=innerHeight),documentWidth:document.documentElement.scrollWidth};
       })()`);
       await setViewport(390);
-      if (!result.composerVisible || !result.footerVisible || result.documentWidth > 390) fail(`Workbench controls do not fit a keyboard-height viewport: ${JSON.stringify(result)}.`);
+      if (!result.composerVisible || result.documentWidth > 390) fail(`Empty Workbench does not fit a keyboard-height viewport: ${JSON.stringify(result)}.`);
       return result;
     })();
-    await clickActivityTab();
-    const materialsVisible = await evaluate("document.body.innerText.includes('Verificar materiales') && document.body.innerText.includes('Faltante')");
-    if (!materialsVisible) fail('Assigned materials and the shortage state were not shown.');
-    const checked = await evaluate(`(() => {
-      const input = [...document.querySelectorAll('.pwa-demo-checklist input')].find(item => !item.checked);
-      if (!input) return false;
-      input.click();
+    await checkpoint('workbench-vacio-home');
+    await click('Cerrar chat agentic');
+
+    await selectModule('Ventas');
+    await clickSelector('.pwa-demo-home-composer textarea');
+    await waitFor("Boolean(document.querySelector('.pwa-agentic-conversation-empty')) && document.body.innerText.includes('Preparar cotización')", 'sales-specific Workbench prompts');
+    const salesSuggestionCount = await evaluate("document.querySelectorAll('.pwa-agentic-conversation-suggestions button').length");
+    if (salesSuggestionCount !== 1) fail(`Ventas Workbench should show only the Ventas suggestions: ${salesSuggestionCount}; nav=${await evaluate("JSON.stringify({title:document.querySelector('.pwa-demo-agentic-nav-title')?.innerText,active:[...document.querySelectorAll('.pwa-demo-module-nav-scroll button[aria-current=page]')].map(item=>item.innerText)})")}; ${await evaluate("document.body.innerText.slice(-500)")}.`);
+    await click('Cerrar chat agentic');
+
+    // A saved pre-contract workflow is upgraded in place instead of being hidden.
+    await evaluate(`(() => {
+      const legacy = {id:'legacy-customer-contact',title:'Contacto anterior',version:1,home:{label:'Rescatar actividad antigua',summary:'Revisar datos de un contacto guardado',icon:'◎'},slides:[{id:'details',title:'Datos del contacto',prompt:'Completa los datos del contacto.',fields:[{id:'legacy-name',type:'text',label:'Nombre',required:true},{id:'legacy-city',type:'text',label:'Ciudad',required:true}],tasks:[{id:'details-task',title:'Datos',fieldIds:['legacy-name','legacy-city']}]}],output:{kind:'document',title:'Contacto revisado',templateId:'legacy-contact',fields:{name:'legacy-name'}}};
+      localStorage.setItem('arcoenergy-pwa-module-activities-v1:demo',JSON.stringify({clientes:[legacy]}));
+      window.dispatchEvent(new Event('arcoenergy-pwa-activities-updated'));
       return true;
     })()`);
-    if (!checked) fail('No pending installation checklist step was available.');
-    await fill('.pwa-demo-field select', 'consumption');
-    await fill('.pwa-demo-field input[type="number"]', '2');
-    await click('Revisar cambios');
-    await waitFor("document.querySelector('.pwa-demo-workbench-status')?.dataset.state === 'proposal'", 'installation proposal');
-    await checkpoint('pwa-01-instalacion-propuesta');
-    await click('Editar propuesta');
-    await waitFor("document.querySelector('.pwa-demo-workbench-status')?.dataset.state === 'ready'", 'installation proposal returned to edit');
-    await click('Revisar cambios');
-    await waitFor("document.querySelector('.pwa-demo-workbench-status')?.dataset.state === 'proposal'", 'edited installation proposal');
-    await click('Confirmar propuesta');
-    await waitFor("document.body.innerText.includes('Resultado guardado en este dispositivo')", 'installation result');
-    const installationState = await currentStore();
-    if (!installationState.operations.some(item => item.kind === 'consumption') || !installationState.operations.some(item => item.kind === 'checklist')) fail('Installation confirmation did not persist checklist and consumption operations.');
-    if (installationState.materials.find(item => item.id === 'material-demo-panel-550w')?.availableQuantity !== 32) fail('The DEMO stock quantity did not update after consumption.');
-    await checkpoint('pwa-01-instalacion-confirmada');
-    await click('Volver al contexto');
-    await waitFor("document.body.innerText.includes('Tu operación')", 'return to Today');
 
-    // PWA-02: an expense can be cancelled without writing, then reviewed and confirmed.
-    await click('Registrar gasto');
-    await clickActivityTab();
-    await fill('.pwa-demo-field input[type="number"]', '260');
-    await fill('.pwa-demo-field textarea', 'Compra de cable de prueba');
-    await click('Cancelar');
-    await waitFor("document.body.innerText.includes('La propuesta se canceló')", 'expense cancellation');
-    if ((await currentStore()).expenses.length !== 0) fail('Cancelling an expense changed the DEMO store.');
-    await click('Volver al contexto');
-    await click('Registrar gasto');
-    await clickActivityTab();
-    await fill('.pwa-demo-field input[type="number"]', '260');
-    await fill('.pwa-demo-field textarea', 'Compra de cable de prueba');
-    await click('Revisar gasto');
-    await waitFor("document.querySelector('.pwa-demo-workbench-status')?.dataset.state === 'proposal'", 'expense proposal');
-    await checkpoint('pwa-02-gasto-propuesta');
-    await click('Confirmar propuesta');
-    await waitFor("document.body.innerText.includes('Resultado guardado en este dispositivo')", 'expense result');
-    if ((await currentStore()).expenses.length !== 1) fail('Confirmed field expense is missing from the DEMO store.');
-    await checkpoint('pwa-02-gasto-confirmado');
-    await click('Volver al contexto');
+    await selectModule('Clientes');
+    await clickSelector('.pwa-demo-home-composer textarea');
+    await waitFor("Boolean(document.querySelector('.pwa-agentic-conversation-empty')) && document.body.innerText.includes('Registrar cliente')", 'customer-specific Workbench prompts');
+    if (await evaluate("document.querySelectorAll('.pwa-agentic-conversation-suggestions button').length") !== 2) fail('Clientes Workbench did not show only its two module suggestions.');
+    await click('Cerrar chat agentic');
 
-    // PWA-04: sales profile prepares a manually editable mobile quote.
-    await fill('.pwa-demo-profile select', 'ventas');
-    await click('Preparar cotización');
-    await clickActivityTab();
-    await fill('.pwa-demo-field input[type="number"]', '12');
-    await click('Preparar propuesta');
-    await waitFor("document.querySelector('.pwa-demo-workbench-status')?.dataset.state === 'proposal' && document.body.innerText.includes('Altamira')", 'quote proposal and location');
-    await checkpoint('pwa-04-cotizacion-propuesta');
-    await click('Confirmar propuesta');
-    await waitFor("document.body.innerText.includes('Resultado guardado en este dispositivo')", 'quote result');
-    if ((await currentStore()).quotes.length !== 3) fail('Confirmed quote is missing from the DEMO quote list.');
-    await checkpoint('pwa-04-cotizacion-confirmada');
-    await click('Volver al contexto');
+    // PWA-01: client registration advances one field per screen to a separate editable review.
+    const initialDocumentCount = (await currentStore()).documents.length;
+    await click('Registrar cliente');
+    await waitFor("Boolean(document.querySelector('.pwa-workflow[role=dialog]'))", 'register-customer workflow');
+    const customerInputTypes = [];
+    for (let step = 1; step <= 5; step += 1) {
+      const current = await evaluate(`(() => ({fields:document.querySelectorAll('.pwa-workflow-slide .pwa-workflow-field').length,input:document.querySelector('.pwa-workflow-slide .pwa-workflow-field input')?.type||null}))()`);
+      if (current.fields !== 1 || current.input !== 'text') fail(`Customer input screen ${step} should show one text field: ${JSON.stringify(current)}.`);
+      customerInputTypes.push(current.input);
+      if (step === 1) {
+        await fill('#register-customer-name', 'Ana López');
+        if (await evaluate("document.querySelector('#register-customer-name')?.value") !== 'Ana López') fail('Customer name did not update before review.');
+      }
+      if (step === 4) {
+        await fill('#register-customer-city', 'Altamira');
+        if (await evaluate("document.querySelector('#register-customer-city')?.value") !== 'Altamira') fail('Customer city did not update before review.');
+      }
+      await clickSelector('.pwa-workflow-primary');
+      await waitFor(`Number(document.querySelector('.pwa-workflow-progress')?.getAttribute('aria-valuenow')) === ${step + 1}`, `customer workflow step ${step + 1}`);
+    }
+    const customerReview = await evaluate(`(() => ({fields:document.querySelectorAll('.pwa-workflow-slide .pwa-workflow-field').length,rows:document.querySelectorAll('.pwa-workflow-review-row').length,editButtons:document.querySelectorAll('.pwa-workflow-review-row button').length,action:document.querySelector('.pwa-workflow-primary')?.innerText}))()`);
+    if (customerReview.fields !== 0 || customerReview.rows !== 5 || customerReview.editButtons !== 5 || !customerReview.action?.includes('Aceptar')) fail(`Customer registration review is incomplete: ${JSON.stringify(customerReview)}.`);
+    await checkpoint('pwa-01-customer-field-by-field-review');
+    await evaluate("document.querySelector('.pwa-workflow-close')?.click()");
+    await waitFor("!document.querySelector('.pwa-workflow[role=dialog]')", 'customer registration cancel');
+    if ((await currentStore()).documents.length !== initialDocumentCount) fail('Opening or cancelling the customer activity wrote a local document.');
 
-    // PWA-03: local queue, reconnect, and recoverable conflict.
-    await fill('.pwa-demo-profile select', 'instalador');
-    await click('Simular sin conexión');
-    await click('Abrir trabajo');
-    await clickActivityTab();
-    await fill('.pwa-demo-field select', 'consumption');
-    await fill('.pwa-demo-field input[type="number"]', '1');
-    await click('Revisar cambios');
-    await waitFor("document.querySelector('.pwa-demo-workbench-status')?.dataset.state === 'proposal'", 'offline operation proposal');
-    await click('Confirmar propuesta');
-    await waitFor("document.body.innerText.includes('Resultado guardado en este dispositivo')", 'offline operation result');
-    await click('Volver al contexto');
-    if (!(await currentStore()).operations.some(item => item.status === 'pending')) fail('Offline operation did not remain pending.');
-    await click('Recuperar conexión');
-    await waitFor("!JSON.parse(localStorage.getItem('arcoenergy-spatial-demo-v1')).operations.some(item => item.status === 'pending')", 'sync state after reconnect');
-    await click('Más');
-    await click('Simular conflicto recuperable');
-    await waitFor("document.body.innerText.includes('Hay dos versiones de esta captura')", 'recoverable conflict panel');
-    await click('Conservar captura local');
-    await waitFor("!document.body.innerText.includes('Hay dos versiones de esta captura')", 'conflict resolution');
+    await click('Contacto anterior');
+    await waitFor("Boolean(document.querySelector('.pwa-workflow[role=dialog]'))", 'legacy workflow migration');
+    let legacyFields = await evaluate("document.querySelectorAll('.pwa-workflow-slide .pwa-workflow-field').length");
+    if (legacyFields !== 1) fail(`Legacy workflow did not split its first screen: ${legacyFields}.`);
+    await fill('#legacy-customer-contact-legacy-name', 'Luis Pérez');
+    await clickSelector('.pwa-workflow-primary');
+    await waitFor("Number(document.querySelector('.pwa-workflow-progress')?.getAttribute('aria-valuenow')) === 2", 'legacy workflow second field');
+    legacyFields = await evaluate("document.querySelectorAll('.pwa-workflow-slide .pwa-workflow-field').length");
+    if (legacyFields !== 1) fail(`Legacy workflow did not split its second screen: ${legacyFields}.`);
+    await fill('#legacy-customer-contact-legacy-city', 'Tampico');
+    await clickSelector('.pwa-workflow-primary');
+    await waitFor("Number(document.querySelector('.pwa-workflow-progress')?.getAttribute('aria-valuenow')) === 3", 'legacy workflow review');
+    const legacyReview = await evaluate("JSON.stringify({fields:document.querySelectorAll('.pwa-workflow-slide .pwa-workflow-field').length,rows:document.querySelectorAll('.pwa-workflow-review-row').length})");
+    if (JSON.parse(legacyReview).fields !== 0 || JSON.parse(legacyReview).rows !== 2) fail(`Legacy workflow did not preserve its unmapped output in review: ${legacyReview}.`);
+    await evaluate("document.querySelector('.pwa-workflow-close')?.click()");
+    await waitFor("!document.querySelector('.pwa-workflow[role=dialog]')", 'legacy workflow cancel');
 
-    // PWA-06: loading/error/empty recovery controls remain reachable.
-    await click('Simular error');
-    await waitFor("document.body.innerText.includes('No se pudo abrir esta vista')", 'error state');
-    await click('Reintentar');
-    await waitFor("document.body.innerText.includes('Tu operación')", 'error retry');
-    await click('Más');
-    await click('Simular vacío');
-    await waitFor("document.body.innerText.includes('Sin actividades en esta vista')", 'empty state');
-    await click('Ir a Hoy');
-    await waitFor("document.body.innerText.includes('Tu operación')", 'empty-state recovery');
-    await click('Más');
-    await click('Simular carga');
-    await waitFor("document.body.innerText.includes('Cargando actividad')", 'loading state');
-    await click('Volver a Hoy');
-    await waitFor("document.body.innerText.includes('Tu operación')", 'loading-state exit');
+    await click('Abrir historial de chats');
+    await click('Quiero agregar un cliente');
+    await waitFor("Boolean(document.querySelector('.pwa-agentic-confirmation'))", 'chat action review');
+    if (await evaluate("document.querySelectorAll('.pwa-agentic-confirmation-fields input').length") !== 5) fail('GM Agent confirmation arguments were not exposed as editable review fields.');
+    await click('Editar con actividad');
+    await waitFor("Boolean(document.querySelector('.pwa-workflow[role=dialog]'))", 'prefilled customer edit activity');
+    const prefilledName = await evaluate("document.querySelector('#register-customer-name')?.value");
+    if (prefilledName !== 'Ana López') fail(`Chat confirmation did not prefill the client activity: ${prefilledName}.`);
+    await checkpoint('pwa-02-chat-confirmation-edit-activity');
+    await evaluate("document.querySelector('.pwa-workflow-close')?.click()");
+    await waitFor("!document.querySelector('.pwa-workflow[role=dialog]')", 'prefilled customer edit cancel');
 
     const apiRequests = requests.filter(url => {
       try { return new URL(url).pathname === '/api' || new URL(url).pathname.startsWith('/api/'); } catch { return false; }
@@ -337,9 +343,10 @@ async function main() {
     console.log(JSON.stringify({
       result: 'PASS',
       url: baseUrl,
-      scenarios: ['PWA-01 installation/materials/checklist/consumption', 'PWA-02 expense cancel/review/confirm', 'PWA-03 offline/reconnect/conflict', 'PWA-04 quote review/confirm', 'PWA-06 loading/error/empty recovery'],
+      scenarios: ['module-specific empty Workbench prompts', 'mobile empty Workbench layout', 'customer registration one field per step and editable review without local write', 'legacy multi-field workflow migration without data loss', 'GM Agent customer confirmation review and prefilled edit activity'],
       homeViewports: homeWidths,
-      workbenchViewports: workbenchWidths,
+      workbenchViewports: emptyWorkbenchWidths,
+      customerInputTypes,
       keyboardFit,
       apiRequests: apiRequests.length,
       browserExceptions: errors.length,

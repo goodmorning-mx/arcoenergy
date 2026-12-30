@@ -12,48 +12,157 @@
       },
       "slides": [
         {
-          "id": "supplier-context",
-          "title": "Contexto",
-          "prompt": "Registra quién envió la propuesta y qué producto o servicio se está revisando.",
+          "id": "step-1",
+          "type": "input",
+          "title": "Proveedor",
+          "prompt": "Completa proveedor.",
           "fields": [
-            { "id": "supplier-name", "type": "text", "label": "Proveedor", "required": true },
-            { "id": "supplier-item", "type": "text", "label": "Producto o servicio", "required": true },
-            { "id": "supplier-amount", "type": "number", "label": "Importe cotizado", "min": 0, "step": 1, "required": false }
+            {
+              "id": "supplier-name",
+              "type": "text",
+              "label": "Proveedor",
+              "required": true
+            }
           ],
           "tasks": [
             {
-              "id": "supplier-identify-proposal",
-              "title": "Identificar propuesta",
-              "description": "Anota el proveedor, el concepto y el importe disponible.",
-              "fieldIds": ["supplier-name", "supplier-item", "supplier-amount"]
+              "id": "task-1",
+              "title": "Proveedor",
+              "fieldIds": [
+                "supplier-name"
+              ]
             }
           ]
         },
         {
-          "id": "supplier-review-points",
-          "title": "Puntos por revisar",
-          "prompt": "Reúne las fechas y preguntas que el equipo debe confirmar.",
+          "id": "step-2",
+          "type": "input",
+          "title": "Producto o servicio",
+          "prompt": "Completa producto o servicio.",
           "fields": [
-            { "id": "supplier-valid-until", "type": "date", "label": "Vigencia de la propuesta", "required": false },
-            { "id": "supplier-lead-time", "type": "text", "label": "Tiempo de entrega indicado", "required": false },
-            { "id": "supplier-questions", "type": "textarea", "label": "Preguntas pendientes", "required": true }
+            {
+              "id": "supplier-item",
+              "type": "text",
+              "label": "Producto o servicio",
+              "required": true
+            }
           ],
           "tasks": [
             {
-              "id": "supplier-capture-review-points",
-              "title": "Preparar preguntas",
-              "description": "Deja claros los datos que faltan confirmar con el equipo.",
-              "fieldIds": ["supplier-valid-until", "supplier-lead-time", "supplier-questions"]
+              "id": "task-2",
+              "title": "Producto o servicio",
+              "fieldIds": [
+                "supplier-item"
+              ]
             }
           ]
         },
         {
-          "id": "supplier-review",
+          "id": "step-3",
+          "type": "input",
+          "title": "Importe cotizado",
+          "prompt": "Completa importe cotizado.",
+          "fields": [
+            {
+              "id": "supplier-amount",
+              "type": "number",
+              "label": "Importe cotizado",
+              "min": 0,
+              "step": 1,
+              "required": false
+            }
+          ],
+          "tasks": [
+            {
+              "id": "task-3",
+              "title": "Importe cotizado",
+              "fieldIds": [
+                "supplier-amount"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "step-4",
+          "type": "input",
+          "title": "Vigencia de la propuesta",
+          "prompt": "Completa vigencia de la propuesta.",
+          "fields": [
+            {
+              "id": "supplier-valid-until",
+              "type": "date",
+              "label": "Vigencia de la propuesta",
+              "required": false
+            }
+          ],
+          "tasks": [
+            {
+              "id": "task-4",
+              "title": "Vigencia de la propuesta",
+              "fieldIds": [
+                "supplier-valid-until"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "step-5",
+          "type": "input",
+          "title": "Tiempo de entrega indicado",
+          "prompt": "Completa tiempo de entrega indicado.",
+          "fields": [
+            {
+              "id": "supplier-lead-time",
+              "type": "text",
+              "label": "Tiempo de entrega indicado",
+              "required": false
+            }
+          ],
+          "tasks": [
+            {
+              "id": "task-5",
+              "title": "Tiempo de entrega indicado",
+              "fieldIds": [
+                "supplier-lead-time"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "step-6",
+          "type": "input",
+          "title": "Preguntas pendientes",
+          "prompt": "Completa preguntas pendientes.",
+          "fields": [
+            {
+              "id": "supplier-questions",
+              "type": "textarea",
+              "label": "Preguntas pendientes",
+              "required": true
+            }
+          ],
+          "tasks": [
+            {
+              "id": "task-6",
+              "title": "Preguntas pendientes",
+              "fieldIds": [
+                "supplier-questions"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "review",
+          "type": "review",
           "title": "Revisión",
           "prompt": "Revisa el resumen antes de guardarlo como borrador local.",
           "fields": [],
           "tasks": [
-            { "id": "supplier-review-draft", "title": "Revisar propuesta de proveedor", "fieldIds": [] }
+            {
+              "id": "review-result",
+              "title": "Revisar resultado",
+              "fieldIds": []
+            }
           ]
         }
       ],

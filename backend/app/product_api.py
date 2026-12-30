@@ -27,7 +27,7 @@ from gm_auth.dependencies import identity_dependency
 from gm_auth.models import AuthIdentity
 from gm_auth.models import memberships, users
 
-from app.agent_intents import AgentActionIntentStore, current_agent_intent_id
+from app.agent_intents import AgentActionIntentStore, current_agent_intent_id, validate_create_customer_arguments
 from app.auth import auth_service
 from app.config import get_settings
 from app.database import create_database_engine
@@ -426,16 +426,17 @@ class WorkflowAgentTask(BaseModel):
     id: str = Field(pattern=r"^[A-Za-z][A-Za-z0-9_-]{0,63}$")
     title: str = Field(min_length=1, max_length=120)
     description: str | None = Field(default=None, max_length=300)
-    fieldIds: list[str] = Field(max_length=30)
+    fieldIds: list[str] = Field(max_length=1)
 
 
 class WorkflowAgentSlide(BaseModel):
     model_config = ConfigDict(extra="forbid")
     id: str = Field(pattern=r"^[A-Za-z][A-Za-z0-9_-]{0,63}$")
+    type: Literal["input", "review"]
     title: str = Field(min_length=1, max_length=120)
     prompt: str = Field(min_length=1, max_length=500)
-    fields: list[WorkflowAgentField] = Field(max_length=30)
-    tasks: list[WorkflowAgentTask] = Field(min_length=1, max_length=10)
+    fields: list[WorkflowAgentField] = Field(max_length=1)
+    tasks: list[WorkflowAgentTask] = Field(min_length=1, max_length=1)
 
 
 class WorkflowAgentOutput(BaseModel):
@@ -467,10 +468,15 @@ class WorkflowAgentDefinition(BaseModel):
         slide_ids: set[str] = set()
         field_ids: set[str] = set()
         field_types: dict[str, str] = {}
-        for slide in self.slides:
+        for index, slide in enumerate(self.slides):
             if slide.id in slide_ids:
                 raise ValueError("Workflow slide IDs must be unique.")
             slide_ids.add(slide.id)
+            if slide.type == "input":
+                if len(slide.fields) != 1:
+                    raise ValueError("Every input slide must capture exactly one field.")
+            elif index != len(self.slides) - 1 or slide.fields:
+                raise ValueError("A review slide must be the final slide and cannot capture fields.")
             current_fields = {field.id for field in slide.fields}
             if len(current_fields) != len(slide.fields) or current_fields & field_ids:
                 raise ValueError("Workflow field IDs must be unique.")
@@ -481,8 +487,11 @@ class WorkflowAgentDefinition(BaseModel):
                 if task.id in task_ids:
                     raise ValueError("Workflow task IDs must be unique per slide.")
                 task_ids.add(task.id)
-                if not set(task.fieldIds) <= current_fields:
-                    raise ValueError("Workflow tasks can reference only fields in their slide.")
+                expected_field_ids = list(current_fields) if slide.type == "input" else []
+                if task.fieldIds != expected_field_ids:
+                    raise ValueError("Each slide task must reference its single input field or no fields on review.")
+        if self.slides[-1].type != "review":
+            raise ValueError("Workflow must end with one review slide.")
         invalid_output_sources = {
             key: source
             for key, source in self.output.fields.items()
@@ -522,6 +531,13 @@ class WorkflowAgentDefinition(BaseModel):
             }
             if invalid_quote_sources:
                 raise ValueError("Quote output mappings must reference fields with the correct business data types.")
+        mapped_fields = {
+            source
+            for source in self.output.fields.values()
+            if source in field_ids
+        }
+        if mapped_fields != field_ids:
+            raise ValueError("Workflow review must map every captured field into its output.")
         if sum(len(slide.fields) for slide in self.slides) > 80:
             raise ValueError("Workflow contains too many fields.")
         return self
@@ -644,7 +660,61 @@ def _agent_registry(audience: str, identity: AuthIdentity | None = None, intent_
                     return {"status": "scheduled", "followup_id": row.id, "due_date": row.due_date.isoformat()}
 
             registry.register(schedule_followup)
+
+            @tool(
+                name="arcoenergy.create_customer",
+                description="Propone agregar un cliente al CRM. Valida nombre y los datos de contacto disponibles, presenta el resumen y no guarda nada hasta que la persona confirme explícitamente.",
+                input_schema={"type": "object", "properties": {
+                    "name": {"type": "string", "minLength": 2, "maxLength": 180},
+                    "phone": {"type": "string", "maxLength": 40},
+                    "email": {"type": "string", "maxLength": 180},
+                    "city": {"type": "string", "maxLength": 120},
+                    "address": {"type": "string", "maxLength": 500},
+                }, "required": ["name"], "additionalProperties": False},
+                permission=Permission.WRITE, write=True, requires_confirmation=True,
+                permissions={"customers:write"},
+            )
+            def create_customer(*, context: RequestContext, name: str, phone: str = "", email: str = "", city: str = "", address: str = ""):
+                values = validate_create_customer_arguments({
+                    "name": name, "phone": phone, "email": email, "city": city, "address": address,
+                })
+                if values is None:
+                    return {"status": "rejected", "message": "Los datos del cliente no pasaron la validación; no se creó ningún registro."}
+
+                intent_id = current_agent_intent_id()
+                with SessionLocal.begin() as db:
+                    if intent_id:
+                        existing_activity = db.scalar(
+                            select(Activity).where(Activity.agent_intent_id == intent_id)
+                        )
+                        if existing_activity is not None:
+                            existing_customer = db.get(Customer, existing_activity.customer_id)
+                            if existing_customer is not None:
+                                return {"status": "created", "customer_id": existing_customer.id, "name": existing_customer.name}
+                    customer = Customer(**values, source="crm")
+                    db.add(customer)
+                    db.flush()
+                    db.add(Activity(
+                        customer_id=customer.id,
+                        kind="cliente creado",
+                        note="Registro inicial del cliente por GM Agent.",
+                        created_by=context.metadata.get("user_email", ""),
+                        agent_intent_id=intent_id,
+                    ))
+                    db.flush()
+                    result = {"status": "created", "customer_id": customer.id, "name": customer.name}
+                return result
+
+            registry.register(create_customer)
     return registry
+
+
+def _agent_request_permissions(identity: AuthIdentity) -> frozenset[str]:
+    grants = set(identity.permissions)
+    permissions = {"read", *grants}
+    if "*" in grants or "write" in grants or any(permission.endswith(":write") for permission in grants):
+        permissions.add("write")
+    return frozenset(permissions)
 
 
 def _agent_service(audience: str, identity: AuthIdentity | None = None) -> AgentService:
@@ -664,7 +734,7 @@ async def _run_agent_chat(data: AgentChatInput, audience: str, owner: str, ident
             raise HTTPException(403, "No se permite confirmar esta acción.")
         context = RequestContext(
             identity.user_id, identity.organization_id, "arcoenergy",
-            frozenset({"read", *identity.permissions}),
+            _agent_request_permissions(identity),
             metadata={"conversation_id": conversation_id, "user_email": identity.email or "", "user_name": identity.name or ""},
             roles=identity.roles,
         )
@@ -686,6 +756,8 @@ async def _run_agent_chat(data: AgentChatInput, audience: str, owner: str, ident
         content = result.content
         if isinstance(content, dict) and content.get("status") == "scheduled":
             message = f"Seguimiento programado para el {content['due_date']}."
+        elif isinstance(content, dict) and content.get("status") == "created":
+            message = f"Cliente {content['name']} agregado."
         elif isinstance(content, dict) and content.get("status") == "rejected":
             message = content.get("message", "No se realizó ningún cambio.")
         else:
@@ -704,6 +776,7 @@ async def _run_agent_chat(data: AgentChatInput, audience: str, owner: str, ident
             system_message = (
                 "Eres el asistente interno autenticado de Arco Energy. Responde en español y no inventes datos. "
                 "Usa solo las herramientas habilitadas para la identidad actual. Para programar seguimientos, confirma el nombre exacto del cliente, la fecha y la nota. "
+                "Si la persona pide agregar un cliente, recopila el nombre y cualquier dato disponible de teléfono, correo, ciudad y domicilio; presenta la propuesta de alta con esos datos y espera la confirmación explícita de la herramienta antes de decir que quedó creado. "
                 "Nunca afirmes que una escritura terminó hasta que la herramienta la confirme. Toda mutación requiere que el usuario revise el resumen y presione ‘Confirmar y ejecutar’. "
                 "Limita los datos personales a lo indispensable para la operación solicitada; no repitas teléfono, correo o domicilio."
             )
@@ -723,7 +796,7 @@ async def _run_agent_chat(data: AgentChatInput, audience: str, owner: str, ident
             _agent_conversations.pop(next(iter(_agent_conversations)))
     if identity:
         context = RequestContext(
-            identity.user_id, identity.organization_id, "arcoenergy", frozenset({"read", *identity.permissions}),
+            identity.user_id, identity.organization_id, "arcoenergy", _agent_request_permissions(identity),
             metadata={"conversation_id": conversation_id, "user_email": identity.email or "", "user_name": identity.name or ""},
             roles=identity.roles,
         )
@@ -1569,7 +1642,12 @@ async def draft_agent_workflow(
         "Eres el diseñador de actividades móviles de ArcoEnergy. Convierte la petición del usuario en un workflow JSON. "
         "Devuelve solo un objeto JSON con id, title, home, version, slides y output. home contiene label, summary e icon para la tarjeta del Home. "
         "Diseña la actividad para el módulo que aparece en el mensaje del usuario. "
-        "Cada slide contiene id, title, prompt, fields y tasks. "
+        "Cada slide contiene id, type, title, prompt, fields y tasks. "
+        "Crea slides type input para capturar datos y un único slide type review al final. "
+        "Cada slide input debe tener exactamente un field y exactamente una task cuyo fieldIds contenga solo ese ID. "
+        "Nunca agrupes dos preguntas o datos en una pantalla; divide cada dato en su propio slide con una sola instrucción breve. "
+        "Escoge el tipo adecuado para cada dato: date para fechas, text para nombres o respuestas cortas, textarea para notas, number para cantidades, select para opciones y checkbox para confirmaciones. "
+        "El slide final type review no debe tener fields y debe tener una task con fieldIds vacío; su prompt pide revisar los datos capturados. "
         "Los tipos de field permitidos son text, textarea, date, number, select y checkbox. "
         "Cada task contiene id, title, description opcional y fieldIds. La salida puede ser kind quote, document o activity; "
         "sus fields deben mapear nombres de resultado a IDs de fields capturados o a una referencia derivada con formato derived:nombre. "
@@ -1577,7 +1655,7 @@ async def draft_agent_workflow(
         "customerId debe mapear a un select, panelCount a un number, inverter y paymentMethod a un select o text, y total a derived:quoteTotal. "
         "Usa derived:quoteTotal únicamente como total calculado de una cotización. No incluyas código, HTML, JavaScript, consultas, "
         "llamadas a herramientas, mutaciones ni expresiones calculables. No pidas contraseñas, tokens ni datos bancarios. "
-        "Diseña entre 2 y 6 slides cortos, con una tarea clara por slide, incluye una última tarea de revisión y usa etiquetas en español. "
+        "Incluye todas las capturas en slides input separados y un último slide review. El output debe mapear todos los fields capturados para formar la revisión final; usa etiquetas e instrucciones breves en español. "
         "Si la petición no describe un proceso de negocio razonable, crea un documento de resumen de visita con datos mínimos."
     )
     try:

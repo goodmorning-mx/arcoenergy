@@ -12,58 +12,171 @@
       },
       "slides": [
         {
-          "id": "collection-context",
-          "title": "Contexto",
-          "prompt": "Reúne los datos disponibles del saldo antes de preparar el siguiente contacto.",
+          "id": "step-1",
+          "type": "input",
+          "title": "Cliente",
+          "prompt": "Completa cliente.",
           "fields": [
-            { "id": "collection-customer", "type": "text", "label": "Cliente", "required": true },
-            { "id": "collection-amount", "type": "number", "label": "Saldo por revisar", "min": 0, "step": 1, "required": true },
-            { "id": "collection-due-date", "type": "date", "label": "Fecha acordada", "required": false }
+            {
+              "id": "collection-customer",
+              "type": "text",
+              "label": "Cliente",
+              "required": true
+            }
           ],
           "tasks": [
             {
-              "id": "collection-confirm-context",
-              "title": "Identificar el saldo",
-              "description": "Captura el nombre, el importe y la fecha que se acordó revisar.",
-              "fieldIds": ["collection-customer", "collection-amount", "collection-due-date"]
+              "id": "task-1",
+              "title": "Cliente",
+              "fieldIds": [
+                "collection-customer"
+              ]
             }
           ]
         },
         {
-          "id": "collection-next-contact",
-          "title": "Siguiente contacto",
-          "prompt": "Define cuándo y por qué medio conviene retomar la conversación.",
+          "id": "step-2",
+          "type": "input",
+          "title": "Saldo por revisar",
+          "prompt": "Completa saldo por revisar.",
+          "fields": [
+            {
+              "id": "collection-amount",
+              "type": "number",
+              "label": "Saldo por revisar",
+              "min": 0,
+              "step": 1,
+              "required": true
+            }
+          ],
+          "tasks": [
+            {
+              "id": "task-2",
+              "title": "Saldo por revisar",
+              "fieldIds": [
+                "collection-amount"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "step-3",
+          "type": "input",
+          "title": "Fecha acordada",
+          "prompt": "Completa fecha acordada.",
+          "fields": [
+            {
+              "id": "collection-due-date",
+              "type": "date",
+              "label": "Fecha acordada",
+              "required": false
+            }
+          ],
+          "tasks": [
+            {
+              "id": "task-3",
+              "title": "Fecha acordada",
+              "fieldIds": [
+                "collection-due-date"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "step-4",
+          "type": "input",
+          "title": "Canal sugerido",
+          "prompt": "Completa canal sugerido.",
           "fields": [
             {
               "id": "collection-channel",
               "type": "select",
               "label": "Canal sugerido",
               "options": [
-                { "value": "Llamada", "label": "Llamada" },
-                { "value": "WhatsApp", "label": "WhatsApp" },
-                { "value": "Correo", "label": "Correo" }
+                {
+                  "value": "Llamada",
+                  "label": "Llamada"
+                },
+                {
+                  "value": "WhatsApp",
+                  "label": "WhatsApp"
+                },
+                {
+                  "value": "Correo",
+                  "label": "Correo"
+                }
               ],
               "required": true
-            },
-            { "id": "collection-contact-date", "type": "date", "label": "Fecha para retomar", "required": true },
-            { "id": "collection-notes", "type": "textarea", "label": "Nota para el equipo", "help": "Anota lo que falta confirmar; no se envía ningún mensaje.", "required": false }
+            }
           ],
           "tasks": [
             {
-              "id": "collection-plan-contact",
-              "title": "Preparar el siguiente paso",
-              "description": "Elige un canal y deja el contexto necesario para el equipo.",
-              "fieldIds": ["collection-channel", "collection-contact-date", "collection-notes"]
+              "id": "task-4",
+              "title": "Canal sugerido",
+              "fieldIds": [
+                "collection-channel"
+              ]
             }
           ]
         },
         {
-          "id": "collection-review",
+          "id": "step-5",
+          "type": "input",
+          "title": "Fecha para retomar",
+          "prompt": "Completa fecha para retomar.",
+          "fields": [
+            {
+              "id": "collection-contact-date",
+              "type": "date",
+              "label": "Fecha para retomar",
+              "required": true
+            }
+          ],
+          "tasks": [
+            {
+              "id": "task-5",
+              "title": "Fecha para retomar",
+              "fieldIds": [
+                "collection-contact-date"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "step-6",
+          "type": "input",
+          "title": "Nota para el equipo",
+          "prompt": "Anota lo que falta confirmar; no se envía ningún mensaje.",
+          "fields": [
+            {
+              "id": "collection-notes",
+              "type": "textarea",
+              "label": "Nota para el equipo",
+              "required": false
+            }
+          ],
+          "tasks": [
+            {
+              "id": "task-6",
+              "title": "Nota para el equipo",
+              "fieldIds": [
+                "collection-notes"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "review",
+          "type": "review",
           "title": "Revisión",
           "prompt": "Revisa el borrador antes de guardarlo como actividad local.",
           "fields": [],
           "tasks": [
-            { "id": "collection-review-draft", "title": "Revisar seguimiento", "fieldIds": [] }
+            {
+              "id": "review-result",
+              "title": "Revisar resultado",
+              "fieldIds": []
+            }
           ]
         }
       ],
