@@ -147,7 +147,7 @@ jobs:
           smoke_render /app 'Iniciar sesión'
           smoke_render /crm/login 'Inicia sesión'
           smoke_render /crm 'Inicia sesión'
-          smoke_render /login 'Iniciar sesión'
+          smoke_render /login 'Inicia sesión'
       - name: Verify persistent sessions in Chrome
         run: node frontend/scripts/verify-persistent-auth.mjs
       - name: Verify routed PWA and CRM bundles
