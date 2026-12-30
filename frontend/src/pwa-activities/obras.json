@@ -1,0 +1,111 @@
+{
+  "moduleId": "obras",
+  "activities": [
+    {
+      "id": "visit-summary",
+      "title": "Preparar resumen de visita",
+      "version": 1,
+      "slides": [
+        {
+          "id": "context",
+          "title": "Contexto",
+          "prompt": "Primero reunamos el contexto de la visita.",
+          "fields": [
+            {
+              "id": "customerName",
+              "type": "text",
+              "label": "Cliente",
+              "help": "A quién corresponde este documento.",
+              "required": true
+            },
+            {
+              "id": "visitDate",
+              "type": "date",
+              "label": "Fecha de visita",
+              "required": true
+            }
+          ],
+          "tasks": [
+            {
+              "id": "identify-visit",
+              "title": "Identificar la visita",
+              "description": "Define a quién y cuándo corresponde el resumen.",
+              "fieldIds": [
+                "customerName",
+                "visitDate"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "findings",
+          "title": "Hallazgos",
+          "prompt": "Anota lo que observaste y el siguiente paso sugerido.",
+          "fields": [
+            {
+              "id": "findings",
+              "type": "textarea",
+              "label": "Observaciones",
+              "help": "Resume las condiciones encontradas durante la visita.",
+              "required": true
+            },
+            {
+              "id": "nextStep",
+              "type": "text",
+              "label": "Siguiente paso",
+              "required": true
+            }
+          ],
+          "tasks": [
+            {
+              "id": "capture-findings",
+              "title": "Registrar hallazgos y continuidad",
+              "fieldIds": [
+                "findings",
+                "nextStep"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "review",
+          "title": "Revisión",
+          "prompt": "Revisa el borrador antes de generar el documento.",
+          "fields": [],
+          "tasks": [
+            {
+              "id": "review-document",
+              "title": "Revisar resumen de visita",
+              "fieldIds": []
+            }
+          ]
+        }
+      ],
+      "output": {
+        "kind": "document",
+        "title": "Resumen de visita",
+        "templateId": "visit-summary-v1",
+        "fields": {
+          "customerName": "customerName",
+          "visitDate": "visitDate",
+          "findings": "findings",
+          "nextStep": "nextStep"
+        }
+      },
+      "home": {
+        "label": "Preparar resumen de visita",
+        "summary": "Completar un documento en pasos cortos",
+        "icon": "▤"
+      }
+    }
+  ],
+  "suggestions": [
+    {
+      "id": "review-installation",
+      "label": "Revisar instalación",
+      "detail": "Avance, materiales y próximos pasos",
+      "prompt": "Ayúdame a revisar los materiales de la instalación de Paola",
+      "icon": "⌂"
+    }
+  ]
+}

@@ -1,0 +1,126 @@
+{
+  "activities": [
+    {
+      "id": "stock-material-request",
+      "title": "Preparar solicitud de material",
+      "version": 1,
+      "home": {
+        "label": "Preparar solicitud",
+        "summary": "Reunir materiales y cantidades para revisar el pedido",
+        "icon": "▦"
+      },
+      "slides": [
+        {
+          "id": "stock-context",
+          "title": "Contexto",
+          "prompt": "Indica para qué trabajo se necesitan los materiales.",
+          "fields": [
+            {
+              "id": "stock-project",
+              "type": "text",
+              "label": "Proyecto o instalación",
+              "required": true
+            },
+            {
+              "id": "stock-needed-date",
+              "type": "date",
+              "label": "Fecha requerida",
+              "required": true
+            }
+          ],
+          "tasks": [
+            {
+              "id": "stock-identify-request",
+              "title": "Identificar la solicitud",
+              "description": "Define dónde y cuándo se ocupará el material.",
+              "fieldIds": ["stock-project", "stock-needed-date"]
+            }
+          ]
+        },
+        {
+          "id": "stock-items",
+          "title": "Materiales",
+          "prompt": "Describe el material, la cantidad y la unidad que hace falta revisar.",
+          "fields": [
+            {
+              "id": "stock-material-name",
+              "type": "text",
+              "label": "Material",
+              "required": true
+            },
+            {
+              "id": "stock-quantity",
+              "type": "number",
+              "label": "Cantidad",
+              "min": 1,
+              "step": 1,
+              "required": true
+            },
+            {
+              "id": "stock-unit",
+              "type": "select",
+              "label": "Unidad",
+              "options": [
+                {"value": "Piezas", "label": "Piezas"},
+                {"value": "Metros", "label": "Metros"},
+                {"value": "Juegos", "label": "Juegos"}
+              ],
+              "required": true
+            },
+            {
+              "id": "stock-reason",
+              "type": "textarea",
+              "label": "Contexto de la solicitud",
+              "help": "Anota especificaciones o detalles que ayuden a revisar el pedido.",
+              "required": true
+            }
+          ],
+          "tasks": [
+            {
+              "id": "stock-capture-item",
+              "title": "Detallar el material",
+              "fieldIds": ["stock-material-name", "stock-quantity", "stock-unit", "stock-reason"]
+            }
+          ]
+        },
+        {
+          "id": "stock-review",
+          "title": "Revisión",
+          "prompt": "Revisa el borrador antes de solicitar la disponibilidad al equipo.",
+          "fields": [],
+          "tasks": [
+            {
+              "id": "stock-review-request",
+              "title": "Revisar solicitud de material",
+              "description": "Confirma la cantidad y el destino.",
+              "fieldIds": []
+            }
+          ]
+        }
+      ],
+      "output": {
+        "kind": "document",
+        "title": "Borrador de solicitud de materiales",
+        "templateId": "stock-material-request-v1",
+        "fields": {
+          "project": "stock-project",
+          "neededDate": "stock-needed-date",
+          "material": "stock-material-name",
+          "quantity": "stock-quantity",
+          "unit": "stock-unit",
+          "reason": "stock-reason"
+        }
+      }
+    }
+  ],
+  "moduleId": "stock",
+  "suggestions": [
+    {
+      "id": "check-materials",
+      "label": "Consultar materiales",
+      "detail": "Existencias y disponibilidad actual",
+      "prompt": "Consulta los materiales disponibles para mi instalación",
+      "icon": "▦"
+    }
+  ]
+}

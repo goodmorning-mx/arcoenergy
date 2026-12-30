@@ -6,7 +6,7 @@ import { spawn } from 'node:child_process';
 
 const origin = process.env.ARCOENERGY_AUTH_TEST_ORIGIN || 'http://127.0.0.1:18081';
 const chromeBin = process.env.CHROME_BIN || 'google-chrome';
-const timeoutMs = 20_000;
+const timeoutMs = Number(process.env.ARCOENERGY_AUTH_TEST_TIMEOUT_MS || 20_000);
 const commandTimeoutMs = 15_000;
 const permissions = [
   'customers:read', 'customers:write', 'quotes:read', 'quotes:write',
@@ -64,6 +64,7 @@ async function verifySurface(route) {
   const invalidAccessTokens = new Set();
   const fieldActionAttempts = [];
   let agentChatRequests = 0;
+  const apiRequestPaths = [];
   const reviewPosts = [];
   const reviewRecords = [];
   try {
@@ -80,6 +81,8 @@ async function verifySurface(route) {
 
     let nextId = 0;
     const pending = new Map();
+    const errors = [];
+  const consoleErrors = [];
     const send = (method, params = {}) => new Promise((resolve, reject) => {
       const id = ++nextId;
       const timer = setTimeout(() => {
@@ -103,9 +106,18 @@ async function verifySurface(route) {
         else request.resolve(message.result || {});
         return;
       }
+      if (message.method === 'Runtime.exceptionThrown') {
+        errors.push(message.params.exceptionDetails.text);
+        return;
+      }
+      if (message.method === 'Runtime.consoleAPICalled' && message.params.type === 'error') {
+        consoleErrors.push(message.params.args.map(argument=>argument.value||argument.description||'').join(' '));
+        return;
+      }
       if (message.method !== 'Fetch.requestPaused') return;
       const { requestId, request } = message.params;
       const pathname = new URL(request.url).pathname;
+      apiRequestPaths.push(pathname);
       const complete = async (status, payload) => {
         try {
           await send('Fetch.fulfillRequest', {
@@ -119,14 +131,16 @@ async function verifySurface(route) {
           if (!error.message.includes('Invalid InterceptionId')) throw error;
         }
       };
-      if (pathname.endsWith('/auth/login')) {
+      if (pathname.endsWith('/auth/session/login')) {
         loginCount += 1;
         const tokens = tokenResponse(loginCount, route);
         currentAccessToken = tokens.access_token;
         void complete(200, tokens);
-      } else if (pathname.endsWith('/auth/refresh')) {
+      } else if (pathname.endsWith('/auth/session/refresh')) {
         refreshCount += 1;
-        if (failRefreshesRemaining > 0) {
+        if (loginCount === 0) {
+          void complete(401, { detail: 'No saved QA session.' });
+        } else if (failRefreshesRemaining > 0) {
           failRefreshesRemaining -= 1;
           void complete(503, { detail: 'Temporary test outage.' });
         }
@@ -135,7 +149,7 @@ async function verifySurface(route) {
           currentAccessToken = tokens.access_token;
           void complete(200, tokens);
         }
-      } else if (pathname.endsWith('/auth/logout')) {
+      } else if (pathname.endsWith('/auth/session/logout')) {
         void complete(204, null);
       } else if (route === '/app' && pathname.endsWith('/v1/installations')) {
         void complete(200, [installationFixture]);
@@ -187,8 +201,13 @@ async function verifySurface(route) {
 
     const evaluate = async expression => {
       let result;
-      try { result = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }); }
-      catch (error) { throw new Error(`Browser expression failed: ${expression.slice(0, 180)} (${error.message})`); }
+      for (let attempt = 0; attempt < 8; attempt += 1) {
+        try { result = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }); break; }
+        catch (error) {
+          if (!error.message.includes('Inspected target navigated or closed') || attempt === 7) throw new Error(`Browser expression failed: ${expression.slice(0, 180)} (${error.message})`);
+          await new Promise(resolve => setTimeout(resolve, 100));
+        }
+      }
       if (result.exceptionDetails) {
         const detail = result.exceptionDetails.exception?.description || result.exceptionDetails.text;
         fail(`${detail || `Page evaluation failed on ${route}.`} [${expression.slice(0, 240)}]`);
@@ -202,7 +221,8 @@ async function verifySurface(route) {
         if (matches(lastValue)) return lastValue;
         await new Promise(resolve => setTimeout(resolve, 200));
       }
-      fail(`Timed out waiting for ${description} on ${route}; last state: ${JSON.stringify(lastValue)}.`);
+      const state = await evaluate("JSON.stringify({path:location.pathname,body:document.body?.innerText?.slice(-1100),dialogs:[...document.querySelectorAll('[role=dialog]')].map(item=>({label:item.getAttribute('aria-labelledby'),text:item.innerText.slice(0,250)})),forms:[...document.querySelectorAll('[role=dialog] form')].map(form=>({values:[...form.elements].map(item=>({name:item.name,value:item.value,valid:item.validity?.valid,disabled:item.disabled})),valid:form.checkValidity(),onSubmit:(()=>{const key=Object.keys(form).find(name=>name.startsWith('__reactProps$'));return typeof form[key]?.onSubmit})()})),quote:[...document.querySelectorAll('button')].filter(button=>button.innerText.includes('Cotizador')||button.getAttribute('aria-label')?.includes('Cotizador')).map(button=>{const r=button.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2),key=Object.keys(button).find(name=>name.startsWith('__reactProps$'));return{label:button.innerText,aria:button.getAttribute('aria-label'),disabled:button.disabled,rect:{x:r.x,y:r.y,w:r.width,h:r.height},hit:hit?.tagName+'.'+hit?.className,reactKeys:Object.keys(button).filter(name=>name.startsWith('__reactProps$')),reactClick:typeof button[key]?.onClick}})})");
+      fail(`Timed out waiting for ${description} on ${route}; last state: ${JSON.stringify(lastValue)}; page: ${state}; browser exceptions: ${JSON.stringify(errors)}; console errors: ${JSON.stringify(consoleErrors)}; API requests: ${JSON.stringify(apiRequestPaths)}.`);
     };
     const waitForRequestCount = async (count, description) => {
       while (Date.now() < deadline && refreshCount < count) await new Promise(resolve => setTimeout(resolve, 50));
@@ -212,7 +232,14 @@ async function verifySurface(route) {
     await send('Page.enable');
     await send('Runtime.enable');
     await send('Fetch.enable', { patterns: [{ urlPattern: '*://*/api/*', requestStage: 'Request' }] });
+    if (route === '/workspace') await send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1100, deviceScaleFactor: 1, mobile: false });
     await send('Page.navigate', { url: `${origin}${isReviewRoute ? reviewPath : loginPath}` });
+    const workspaceLoginPrefill = route === '/workspace'
+      ? await waitFor("(() => {const email=document.querySelector('input[name=email]');const password=document.querySelector('input[name=password]');return email&&password?{email:Boolean(email.value),password:Boolean(password.value)}:null})()", 'pre-filled local Workspace credentials')
+      : null;
+    if (route === '/workspace' && (!workspaceLoginPrefill?.email || !workspaceLoginPrefill?.password)) {
+      fail(`Local Workspace demo credentials were not pre-filled: ${JSON.stringify(workspaceLoginPrefill)}.`);
+    }
     await waitFor(`(() => {
       if (document.readyState !== 'complete') return false;
       const set = (name, value) => {
@@ -236,8 +263,128 @@ async function verifySurface(route) {
       const state = await evaluate("JSON.stringify({ path: location.pathname, loginVisible: Boolean(document.querySelector('input[name=password]')), tokens: localStorage.getItem('arcoenergy-auth-tokens')?.slice(0, 160), returnTo: sessionStorage.getItem('arcoenergy-return-to'), body: document.body?.innerText?.slice(0, 300) })");
       fail(`${error.message}; login calls=${loginCount}, refresh calls=${refreshCount}, browser state=${state}.`);
     }
-    const storedRefreshToken = await waitFor("(() => { try { return JSON.parse(localStorage.getItem('arcoenergy-auth-tokens') || 'null')?.refresh_token || '' } catch { return '' } })()", 'persistent token storage', value => Boolean(value));
     if (loginCount !== 1) fail(`Expected one intercepted login on ${route}, received ${loginCount}.`);
+
+    let navigationScroll = null;
+    if (route === '/workspace') {
+      await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+      navigationScroll = await waitFor("(() => {const nav=document.querySelector('.sp-primary-nav');if(!nav)return null;const style=getComputedStyle(nav);return {clientWidth:nav.clientWidth,scrollWidth:nav.scrollWidth,overflowX:style.overflowX,backgroundImage:style.backgroundImage,backdropFilter:style.backdropFilter}})()", 'spatial horizontal navigation', value => Boolean(value && value.scrollWidth > value.clientWidth && value.overflowX === 'auto'));
+      const glassNavigation = navigationScroll.backgroundImage.includes('linear-gradient') && navigationScroll.backdropFilter.includes('blur');
+      if (!glassNavigation) fail(`Workspace navigation is missing the transparent spatial glass treatment: ${JSON.stringify(navigationScroll)}.`);
+      navigationScroll.scrollable = navigationScroll.scrollWidth > navigationScroll.clientWidth;
+      await send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1100, deviceScaleFactor: 1, mobile: false });
+      const quoteButtonRect = await waitFor("(() => { const button=document.querySelector('button[aria-label=\"Cotizador AI\"]'); if(!button)return null;button.scrollIntoView({block:'center',inline:'center'});const rect=button.getBoundingClientRect();return {x:rect.x+rect.width/2,y:rect.y+rect.height/2,view:innerHeight,visible:rect.width>0&&rect.height>0}; })()", 'visible Cotizador AI action', value => Boolean(value?.visible));
+      await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: quoteButtonRect.x, y: quoteButtonRect.y });
+      await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: quoteButtonRect.x, y: quoteButtonRect.y, button: 'left', clickCount: 1 });
+      await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: quoteButtonRect.x, y: quoteButtonRect.y, button: 'left', clickCount: 1 });
+      await evaluate("document.querySelector('button[aria-label=\"Cotizador AI\"]')?.click()");
+      let agenticModalOpen = false;
+      for (let attempt = 0; attempt < 6 && !agenticModalOpen; attempt += 1) {
+        await new Promise(resolve => setTimeout(resolve, 150));
+        agenticModalOpen = await evaluate("Boolean(document.querySelector('.sp-agent-focus'))");
+        if (!agenticModalOpen) await evaluate("document.querySelector('button[aria-label=\"Cotizador AI\"]')?.click()");
+      }
+      if (!agenticModalOpen) fail('Visible Cotizador AI action did not open its activity modal after repeated browser clicks.');
+      await waitFor("Boolean(document.querySelector('section[role=dialog][aria-labelledby=sp-agent-focus-title] textarea[aria-label=\"Mensaje para el cotizador\"]'))", 'agentic quote activity and chat');
+      await waitFor("Boolean(document.querySelector('.aq-package-option'))", 'approved DEMO quote packages');
+      await evaluate(`(() => {
+        const input = document.querySelector('textarea[aria-label="Mensaje para el cotizador"]');
+        const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set;
+        setter.call(input, 'cotiza 12 paneles para Ana López en Tampico');
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        input.closest('form').requestSubmit();
+      })()`);
+      await waitFor("document.body.innerText.includes('Preparé una propuesta DEMO de 12 paneles para Ana López en Tampico.')", 'agent proposal from the local DEMO catalog');
+      await waitFor("document.querySelector('.aq-package-option[aria-pressed=true]')?.innerText.includes('12 paneles')", 'selected 12-panel package in the proposal');
+      await evaluate("document.querySelector('.aq-primary')?.click()");
+      await waitFor("document.querySelector('[role=dialog] h2')?.innerText.includes('Nueva cotización')", 'quote review composer after AI proposal');
+      const confirmedStep = await evaluate("({panelCount:document.querySelector('[role=dialog] select[name=panel_count]')?.value,hasCustomer:Boolean(document.querySelector('[role=dialog] select[name=customer_id]')),hasPayment:Boolean(document.querySelector('[role=dialog] select[name=payment_method]'))})");
+      if (confirmedStep.panelCount !== '12' || !confirmedStep.hasCustomer || !confirmedStep.hasPayment) fail(`Cotizador AI did not hand off a complete 12-panel quote draft: ${JSON.stringify(confirmedStep)}.`);
+      await evaluate("[...document.querySelectorAll('[role=dialog] button')].find(button=>button.innerText.trim()==='Cancelar')?.click()");
+      await waitFor("!document.querySelector('[role=dialog] h2')?.innerText.includes('Nueva cotización')", 'quote review cancellation');
+      await evaluate("document.querySelector('button[aria-label=\"Opciones de cuenta\"]')?.click()");
+      await waitFor("Boolean(document.querySelector('.sp-demo-profile-switch button'))", 'DEMO role selector');
+      const chooseProfile = async label => {
+        await evaluate(`(() => { const button=[...document.querySelectorAll('.sp-demo-profile-switch button')].find(item=>item.innerText.trim().startsWith(${JSON.stringify(label)})); button?.click(); })()`);
+        await waitFor(`document.querySelector('.sp-demo-profile-switch button.active')?.innerText.trim().startsWith(${JSON.stringify(label)})`, `${label} profile activation`);
+      };
+      await chooseProfile('Ventas');
+      const salesNav = await evaluate("[...document.querySelectorAll('.sp-primary-nav button')].map(button=>button.innerText.trim())");
+      if (!salesNav.some(label=>label.includes('Cotizaciones')) || salesNav.some(label=>label.includes('Gastos'))) fail(`Ventas profile exposes an incorrect activity set: ${JSON.stringify(salesNav)}.`);
+      await chooseProfile('Instalador');
+      const installerNav = await evaluate("[...document.querySelectorAll('.sp-primary-nav button')].map(button=>button.innerText.trim())");
+      if (!installerNav.some(label=>label.includes('Instalaciones')) || !installerNav.some(label=>label.includes('Inventario')) || installerNav.some(label=>label.includes('Cotizaciones')) || installerNav.some(label=>label.includes('Caja / bancos'))) fail(`Installer profile exposes an incorrect activity set: ${JSON.stringify(installerNav)}.`);
+      await chooseProfile('Dueño');
+      const ownerNav = await evaluate("[...document.querySelectorAll('.sp-primary-nav button')].map(button=>button.innerText.trim())");
+      if (!ownerNav.some(label=>label.includes('Caja / bancos')) || !ownerNav.some(label=>label.includes('Cobranza')) || !ownerNav.some(label=>label.includes('Gastos'))) fail(`Dueño profile lacks finance activities: ${JSON.stringify(ownerNav)}.`);
+      await evaluate("document.querySelector('button[aria-label=\"Opciones de cuenta\"]')?.click()");
+      await evaluate("document.querySelector('button.sp-module-menu-trigger')?.click()");
+      await waitFor("Boolean(document.querySelector('.sp-module-drawer[aria-label=\"Módulos de ArcoEnergy\"]'))", 'spatial activity drawer');
+      const drawer = await evaluate("[...document.querySelectorAll('.sp-module-drawer button')].map(button=>button.innerText.trim())");
+      for (const label of ['Cotizaciones','Gastos','Instalaciones','Caja / bancos']) if (!drawer.some(item=>item.includes(label))) fail(`Activity drawer is missing ${label}: ${JSON.stringify(drawer)}.`);
+      await evaluate("[...document.querySelectorAll('.sp-module-drawer button')].find(button=>button.innerText.trim().includes('Caja / bancos'))?.click()");
+      await waitFor("Boolean(document.querySelector('.sp-cash-accounts .sp-cash-demo-card'))", 'Workspace cash and credit account activity');
+      const financeSummary = await evaluate("({creditCards:document.querySelectorAll('.sp-cash-demo-card').length,requiredFields:['Disponible','En uso','A MSI','Próximo pago'].every(label=>document.querySelector('.sp-cash-demo-cards')?.innerText.includes(label)),accountsHeading:[...document.querySelectorAll('h2')].some(title=>title.innerText.includes('cuentas activas')),transferForm:[...document.querySelectorAll('form')].some(form=>form.innerText.includes('Transferir entre cuentas'))})");
+      if (!financeSummary.creditCards || !financeSummary.requiredFields || !financeSummary.accountsHeading || !financeSummary.transferForm) fail(`Finance dashboard is missing account/card information or transfer activity: ${JSON.stringify(financeSummary)}.`);
+      await evaluate("document.querySelector('button.sp-module-menu-trigger')?.click()");
+      await waitFor("Boolean(document.querySelector('.sp-module-drawer'))", 'return to activity drawer');
+      await evaluate("[...document.querySelectorAll('.sp-module-drawer button')].find(button=>button.innerText.trim().includes('Gastos'))?.click()");
+      await waitFor("Boolean(document.querySelector('.sp-expenses .se-create'))", 'Workspace expenses activity');
+      await evaluate("document.querySelector('.sp-expenses .se-create')?.click()");
+      await waitFor("[...document.querySelectorAll('[role=dialog] h2')].some(title=>title.innerText==='Registrar gasto')", 'Workspace expense workbench');
+      const expenseForm = await evaluate("({date:Boolean(document.querySelector('[role=dialog] input[name=occurred_on]')),category:Boolean(document.querySelector('[role=dialog] select[name=category]')),type:Boolean(document.querySelector('[role=dialog] select[name=expense_type]')),description:Boolean(document.querySelector('[role=dialog] input[name=description]')),amount:Boolean(document.querySelector('[role=dialog] input[name=amount]')),account:Boolean(document.querySelector('[role=dialog] .account-picker-trigger'))})");
+      if (Object.values(expenseForm).some(value=>!value)) fail(`Expense activity is missing required fields: ${JSON.stringify(expenseForm)}.`);
+      await evaluate("document.querySelector('[role=dialog] .account-picker-trigger')?.click()");
+      await waitFor("Boolean(document.querySelector('.account-picker-options button'))", 'DEMO account choices for expense');
+      await evaluate("document.querySelector('.account-picker-options button')?.click()");
+      const accountSelected = await evaluate("document.querySelector('[role=dialog] .account-picker-trigger')?.innerText.includes('Débito')");
+      if (!accountSelected) fail('The expense activity did not retain the selected DEMO account.');
+      await evaluate("[...document.querySelectorAll('[role=dialog] button')].find(button=>button.getAttribute('aria-label')==='Cerrar Registrar gasto')?.click()");
+      await waitFor("![...document.querySelectorAll('[role=dialog] h2')].some(title=>title.innerText==='Registrar gasto')", 'cancel Workspace expense activity');
+      await evaluate("document.querySelector('button[aria-label=\"Opciones de cuenta\"]')?.click()");
+      await waitFor("Boolean(document.querySelector('.sp-demo-profile-switch button'))", 'coordinator role selector');
+      await evaluate("[...document.querySelectorAll('.sp-demo-profile-switch button')].find(button=>button.innerText.trim().startsWith('Coordinación'))?.click()");
+      await waitFor("document.querySelector('.sp-demo-profile-switch button.active')?.innerText.trim().startsWith('Coordinación')", 'coordinator profile activation for installation assignment');
+      await evaluate("document.querySelector('button[aria-label=\"Opciones de cuenta\"]')?.click()");
+      await evaluate("document.querySelector('button.sp-module-menu-trigger')?.click()");
+      await waitFor("Boolean(document.querySelector('.sp-module-drawer'))", 'coordinator activity drawer');
+      await evaluate("[...document.querySelectorAll('.sp-module-drawer button')].find(button=>button.innerText.trim().includes('Instalaciones'))?.click()");
+      await waitFor("Boolean(document.querySelector('.sa-primary'))", 'installation assignment activity');
+      await evaluate("document.querySelector('.sa-primary')?.click()");
+      await waitFor("[...document.querySelectorAll('[role=dialog] h2')].some(title=>title.innerText==='Asignar instalación')", 'installation assignment workbench');
+      const assignmentChoices = await evaluate("({customers:document.querySelectorAll('[role=dialog] select[name=customer_id] option').length-1,installers:document.querySelectorAll('[role=dialog] select[name=assigned_installers] option').length,project:Boolean(document.querySelector('[role=dialog] select[name=project_id]')),date:Boolean(document.querySelector('[role=dialog] input[name=scheduled_at]'))})");
+      if (assignmentChoices.customers < 1 || assignmentChoices.installers < 1 || !assignmentChoices.project || !assignmentChoices.date) fail(`Installation assignment lacks customer, crew or schedule options: ${JSON.stringify(assignmentChoices)}.`);
+      const installSnapshot = await evaluate("JSON.parse(localStorage.getItem('arcoenergy-spatial-demo-v1')||'null')");
+      await evaluate("(() => { const customer=document.querySelector('[role=dialog] select[name=customer_id]'), crew=document.querySelector('[role=dialog] select[name=assigned_installers]'), date=document.querySelector('[role=dialog] input[name=scheduled_at]'), notes=document.querySelector('[role=dialog] input[name=notes]'); customer.value=customer.options[1].value;crew.options[0].selected=true;date.value='2026-12-30T09:00';notes.value='QA PWA handoff';return true; })()");
+      await evaluate("document.querySelector('[role=dialog] form button.button-primary')?.click()");
+      const assignedInstall = await waitFor(`(() => { try { const state=JSON.parse(localStorage.getItem('arcoenergy-spatial-demo-v1')||'null');const row=state?.installations?.find(item=>!${JSON.stringify(installSnapshot.installations.map(item=>item.id))}.includes(item.id));return row?{id:row.id,assignedTo:row.assignedTo,projectId:row.projectId,status:row.status,operation:state.operations.find(item=>item.id==='workspace-'+row.id)?.status}:false; } catch { return false; } })()`, 'Workspace installation assigned to the PWA DEMO store');
+      if (assignedInstall.assignedTo !== 'Instalador DEMO' || assignedInstall.operation !== 'local') fail(`Installation assignment did not reach the installer activity queue: ${JSON.stringify(assignedInstall)}.`);
+      await waitFor("![...document.querySelectorAll('[role=dialog] h2')].some(title=>title.innerText==='Asignar instalación')", 'installation assignment confirmation');
+      await evaluate("document.querySelector('button[aria-label=\"Opciones de cuenta\"]')?.click()");
+      await waitFor("Boolean(document.querySelector('.sp-demo-profile-switch button'))", 'installer role selector');
+      await evaluate("[...document.querySelectorAll('.sp-demo-profile-switch button')].find(button=>button.innerText.trim().startsWith('Instalador'))?.click()");
+      await waitFor("document.querySelector('.sp-demo-profile-switch button.active')?.innerText.trim().startsWith('Instalador')", 'installer profile activation for inventory');
+      await evaluate("document.querySelector('button[aria-label=\"Opciones de cuenta\"]')?.click()");
+      await evaluate("document.querySelector('button.sp-module-menu-trigger')?.click()");
+      await waitFor("Boolean(document.querySelector('.sp-module-drawer'))", 'installer activity drawer');
+      await evaluate("[...document.querySelectorAll('.sp-module-drawer button')].find(button=>button.innerText.trim().includes('Inventario'))?.click()");
+      await waitFor("Boolean(document.querySelector('.sop-primary'))", 'installer inventory issue shortcut');
+      const inventoryActions = await evaluate("[...document.querySelectorAll('.sop-actions button')].map(button=>button.innerText.trim())");
+      if (!inventoryActions.some(label=>label.includes('Salida')) || inventoryActions.some(label=>label.includes('Entrada'))) fail(`Installer inventory actions are incorrect: ${JSON.stringify(inventoryActions)}.`);
+      await evaluate("document.querySelector('.sop-primary')?.click()");
+      await waitFor("Boolean(document.querySelector('.inventory-module'))", 'inventory exit workflow');
+      await evaluate("[...document.querySelectorAll('.inventory-title-actions button')].find(button=>button.innerText.includes('Nueva Salida'))?.click()");
+      await waitFor("[...document.querySelectorAll('.im-modal h2')].some(title=>title.innerText==='Registrar salida')", 'inventory exit composer');
+      const issueFields = await evaluate("({item:Boolean(document.querySelector('.im-modal select[name=item_id]')),quantity:Boolean(document.querySelector('.im-modal input[name=quantity]')),reason:Boolean(document.querySelector('.im-modal input[name=reason]')),project:Boolean(document.querySelector('.im-modal select[name=installation_id]'))})");
+      if (Object.values(issueFields).some(value=>!value)) fail(`Inventory exit activity is missing expected context fields: ${JSON.stringify(issueFields)}.`);
+      await evaluate("[...document.querySelectorAll('.im-modal button')].find(button=>button.innerText.trim()==='Cancelar')?.click()");
+      await waitFor("!document.querySelector('.im-modal h2')", 'cancel inventory exit review');
+      if (agentChatRequests !== 0) fail(`The deterministic DEMO cotizador unexpectedly called the agent API ${agentChatRequests} times.`);
+      console.log(JSON.stringify({ result: 'PASS', route, workspaceLoginPrefill, navigationScroll, scenarios: ['saved login → Workspace home → Cotizador AI → package proposal → quote composer review/cancel', 'profile permission switch: Ventas/Instalador/Dueño', 'spatial activity drawer', 'cash/credit card balances and transfers', 'expense activity fields/account selection/cancel', 'Workspace installation assignment → installer DEMO store', 'installer inventory exit permissions and composer/cancel'], loginCalls: loginCount, agentApiRequests: agentChatRequests, proposal: confirmedStep, financeSummary, assignmentChoices, assignedInstall, issueFields, profileActivities: { ventas: salesNav, instalador: installerNav, duenio: ownerNav }, drawerActivities: drawer, inventoryActions }, null, 2));
+      return;
+    }
+
+    const storedRefreshToken = await waitFor("(() => { try { return JSON.parse(localStorage.getItem('arcoenergy-auth-tokens') || 'null')?.refresh_token || '' } catch { return '' } })()", 'persistent token storage', value => Boolean(value));
 
     const refreshCountBeforeReload = refreshCount;
     if (isReviewRoute) await send('Page.reload');
@@ -504,11 +651,14 @@ function tokenResponse(sequence, route) {
   };
 }
 
-for (const route of ['/app', '/workspace', '/crm-review']) {
+const routes = (process.env.ARCOENERGY_AUTH_TEST_ROUTES || '/app,/workspace,/crm-review').split(',').map(route => route.trim()).filter(Boolean);
+for (const route of routes) {
   await verifySurface(route);
   console.log(route === '/app'
     ? '/app login, saved-session and expired-access field-action checks passed.'
     : route === '/crm-review'
       ? '/crm/story-cards/review table, author filter, finished radio, comment modal and persistence checks passed.'
-      : `${route} login and saved-session browser checks passed.`);
+      : route === '/workspace'
+        ? '/workspace QA login, Cotizador AI, quote handoff, profile permissions and activity drawer checks passed.'
+        : `${route} login and saved-session browser checks passed.`);
 }

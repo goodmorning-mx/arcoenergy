@@ -9,7 +9,7 @@ import { AccountingView, type AccountingSection } from './AccountingView';
 import { InventoryIssueIntake } from './InventoryIssueIntake';
 import { InventoryModuleView, type Section as InventorySection } from './InventoryModuleView';
 import { StoryCardReviewView } from './StoryCardReviewView';
-import { SpatialWorkspace } from './SpatialWorkspace';
+import { SpatialWorkspace, type WorkspaceDemoProfile } from './SpatialWorkspace';
 import type { SpatialModuleId } from './SpatialModulesView';
 import { AgenticQuoteView, type QuoteActivityState } from './AgenticQuoteView';
 import { SpatialHomeView } from './SpatialHomeView';
@@ -20,7 +20,7 @@ import { SpatialClientsView } from './SpatialClientsView';
 import { SpatialSalesView } from './SpatialSalesView';
 import { SpatialAgendaView, type SpatialInstallation as SpatialInstallCard } from './SpatialAgendaView';
 import { SpatialReceivablesView, type SpatialReceivable as SpatialReceivableCard } from './SpatialReceivablesView';
-import { SpatialFollowupsView } from './SpatialFollowupsView';
+import { SpatialFollowupsView, type SpatialFollowupDraft } from './SpatialFollowupsView';
 import { SpatialExpensesView, type SpatialExpense } from './SpatialExpensesView';
 import { SpatialProjectsView, type SpatialProject } from './SpatialProjectsView';
 import { SpatialAccountingView } from './SpatialAccountingView';
@@ -31,6 +31,8 @@ import { SpatialAdminView, type SpatialAdminSection } from './SpatialAdminView';
 import { SpatialReportsView, type SpatialReportSection } from './SpatialReportsView';
 import { SpatialCatalogView } from './SpatialCatalogView';
 import { SpatialPurchasesView } from './SpatialPurchasesView';
+import { SpatialAgenticWorkbench } from './SpatialAgenticWorkbench';
+import { readSharedPwaDemoState, recordWorkspaceInventoryExitInPwaDemo, subscribeSharedPwaDemo, syncWorkspaceInventoryToPwaDemo, writeSharedPwaDemoPatch, type SharedPwaDemoState } from './workspace-demo-sync';
 import { addCalendarDaysToIsoDate, addLocalCalendarDays, localDateInputValue } from './dateUtils';
 import './inventory-labels.css';
 import './integrations.css';
@@ -42,6 +44,13 @@ import './agentic-quotes.css';
 import './spatial-legacy-glass.css';
 
 type View = 'inicio' | 'agenda' | 'clientes' | 'cotizaciones' | 'ventas' | 'seguimientos' | 'proyectos' | 'instalaciones' | 'inventario' | 'gastos' | 'cobranza' | 'cuentas' | 'contabilidad' | 'proveedores' | 'compras' | 'reportes' | 'catalogo' | 'equipo' | 'integraciones' | 'historial' | 'revisiones';
+const workspaceDemoProfilePermissions: Record<WorkspaceDemoProfile, string[]> = {
+  owner: ['customers:read','customers:write','quotes:read','quotes:write','sales:read','sales:write','installations:read','installations:write','inventory:read','inventory:write','inventory:manage','inventory:costs:read','inventory:issue','expenses:read','expenses:write','receivables:read','receivables:write','accounts:read','accounts:write','accounts:manage','suppliers:read','suppliers:manage','purchases:read','purchases:write','reports:read','team:manage'],
+  accountant: ['customers:read','quotes:read','sales:read','expenses:read','expenses:write','receivables:read','receivables:write','accounts:read','accounts:write','accounts:manage','inventory:read','inventory:costs:read','suppliers:read','purchases:read','purchases:write','reports:read'],
+  coordinator: ['customers:read','installations:read','installations:write','inventory:read','inventory:write','inventory:issue','expenses:read','expenses:write','purchases:read','suppliers:read'],
+  installer: ['customers:read','installations:read','inventory:read','inventory:issue','expenses:read','expenses:write'],
+  sales: ['customers:read','customers:write','quotes:read','quotes:write','sales:read','sales:write','installations:read','receivables:read'],
+};
 const spatialModuleViews: Record<SpatialModuleId, View> = { inicio: 'inicio', agenda: 'agenda', clientes: 'clientes', cotizaciones: 'cotizaciones', ventas: 'ventas', marketing: 'seguimientos', proyectos: 'proyectos', instalaciones: 'instalaciones', inventario: 'inventario', contabilidad: 'contabilidad', cuentas: 'cuentas', cobranza: 'cobranza', gastos: 'gastos', proveedores: 'proveedores', compras: 'compras', reportes: 'reportes', catalogo: 'catalogo', archivos: 'integraciones', usuarios: 'equipo', historial: 'historial', revisiones: 'revisiones' };
 const viewSpatialModules: Partial<Record<View, SpatialModuleId>> = Object.fromEntries(Object.entries(spatialModuleViews).map(([module, view]) => [view, module])) as Partial<Record<View, SpatialModuleId>>;
 function spatialRoute(module: SpatialModuleId, inventorySection: InventorySection, accountingSection: AccountingSection) {
@@ -78,6 +87,18 @@ type Receivable = { id: string; customer_id: string; customer?: Customer; quote_
 type Installer = { email: string; name: string };
 type Sale = { id: string; folio: string; customer_id: string; customer?: Customer; quote_id: string; quote?: { id: string; folio: string; payment_method: string }; installation_id: string; installation?: Installation; sale_type: 'cash' | 'credit'; total: number; receivable?: { due_date: string; amount: number; paid_amount: number } | null; receivables?: Array<{ installment_number: number; due_date: string; amount: number }>; installment_count?: number; materials: Array<{ id: string; item_name: string; quantity: number }>; created_at: string; can_reverse?: boolean; correction?: { reason: string; created_at: string; amount: number } | null };
 type CatalogPayload = { packages: Package[]; promotions: QuotePromotion[]; payment_methods: string[]; catalog_note: string; promotion_notes: string[] };
+function mapSharedPwaDemo(state:SharedPwaDemoState){
+  const customers:Customer[]=state.customers.map(row=>({id:String(row.id),name:String(row.name),phone:String(row.phone||''),email:String(row.email||''),city:String(row.city||''),address:String(row.address||''),status:'active',source:'PWA DEMO'}));
+  const customerById=new Map(customers.map(customer=>[customer.id,customer]));
+  const projects:Project[]=state.projects.map(row=>({id:String(row.id),code:`PWA-${String(row.id).replace(/^project-demo-/,'').toUpperCase()}`,customer_id:String(row.customerId),name:String(row.name),notes:'Proyecto de la PWA · DEMO',created_at:state.updatedAt,customer:customerById.get(String(row.customerId)),work_orders:state.installations.filter(installation=>installation.projectId===row.id).map(installation=>({id:String(installation.id),folio:String(installation.folio||''),status:String(installation.status||'scheduled'),scheduled_at:String(installation.scheduledAt||'')})),status:row.status==='complete'?'completed':row.status==='in_progress'?'active':'planning'}));
+  const materialById=new Map(state.materials.map(row=>[String(row.id),row]));
+  const installations:Installation[]=state.installations.map(row=>({id:String(row.id),folio:String(row.folio||''),project_id:String(row.projectId),project:{id:String(row.projectId),code:`PWA-${String(row.projectId).replace(/^project-demo-/,'').toUpperCase()}`,name:String(state.projects.find(project=>project.id===row.projectId)?.name||'Instalación PWA DEMO')},scheduled_at:String(row.scheduledAt||''),lead_installer:String(row.assignedTo||'Instalador DEMO'),assigned_installers:[String(row.assignedTo||'Instalador DEMO')],confirmed_installers:[],status:String(row.status||'scheduled'),notes:String(row.systemSummary||''),customer:customerById.get(String(row.customerId)),materials:(Array.isArray(row.materials)?row.materials:[]).map((material:any)=>{const source=materialById.get(String(material.materialId));return{id:String(material.materialId),item_id:String(material.materialId),item_name:String(source?.name||'Material DEMO'),requested_quantity:Number(material.requiredQuantity||0),preissued_quantity:0,consumed_quantity:Number(material.consumedQuantity||0),remaining_quantity:Math.max(0,Number(material.requiredQuantity||0)-Number(material.consumedQuantity||0)),remaining_to_issue:Math.max(0,Number(material.requiredQuantity||0)-Number(material.consumedQuantity||0)),available_for_order:Number(source?.availableQuantity||0),shortage_quantity:Math.max(0,Number(material.requiredQuantity||0)-Number(source?.availableQuantity||0))}})}));
+  const inventory:InventoryItem[]=state.materials.map(row=>({id:String(row.id),name:String(row.name),description:'Artículo sincronizado con la PWA DEMO',category:'Material de instalación',unit:String(row.unit||'pieza'),quantity:Number(row.availableQuantity||0)+Number(row.reservedQuantity||0),available_quantity:Number(row.availableQuantity||0),reserved_quantity:Number(row.reservedQuantity||0),minimum_quantity:Number(row.minimumQuantity||0),unit_cost:0}));
+  const quotes:Quote[]=state.quotes.map(row=>({id:String(row.id),folio:`PWA-${String(row.id).replace(/^quote-demo-/,'').toUpperCase()}`,customer_id:String(row.customerId),customer:customerById.get(String(row.customerId)),panel_count:Number(row.panelCount||0),panel_brand:'DEMO',panel_watts:Number(row.panelWatts||0),inverter:String(row.inverter||'Inversor DEMO'),payment_method:String(row.paymentMethod||'Contado'),total:Number(row.total||0),status:String(row.status||'draft'),pricing_approved:true,installation_city:String(row.city||''),installation_address:String(customerById.get(String(row.customerId))?.address||''),created_at:String(row.createdAt||state.updatedAt)}));
+  const expenses:ProjectExpense[]=state.expenses.map(row=>({id:String(row.id),installation_id:String(row.installationId||'')||null,project_id:String(row.projectId||'')||null,account_id:String(row.accountId||'')||null,account_name:String(row.accountName||'Cuenta PWA DEMO'),category:String(row.category||'Gasto de campo'),expense_type:'variable',description:String(row.description||''),amount:Number(row.amount||0),receipt_url:'',receipt_available:Boolean(row.receiptName),receipt_filename:String(row.receiptName||''),occurred_on:String(row.createdAt||state.updatedAt).slice(0,10),created_by:'Operación PWA DEMO',project_customer:customerById.get(String(row.customerId||''))?.name||'Proyecto PWA DEMO',project_city:customerById.get(String(row.customerId||''))?.city||'',reversal_of_id:row.reversalOfId||null,can_reverse:Boolean(String(row.operationId||'').startsWith('workspace-')&&!state.expenses.some(candidate=>candidate.reversalOfId===row.id))}));
+  const activities:Activity[]=state.activities.map(row=>({id:String(row.id),kind:`PWA · ${String(row.kind||'actividad')}`,note:String(row.summary||row.title||'Actividad DEMO'),created_by:String(row.actor||'PWA DEMO'),created_at:String(row.createdAt||state.updatedAt)}));
+  return{customers,projects,installations,inventory,quotes,expenses,activities};
+}
 type ProfitabilityRow = { project_id?:string|null; project_code?:string; installation_id: string | null; folio: string | null; project: string; city: string; sales: number; materials_cost: number | null; expenses: number; expenses_by_category: Record<string, number>; expenses_by_type: { fixed:number; variable:number; unclassified:number }; returns_and_bonifications:number; adjustments_by_type:{return:number;bonification:number}; preliminary_result: number | null; missing_cost_movements: number; material_events: number };
 type ProfitabilityAdjustment = { id:string; installation_id:string|null; adjustment_type:'return'|'bonification'; description:string; amount:number; occurred_on:string; project:string; folio:string|null; can_reverse:boolean };
 type ProfitabilityReport = { period: string; basis: string; rows: ProfitabilityRow[]; totals: { sales: number; materials_cost: number | null; expenses: number; expenses_by_type: { fixed:number; variable:number; unclassified:number }; returns_and_bonifications:number; adjustments_by_type:{return:number;bonification:number}; preliminary_result: number | null; missing_cost_movements: number }; returns_and_bonifications: { recorded: boolean; included: boolean; total:number }; complete_financial_statement: boolean };
@@ -196,9 +217,12 @@ export default function App() {
   const routePath = window.location.pathname.replace(/\/$/, '');
   const initialSpatialRoute = parseSpatialRoute(window.location.pathname, window.location.search);
   const isSpatialWorkspace = initialSpatialRoute !== null;
+  const [workspaceDemoProfile, setWorkspaceDemoProfile] = useState<WorkspaceDemoProfile | null>(() => {
+    try { const stored = sessionStorage.getItem('arcoenergy-workspace-demo-profile'); return stored && Object.prototype.hasOwnProperty.call(workspaceDemoProfilePermissions, stored) ? stored as WorkspaceDemoProfile : (isSpatialWorkspace ? 'owner' : null); }
+    catch { return isSpatialWorkspace ? 'owner' : null; }
+  });
   const isLoginRoute = ['/login', '/crm/login', '/workspace/login'].includes(routePath);
   const clientAccount = identity?.roles.includes('cliente') || false;
-  const returnTo = new URLSearchParams(window.location.search).get('returnTo');
   const redirectStarted = useRef(false);
   const [view, setView] = useState<View>(() => initialSpatialRoute?.view || parseCrmRoute(window.location.pathname).view);
   const [notice, setNotice] = useState<Notice | null>(null);
@@ -258,6 +282,7 @@ export default function App() {
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [purchases, setPurchases] = useState<Purchase[]>([]);
   const [receivables, setReceivables] = useState<Receivable[]>([]);
+  const [workspacePaymentReceivable, setWorkspacePaymentReceivable] = useState<SpatialReceivableCard | null>(null);
   const [sales, setSales] = useState<Sale[]>([]);
   const [installers, setInstallers] = useState<Installer[]>([]);
   const [teamLoading, setTeamLoading] = useState(false);
@@ -269,7 +294,11 @@ export default function App() {
   const [teamBusy, setTeamBusy] = useState(false);
   const [printQuote, setPrintQuote] = useState<Quote | null>(null);
 
-  const can = useCallback((permission: string) => Boolean(identity?.permissions.includes(permission)), [identity]);
+  const can = useCallback((permission: string) => Boolean((isSpatialWorkspace && workspaceDemoProfile ? workspaceDemoProfilePermissions[workspaceDemoProfile] : identity?.permissions || []).includes(permission)), [identity, isSpatialWorkspace, workspaceDemoProfile]);
+  const selectWorkspaceDemoProfile = (profile: WorkspaceDemoProfile) => {
+    setWorkspaceDemoProfile(profile);
+    try { sessionStorage.setItem('arcoenergy-workspace-demo-profile', profile); } catch { /* profile switch remains active for this session */ }
+  };
   const navigateView = useCallback((next: View, inventoryNext = inventorySection, accountingNext = accountingSection) => {
     setView(next);
     const currentPath = window.location.pathname.replace(/\/$/, '');
@@ -320,6 +349,9 @@ export default function App() {
   };
 
   const refresh = useCallback(async () => {
+    // Workspace is a frontend-only usability prototype. Its data is seeded below,
+    // and every supported interaction remains in this browser session.
+    if (isSpatialWorkspace) return;
     setLoading(true);
     try {
       if (!accessToken) return;
@@ -339,7 +371,84 @@ export default function App() {
     } catch (error) {
       announce(error instanceof Error ? error.message : 'No se pudieron cargar los datos.', 'error');
     } finally { setLoading(false); }
-  }, [accessToken, can]);
+  }, [accessToken, can, isSpatialWorkspace]);
+
+  useEffect(() => {
+    if (!isSpatialWorkspace) return;
+    const now = new Date();
+    const iso = (days: number) => { const date = new Date(now); date.setDate(date.getDate() + days); return date.toISOString().slice(0, 10); };
+    const created = now.toISOString();
+    const sharedWorkspace=mapSharedPwaDemo(readSharedPwaDemoState());
+    const demoCustomers: Customer[] = [
+      { id:'demo-customer-abel', name:'Abel Agundiz', phone:'+52 833 555 0101', email:'abel.demo@arcoenergy.test', city:'Tampico', address:'Col. Petrolera, Tampico, Tamaulipas', status:'active', source:'DEMO', created_at:created },
+      { id:'demo-customer-lucia', name:'Lucía Hernández', phone:'+52 833 555 0102', email:'lucia.demo@arcoenergy.test', city:'Altamira', address:'Zona Centro, Altamira, Tamaulipas', status:'prospect', source:'DEMO', created_at:created },
+      { id:'demo-customer-marco', name:'Marco Salinas', phone:'+52 833 555 0103', email:'marco.demo@arcoenergy.test', city:'Ciudad Madero', address:'Ampliación Unidad Nacional, Ciudad Madero', status:'active', source:'DEMO', created_at:created },
+      { id:'demo-customer-elena', name:'Elena Cruz', phone:'+52 833 555 0104', email:'elena.demo@arcoenergy.test', city:'Tampico', address:'Lomas de Rosales, Tampico', status:'prospect', source:'DEMO', created_at:created },
+      { id:'demo-customer-roberto', name:'Roberto Díaz', phone:'+52 833 555 0105', email:'roberto.demo@arcoenergy.test', city:'Pueblo Viejo', address:'Zona Centro, Pueblo Viejo, Veracruz', status:'active', source:'DEMO', created_at:created },
+    ];
+    const packageCounts = [4,6,8,10,12,14,16,18,20];
+    const demoPackages: Package[] = packageCounts.map(panel_count => {
+      const inverter = panel_count <= 8 ? 'Inversor 5 kW' : panel_count <= 14 ? 'Inversor 8 kW' : 'Inversor 10 kW';
+      const price_mxn = panel_count * 6850 + 18500;
+      return { id:`demo-package-${panel_count}`, panel_count, panel_brand:'Longi DEMO', panel_watts:580, panel_unit_price:6850, structure_name:'Estructura aluminio estándar', structure_price:18500, inverter_options:[{name:inverter,price_mxn:0}], default_inverter:inverter, payment_methods:['Contado','Financiamiento 12 meses','Financiamiento 24 meses'], enabled:true, pricing_approved:true, price_mxn, system_kw:panel_count * .58 };
+    });
+    const demoAccounts: FinancialAccount[] = [
+      { id:'demo-account-banco', name:'Débito · Banco DEMO 4421', account_type:'bank', opening_balance:152000, opening_balance_date:iso(-30), current_balance:184750, movement_count:18 },
+      { id:'demo-account-caja', name:'Caja operativa DEMO', account_type:'cash', opening_balance:12000, opening_balance_date:iso(-30), current_balance:8650, movement_count:9 },
+    ];
+    const demoProjects: Project[] = [
+      { id:'demo-project-001', code:'DEMO-P-001', customer_id:demoCustomers[0].id, name:'Sistema solar · Abel Agundiz', notes:'Instalación residencial de 20 paneles.', created_at:created, customer:demoCustomers[0], work_orders:[{id:'demo-install-001',folio:'DEMO-ORD-001',status:'confirmed',scheduled_at:`${iso(1)}T09:00:00-06:00`}], status:'active' },
+      { id:'demo-project-002', code:'DEMO-P-002', customer_id:demoCustomers[2].id, name:'Sistema solar · Marco Salinas', notes:'Instalación completada; seguimiento de cierre.', created_at:created, customer:demoCustomers[2], work_orders:[{id:'demo-install-002',folio:'DEMO-ORD-002',status:'in_progress',scheduled_at:`${iso(-1)}T08:00:00-06:00`}], status:'active' },
+      { id:'demo-project-003', code:'DEMO-P-003', customer_id:demoCustomers[4].id, name:'Sistema solar · Roberto Díaz', notes:'Preparación de materiales y fecha por confirmar.', created_at:created, customer:demoCustomers[4], work_orders:[], status:'planning' },
+    ];
+    setCustomers([...demoCustomers,...sharedWorkspace.customers]);
+    setCustomerAccountBalances(demoCustomers.map((customer,index)=>({customer_id:customer.id,balance:[38200,0,16400,0,9200][index],account_count:index%2?0:1})));
+    setCatalog({ packages:demoPackages, promotions:[], payment_methods:['Contado','Financiamiento 12 meses','Financiamiento 24 meses'], catalog_note:'Tarifas de demostración para usability testing.', promotion_notes:[] });
+    setQuotes([...sharedWorkspace.quotes,
+      {id:'demo-quote-001',folio:'DEMO-2026-001',customer_id:demoCustomers[0].id,customer:demoCustomers[0],panel_count:20,panel_brand:'Longi DEMO',panel_watts:580,inverter:'Inversor 10 kW',payment_method:'Financiamiento 24 meses',total:155500,status:'sent',pricing_approved:true,installation_city:'Tampico',installation_address:demoCustomers[0].address,created_at:created},
+      {id:'demo-quote-002',folio:'DEMO-2026-002',customer_id:demoCustomers[1].id,customer:demoCustomers[1],panel_count:10,panel_brand:'Longi DEMO',panel_watts:580,inverter:'Inversor 8 kW',payment_method:'Contado',total:87000,status:'draft',pricing_approved:true,installation_city:'Altamira',installation_address:demoCustomers[1].address,created_at:created},
+    ]);
+    setFollowups([{id:'demo-followup-001',customer_id:demoCustomers[1].id,customer:demoCustomers[1],due_date:iso(3),note:'Confirmar dudas de la propuesta y revisar forma de pago.',done:false,assigned_to:'ventas@arcoenergy.test'},{id:'demo-followup-002',customer_id:demoCustomers[3].id,customer:demoCustomers[3],due_date:iso(0),note:'Compartir opciones de financiamiento.',done:false,assigned_to:'ventas@arcoenergy.test'}]);
+    setProjects([...sharedWorkspace.projects,...demoProjects]);
+    setInstallations([...sharedWorkspace.installations,
+      {id:'demo-install-001',folio:'DEMO-ORD-001',project_id:demoProjects[0].id,project:{id:demoProjects[0].id,code:demoProjects[0].code,name:demoProjects[0].name},scheduled_at:`${iso(1)}T09:00:00-06:00`,lead_installer:'instalador1@arcoenergy.test',assigned_installers:['instalador1@arcoenergy.test','instalador2@arcoenergy.test'],confirmed_installers:['instalador1@arcoenergy.test'],status:'confirmed',notes:'Llegar a las 9:00; confirmar acceso con cliente.',customer:demoCustomers[0],materials:[]},
+      {id:'demo-install-002',folio:'DEMO-ORD-002',project_id:demoProjects[1].id,project:{id:demoProjects[1].id,code:demoProjects[1].code,name:demoProjects[1].name},scheduled_at:`${iso(-1)}T08:00:00-06:00`,lead_installer:'instalador2@arcoenergy.test',assigned_installers:['instalador2@arcoenergy.test'],confirmed_installers:['instalador2@arcoenergy.test'],status:'in_progress',notes:'Revisar materiales pendientes antes del cierre.',customer:demoCustomers[2],materials:[]},
+    ]);
+    const stockNames=['Panel solar 580 W','Inversor 5 kW','Inversor 8 kW','Inversor 10 kW','Estructura coplanar','Riel aluminio 4.2 m','Abrazadera final','Abrazadera intermedia','Cable solar rojo','Cable solar negro','Conector MC4','Tubo conduit 1 pulg','Centro de carga','Interruptor termomagnético','Tornillería inoxidable'];
+    const stockQty=[26,2,3,1,14,28,44,68,210,195,36,22,5,8,120];
+    const stockMin=[8,2,2,1,4,8,12,16,60,60,10,8,2,3,30];
+    const demoInventory: InventoryItem[] = stockNames.map((name,index)=>({id:`demo-stock-${index+1}`,name,description:'Artículo de demostración para instalaciones solares',category:index<4?'Paneles e inversores':'Material eléctrico',unit:index===0?'pieza':'pieza',quantity:stockQty[index],available_quantity:stockQty[index],reserved_quantity:0,minimum_quantity:stockMin[index],unit_cost:[2150,12400,18800,23900,820,310,28,24,19,19,65,95,1850,420,8][index]}));
+    setInventory([...sharedWorkspace.inventory,...demoInventory]);
+    setInventoryMovements(demoInventory.slice(0,3).map((item,index)=>({id:`demo-movement-${index+1}`,item_id:item.id,item_name:item.name,unit:item.unit,quantity:index===0?4:1,signed_quantity:index===0?4:-1,movement_type:index===0?'purchase':'installation',unit_cost:item.unit_cost,reason:index===0?'Compra DEMO':'Instalación DEMO-P-001',created_by:'Almacén DEMO',created_at:created,installation_id:index?'demo-install-001':null})));
+    setAccounts(demoAccounts);
+    setSelectedAccountId(demoAccounts[0].id);
+    setAccountMovements([{id:'demo-cash-mov-001',account_id:demoAccounts[0].id,direction:'in',amount:38500,category:'Cobranza',description:'Abono de cliente DEMO',occurred_on:iso(-2),source_type:'receivable',source_id:'demo-rec-001',reversal_of_id:null,created_by:'Contabilidad DEMO'}]);
+    const demoSuppliers: Supplier[]=[{id:'demo-supplier-001',name:'Solar Supply DEMO',contact_name:'Equipo comercial',rfc:'XAXX010101000',phone:'+52 833 555 0201',email:'proveedor@arcoenergy.test',payment_terms:'credit',credit_days:30,active:true,current_balance:22400},{id:'demo-supplier-002',name:'Material Eléctrico del Golfo DEMO',contact_name:'Ventas',rfc:'XAXX010101001',phone:'+52 833 555 0202',email:'ventas@arcoenergy.test',payment_terms:'cash',credit_days:0,active:true,current_balance:0}];
+    setSuppliers(demoSuppliers);
+    setPurchases([{id:'demo-purchase-001',folio:'DEMO-CMP-001',supplier_id:demoSuppliers[0].id,supplier:{id:demoSuppliers[0].id,name:demoSuppliers[0].name},invoice_number:'DEMO-A-104',invoice_available:false,payment_terms:'credit',purchase_date:iso(-5),due_date:iso(25),total:38400,paid_amount:16000,balance:22400,status:'partial',can_reverse:false,lines:[{id:'demo-line-001',item_name:'Panel solar 580 W',quantity:12,unit_cost:2150,line_total:25800},{id:'demo-line-002',item_name:'Conector MC4',quantity:40,unit_cost:315,line_total:12600}]}]);
+    const dueA=iso(-2), dueB=iso(4), dueC=iso(12);
+    setReceivables([{id:'demo-rec-001',customer_id:demoCustomers[0].id,customer:demoCustomers[0],quote_id:'demo-quote-001',due_date:dueA,amount:15500,paid_amount:0,balance:15500,installment_number:2,payment_method:'Financiamiento 24 meses',status:'overdue',payments:[]},{id:'demo-rec-002',customer_id:demoCustomers[2].id,customer:demoCustomers[2],quote_id:'demo-quote-002',due_date:dueB,amount:8200,paid_amount:0,balance:8200,installment_number:4,payment_method:'Financiamiento 12 meses',status:'pending',payments:[]},{id:'demo-rec-003',customer_id:demoCustomers[4].id,customer:demoCustomers[4],quote_id:null,due_date:dueC,amount:4600,paid_amount:0,balance:4600,installment_number:1,payment_method:'Transferencia',status:'pending',payments:[]}]);
+    setExpenses([...sharedWorkspace.expenses,{id:'demo-expense-001',installation_id:'demo-install-001',project_id:demoProjects[0].id,project_code:demoProjects[0].code,account_id:demoAccounts[1].id,account_name:demoAccounts[1].name,category:'Viáticos',expense_type:'variable',description:'Combustible y traslado de cuadrilla',amount:2850,receipt_url:'',receipt_available:false,occurred_on:iso(-1),created_by:'Operaciones DEMO',project_customer:demoCustomers[0].name,project_city:demoCustomers[0].city,can_reverse:true},{id:'demo-expense-002',installation_id:null,project_id:demoProjects[1].id,project_code:demoProjects[1].code,account_id:demoAccounts[0].id,account_name:demoAccounts[0].name,category:'Herramientas',expense_type:'variable',description:'Consumibles de instalación',amount:1740,receipt_url:'',receipt_available:false,occurred_on:iso(-3),created_by:'Operaciones DEMO',project_customer:demoCustomers[2].name,project_city:demoCustomers[2].city,can_reverse:true}]);
+    const demoTeam: TeamMember[]=[{id:'demo-team-1',name:'Coordinación DEMO',email:'coordinacion@arcoenergy.test',roles:['coordinador'],permissions:[]},{id:'demo-team-2',name:'Instalador 1 DEMO',email:'instalador1@arcoenergy.test',roles:['instalador'],permissions:[]},{id:'demo-team-3',name:'Instalador 2 DEMO',email:'instalador2@arcoenergy.test',roles:['instalador'],permissions:[]},{id:'demo-team-4',name:'Ventas DEMO',email:'ventas@arcoenergy.test',roles:['ventas'],permissions:[]}];
+    setTeam(demoTeam); setInstallers(demoTeam.filter(member=>member.roles.includes('instalador')).map(member=>({name:member.name,email:member.email})));
+    setSales([{id:'demo-sale-001',folio:'DEMO-VTA-001',customer_id:demoCustomers[0].id,customer:demoCustomers[0],quote_id:'demo-quote-001',quote:{id:'demo-quote-001',folio:'DEMO-2026-001',payment_method:'Financiamiento 24 meses'},installation_id:'demo-install-001',installation:{id:'demo-install-001',folio:'DEMO-ORD-001',scheduled_at:`${iso(1)}T09:00:00-06:00`,lead_installer:'instalador1@arcoenergy.test',assigned_installers:['instalador1@arcoenergy.test'],status:'confirmed',notes:'',customer:demoCustomers[0],materials:[]},sale_type:'credit',total:155500,receivable:{due_date:dueA,amount:15500,paid_amount:0},receivables:[{installment_number:2,due_date:dueA,amount:15500}],installment_count:24,materials:[{id:'demo-sale-material-001',item_name:'Panel solar 580 W',quantity:20}],created_at:created,can_reverse:false}]);
+    setActivities([...sharedWorkspace.activities,{id:'demo-activity-start',kind:'Workspace inicializado',note:'Datos ficticios listos para explorar cotizaciones, instalaciones, inventario, gastos y cobranza.',created_by:'ArcoEnergy DEMO',created_at:created}]);
+  }, [isSpatialWorkspace]);
+
+  useEffect(()=>{
+    if(!isSpatialWorkspace)return;
+    return subscribeSharedPwaDemo(state=>{
+      const shared=mapSharedPwaDemo(state);
+      const merge=<T extends{id:string}>(current:T[],incoming:T[],isShared:(row:T)=>boolean)=>[...current.filter(row=>!isShared(row)&&!incoming.some(item=>item.id===row.id)),...incoming];
+      setCustomers(current=>merge(current,shared.customers,row=>row.id.startsWith('customer-demo-')));
+      setProjects(current=>merge(current,shared.projects,row=>row.id.startsWith('project-demo-')));
+      setInstallations(current=>merge(current,shared.installations,row=>row.id.startsWith('installation-demo-')));
+      setInventory(current=>merge(current,shared.inventory,row=>row.id.startsWith('material-demo-')));
+      setQuotes(current=>merge(current,shared.quotes,row=>row.id.startsWith('quote-demo-')));
+      setExpenses(current=>merge(current,shared.expenses,row=>row.id.startsWith('expense-')));
+      setActivities(current=>merge(current,shared.activities,row=>row.id.startsWith('activity-')));
+    });
+  },[isSpatialWorkspace]);
 
   useEffect(() => { void refresh(); }, [refresh]);
   useEffect(() => { if (allowedViews.length && !allowedViews.includes(view)) { const fallback = allowedViews[0]; setView(fallback); const destination = isSpatialWorkspace ? spatialRoute(viewSpatialModules[fallback] || 'inicio', inventorySection, accountingSection) : crmPathFor(fallback, inventorySection, accountingSection); window.history.replaceState({ crmView: fallback }, '', destination); } }, [accountingSection, allowedViews, inventorySection, isSpatialWorkspace, view]);
@@ -424,34 +533,37 @@ export default function App() {
   }
 
   useEffect(() => {
+    if (isSpatialWorkspace) return;
     if (!selectedCustomer || !accessToken || !can('customers:read')) { setActivities([]); return; }
     void request<Activity[]>(`/customers/${selectedCustomer.id}/activity`, accessToken).then(setActivities).catch(error => announce(error.message, 'error'));
-  }, [selectedCustomer, accessToken, can]);
+  }, [selectedCustomer, accessToken, can, isSpatialWorkspace]);
 
   useEffect(() => {
+    if (isSpatialWorkspace) return;
     if (!['equipo', 'instalaciones'].includes(view) || !accessToken || !can('team:manage')) return;
     setTeamLoading(true); setTeamError('');
     const teamRequest = request<TeamMember[]>('/team', accessToken).then(setTeam);
     const rolesRequest = view === 'equipo' ? request<RoleDefinition[]>('/team/roles', accessToken).then(setRoleDefinitions) : Promise.resolve();
     void Promise.all([teamRequest, rolesRequest]).catch(error => setTeamError(error.message || 'No se pudo cargar el equipo y sus permisos.')).finally(() => setTeamLoading(false));
-  }, [view, accessToken, can]);
+  }, [view, accessToken, can, isSpatialWorkspace]);
 
   useEffect(() => {
-    if (view !== 'inventario' || !accessToken || !can('inventory:read')) return;
+    if (isSpatialWorkspace || view !== 'inventario' || !accessToken || !can('inventory:read')) return;
     void request<InventoryMovement[]>('/inventory/movements', accessToken)
       .then(setInventoryMovements)
       .catch(error => announce(error instanceof Error ? error.message : 'No se pudo cargar el kardex.', 'error'));
-  }, [view, accessToken, can]);
+  }, [view, accessToken, can, isSpatialWorkspace]);
 
   useEffect(() => {
-    if (view !== 'gastos' || !accessToken || !can('expenses:read')) return;
+    if (isSpatialWorkspace || view !== 'gastos' || !accessToken || !can('expenses:read')) return;
     void request<ProjectExpense[]>('/expenses', accessToken).then(setExpenses)
       .catch(error => announce(error instanceof Error ? error.message : 'No se pudieron cargar los gastos.', 'error'));
     if (can('accounts:read')) void request<FinancialAccount[]>('/accounts', accessToken).then(setAccounts)
       .catch(error => announce(error instanceof Error ? error.message : 'No se pudieron cargar las cuentas para gastos.', 'error'));
-  }, [view, accessToken, can]);
+  }, [view, accessToken, can, isSpatialWorkspace]);
 
   useEffect(() => {
+    if (isSpatialWorkspace) return;
     if (view === 'clientes' && accessToken && can('customers:read')) {
       void request<Customer[]>('/customers', accessToken).then(setCustomers)
         .catch(error => announce(error instanceof Error ? error.message : 'No se pudo cargar la cartera de clientes.', 'error'));
@@ -490,23 +602,34 @@ export default function App() {
       if (can('accounts:read')) void request<FinancialAccount[]>('/accounts', accessToken).then(setAccounts)
         .catch(error => announce(error instanceof Error ? error.message : 'No se pudieron cargar las cuentas.', 'error'));
     }
-  }, [view, accessToken, can]);
+  }, [view, accessToken, can, isSpatialWorkspace]);
 
   useEffect(() => {
+    if (isSpatialWorkspace) return;
     if (view !== 'cuentas' || !selectedAccountId || !accessToken) { setAccountMovements([]); return; }
     void request<{ movements: CashMovement[] }>(`/accounts/${selectedAccountId}/movements`, accessToken)
       .then(payload => setAccountMovements(payload.movements))
       .catch(error => announce(error instanceof Error ? error.message : 'No se pudo cargar el estado de cuenta.', 'error'));
-  }, [view, selectedAccountId, accessToken]);
+  }, [view, selectedAccountId, accessToken, isSpatialWorkspace]);
 
   async function createExpense(event: FormEvent<HTMLFormElement>): Promise<boolean> {
-    event.preventDefault(); if (!accessToken) return false;
+    event.preventDefault();
     const form = event.currentTarget;
     const data = new FormData(form);
     const payload = { project_id: String(data.get('project_id') || '') || null, installation_id: String(data.get('installation_id') || '') || null, account_id: String(data.get('account_id') || '') || null, category: String(data.get('category') || 'Otro'), expense_type: String(data.get('expense_type') || 'unclassified'), description: String(data.get('description') || '').trim(), amount: Number(data.get('amount')), occurred_on: String(data.get('occurred_on')), receipt_url: String(data.get('receipt_url') || '').trim() };
     const receipt = data.get('receipt_file');
-    if (receipt instanceof File && receipt.size > 12 * 1024 * 1024) { announce('El comprobante debe pesar 12 MB o menos.', 'error'); return false; }
-    if (receipt instanceof File && !['application/pdf','image/jpeg','image/png','image/webp'].includes(receipt.type)) { announce('Adjunta un comprobante PDF, JPG, PNG o WebP.', 'error'); return false; }
+    const hasReceipt=receipt instanceof File&&receipt.size>0;
+    if (hasReceipt && receipt.size > 12 * 1024 * 1024) { announce('El comprobante debe pesar 12 MB o menos.', 'error'); return false; }
+    if (hasReceipt && !['application/pdf','image/jpeg','image/png','image/webp'].includes(receipt.type)) { announce('Adjunta un comprobante PDF, JPG, PNG o WebP.', 'error'); return false; }
+    if (isSpatialWorkspace) {
+      const project=projects.find(item=>item.id===payload.project_id); const account=accounts.find(item=>item.id===payload.account_id);
+      const created: ProjectExpense={id:`demo-expense-${crypto.randomUUID()}`,installation_id:payload.installation_id,project_id:payload.project_id,project_code:project?.code,account_id:payload.account_id,account_name:account?.name||null,category:payload.category,expense_type:payload.expense_type as ProjectExpense['expense_type'],description:payload.description,amount:payload.amount,receipt_url:'',receipt_available:false,occurred_on:payload.occurred_on||cancunDate(),created_by:identity?.name||'Operaciones DEMO',project_customer:project?.customer?.name||'Gasto operativo',project_city:project?.customer?.city||'',can_reverse:true};
+      setExpenses(rows=>[created,...rows]); if(account)setAccounts(rows=>rows.map(row=>row.id===account.id?{...row,current_balance:Number(row.current_balance)-payload.amount,movement_count:row.movement_count+1}:row));
+      const shared=readSharedPwaDemoState();const sharedProject=shared.projects.find(row=>row.id===payload.project_id)||shared.projects[0];if(sharedProject){const operationId=`workspace-${created.id}`;const activityId=`activity-${operationId}`;const sharedCreatedAt=`${created.occurred_on}T12:00:00.000Z`;writeSharedPwaDemoPatch({expenses:[...shared.expenses,{id:created.id,operationId,projectId:String(sharedProject.id),installationId:String(payload.installation_id||shared.installations.find(row=>row.projectId===sharedProject.id)?.id||''),accountId:payload.account_id||undefined,accountName:account?.name||undefined,amount:created.amount,category:created.category,description:created.description,receiptName:receipt instanceof File&&receipt.size?receipt.name:undefined,createdAt:sharedCreatedAt,syncState:'local',label:'DEMO'}],activities:[...shared.activities,{id:activityId,operationId,kind:'expense',title:'Gasto de campo',summary:`${created.category} · $${created.amount.toFixed(2)} MXN · ${created.project_customer}.`,projectId:String(sharedProject.id),installationId:created.installation_id||undefined,createdAt:sharedCreatedAt,actor:created.created_by,syncState:'local',label:'DEMO'}],operations:[...shared.operations,{id:operationId,kind:'expense',status:'local',createdAt:sharedCreatedAt,updatedAt:sharedCreatedAt,activityId}]});}
+      if(hasReceipt)announce('Gasto registrado en DEMO. El comprobante solo queda indicado en esta sesión; no se archiva en Drive.');else announce('Gasto registrado en DEMO y vinculado al proyecto.');
+      form.reset(); return true;
+    }
+    if (!accessToken) return false;
     try {
       const created = await request<ProjectExpense>('/expenses', accessToken, { method: 'POST', body: JSON.stringify(payload) });
       setExpenses(rows => [created, ...rows]);
@@ -521,6 +644,7 @@ export default function App() {
   }
 
   async function attachExpenseReceipt(expense: ProjectExpense, file: File) {
+    if (isSpatialWorkspace) { setExpenses(rows=>rows.map(row=>row.id===expense.id?{...row,receipt_available:true,receipt_filename:file.name}:row)); setPendingExpenseReceipt(null); announce('Comprobante adjunto al gasto DEMO para esta sesión.'); return; }
     if (!accessToken) return;
     try {
       const saved = await request<{filename:string}>(`/expenses/${expense.id}/receipt-file`, accessToken, { method:'PUT', headers:{'Content-Type':file.type,'X-Document-Name':encodeURIComponent(file.name)}, body:file });
@@ -535,6 +659,7 @@ export default function App() {
   }
 
   async function downloadExpenseReceipt(expense: ProjectExpense) {
+    if (isSpatialWorkspace) { announce(expense.receipt_filename?`Vista previa DEMO: ${expense.receipt_filename}.`:'Este gasto no tiene un comprobante de demostración adjunto.','info'); return; }
     if (!accessToken) return;
     try {
       const response = await fetch(`/api/v1/expenses/${expense.id}/receipt-file`, {headers:{Authorization:`Bearer ${accessToken}`}});
@@ -544,6 +669,25 @@ export default function App() {
   }
 
   async function reverseExpense(expense: ProjectExpense, reason: string) {
+    if (isSpatialWorkspace) {
+      const correction:ProjectExpense={...expense,id:`demo-expense-correction-${crypto.randomUUID()}`,amount:-Math.abs(expense.amount),description:`Corrección: ${reason}`,occurred_on:cancunDate(),can_reverse:false,reversal_of_id:expense.id};
+      setExpenses(rows=>[correction,...rows.map(row=>row.id===expense.id?{...row,can_reverse:false}:row)]);
+      if(expense.account_id)setAccounts(rows=>rows.map(row=>row.id===expense.account_id?{...row,current_balance:Number(row.current_balance)+Math.abs(expense.amount),movement_count:row.movement_count+1}:row));
+      const shared=readSharedPwaDemoState();
+      const original=shared.expenses.find(row=>row.id===expense.id);
+      if(original){
+        const operationId=`workspace-${correction.id}`;
+        const activityId=`activity-${operationId}`;
+        const createdAt=`${correction.occurred_on}T12:00:00.000Z`;
+        writeSharedPwaDemoPatch({
+          expenses:[...shared.expenses,{...original,id:correction.id,operationId,amount:correction.amount,description:correction.description,createdAt,syncState:'local',reversalOfId:expense.id}],
+          activities:[...shared.activities,{id:activityId,operationId,kind:'expense',title:'Corrección de gasto',summary:`${expense.project_customer} · ${reason}`,projectId:String(original.projectId),installationId:original.installationId||undefined,createdAt,actor:identity?.name||'Workspace DEMO',syncState:'local',label:'DEMO'}],
+          operations:[...shared.operations,{id:operationId,kind:'expense',status:'local',createdAt,updatedAt:createdAt,activityId}],
+        });
+      }
+      announce('Corrección simulada; el historial DEMO conserva el gasto original y registra la reversa.');
+      return;
+    }
     if (!accessToken) return;
     try {
       const correction = await request<ProjectExpense>(`/expenses/${expense.id}/reverse`, accessToken, { method: 'POST', body: JSON.stringify({ reason }) });
@@ -554,25 +698,31 @@ export default function App() {
   }
 
   async function createAccount(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault(); if (!accessToken) return;
+    event.preventDefault();
     const form = event.currentTarget; const data = new FormData(form);
     const payload = { name: String(data.get('name') || '').trim(), account_type: String(data.get('account_type')), opening_balance: Number(data.get('opening_balance')), opening_balance_date: String(data.get('opening_balance_date')) };
+    if (isSpatialWorkspace) { const row:FinancialAccount={id:`demo-account-${crypto.randomUUID()}`,name:payload.name,account_type:payload.account_type as FinancialAccount['account_type'],opening_balance:payload.opening_balance,opening_balance_date:payload.opening_balance_date,current_balance:payload.opening_balance,movement_count:0}; setAccounts(rows=>[...rows,row]);setSelectedAccountId(row.id);form.reset();announce('Cuenta agregada a la sesión DEMO.');return; }
+    if (!accessToken) return;
     try { const row = await request<FinancialAccount>('/accounts', accessToken, { method: 'POST', body: JSON.stringify(payload) }); setAccounts(rows => [...rows, row].sort((a,b)=>a.name.localeCompare(b.name))); setSelectedAccountId(row.id); form.reset(); announce('Cuenta registrada con el saldo inicial indicado.'); }
     catch(error) { announce(error instanceof Error ? error.message : 'No se pudo registrar la cuenta.', 'error'); }
   }
 
   async function createCashMovement(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault(); if (!accessToken) return;
+    event.preventDefault();
     const form = event.currentTarget; const data = new FormData(form);
     const payload = { account_id: selectedAccountId, direction: String(data.get('direction')), amount: Number(data.get('amount')), category: String(data.get('category')), description: String(data.get('description')), occurred_on: String(data.get('occurred_on')) };
+    if (isSpatialWorkspace) { const amount=Math.abs(payload.amount)*(payload.direction==='out'?-1:1);const movement:CashMovement={id:`demo-cash-movement-${crypto.randomUUID()}`,account_id:selectedAccountId,direction:payload.direction as CashMovement['direction'],amount:Math.abs(payload.amount),category:payload.category,description:payload.description,occurred_on:payload.occurred_on||cancunDate(),source_type:'manual_demo',source_id:null,reversal_of_id:null,created_by:identity?.name||'Contabilidad DEMO'};setAccounts(rows=>rows.map(row=>row.id===selectedAccountId?{...row,current_balance:Number(row.current_balance)+amount,movement_count:row.movement_count+1}:row));setAccountMovements(rows=>[movement,...rows]);form.reset();announce('Movimiento agregado a la cuenta DEMO.');return; }
+    if (!accessToken) return;
     try { await request<CashMovement>('/cash-movements', accessToken, { method: 'POST', body: JSON.stringify(payload) }); const [rows, report] = await Promise.all([request<FinancialAccount[]>('/accounts', accessToken), request<{ movements: CashMovement[] }>(`/accounts/${selectedAccountId}/movements`, accessToken)]); setAccounts(rows); setAccountMovements(report.movements); form.reset(); announce('Movimiento registrado en la cuenta.'); }
     catch(error) { announce(error instanceof Error ? error.message : 'No se pudo registrar el movimiento.', 'error'); }
   }
 
   async function transferCash(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault(); if (!accessToken) return;
+    event.preventDefault();
     const form = event.currentTarget; const data = new FormData(form);
     const payload = { source_account_id: selectedAccountId, destination_account_id: String(data.get('destination_account_id') || ''), amount: Number(data.get('amount')), description: String(data.get('description') || '').trim(), occurred_on: String(data.get('occurred_on') || '') };
+    if (isSpatialWorkspace) {const source=accounts.find(row=>row.id===payload.source_account_id),destination=accounts.find(row=>row.id===payload.destination_account_id);if(!source||!destination||source.id===destination.id||payload.amount<=0){announce('Elige dos cuentas distintas y un monto mayor a cero.','error');return;}setAccounts(rows=>rows.map(row=>row.id===source.id?{...row,current_balance:row.current_balance-payload.amount,movement_count:row.movement_count+1}:row.id===destination.id?{...row,current_balance:row.current_balance+payload.amount,movement_count:row.movement_count+1}:row));setAccountMovements(rows=>[{id:`demo-transfer-${crypto.randomUUID()}`,account_id:source.id,direction:'out',amount:payload.amount,category:'Traspaso entre cuentas',description:payload.description,occurred_on:payload.occurred_on||cancunDate(),source_type:'transfer_demo',source_id:destination.id,reversal_of_id:null,created_by:identity?.name||'Contabilidad DEMO'},...rows]);form.reset();announce('Traspaso simulado entre cuentas DEMO.');return;}
+    if (!accessToken) return;
     try {
       await request('/cash-transfers', accessToken, { method: 'POST', body: JSON.stringify(payload) });
       const [rows, report] = await Promise.all([request<FinancialAccount[]>('/accounts', accessToken), request<{ movements: CashMovement[] }>(`/accounts/${selectedAccountId}/movements`, accessToken)]);
@@ -581,15 +731,18 @@ export default function App() {
   }
 
   async function reverseCashMovement(movement: CashMovement, reason: string) {
+    if (isSpatialWorkspace) {const correction:CashMovement={...movement,id:`demo-cash-reversal-${crypto.randomUUID()}`,direction:movement.direction==='in'?'out':'in',description:`Corrección: ${reason}`,reversal_of_id:movement.id};setAccountMovements(rows=>[correction,...rows]);setAccounts(rows=>rows.map(row=>row.id===movement.account_id?{...row,current_balance:movement.direction==='in'?row.current_balance-movement.amount:row.current_balance+movement.amount,movement_count:row.movement_count+1}:row));announce('Movimiento corregido en la sesión DEMO.');return;}
     if (!accessToken) return;
     try { await request<CashMovement>(`/cash-movements/${movement.id}/reverse`, accessToken, { method: 'POST', body: JSON.stringify({ reason }) }); const [rows, report] = await Promise.all([request<FinancialAccount[]>('/accounts', accessToken), request<{ movements: CashMovement[] }>(`/accounts/${selectedAccountId}/movements`, accessToken)]); setAccounts(rows); setAccountMovements(report.movements); announce('Corrección registrada con motivo y vínculo al movimiento original; se conservó el historial.'); }
     catch(error) { announce(error instanceof Error ? error.message : 'No se pudo corregir el movimiento.', 'error'); }
   }
 
   async function createSupplier(event: FormEvent<HTMLFormElement>): Promise<boolean> {
-    event.preventDefault(); if (!accessToken) return false;
+    event.preventDefault();
     const form = event.currentTarget; const data = new FormData(form);
     const payload = { name: String(data.get('name') || '').trim(), rfc: String(data.get('rfc') || '').trim(), phone: String(data.get('phone') || '').trim(), email: String(data.get('email') || '').trim(), payment_terms: String(data.get('payment_terms')), credit_days: Number(data.get('credit_days') || 0) };
+    if (isSpatialWorkspace) {const row:Supplier={id:`demo-supplier-${crypto.randomUUID()}`,...payload,payment_terms:payload.payment_terms as Supplier['payment_terms'],active:true,current_balance:0};setSuppliers(rows=>[row,...rows]);form.reset();announce(`${row.name} agregado a proveedores DEMO.`);return true;}
+    if (!accessToken) return false;
     try { const row = await request<Supplier>('/suppliers', accessToken, { method: 'POST', body: JSON.stringify(payload) }); setSuppliers(rows => [...rows, row].sort((a,b)=>a.name.localeCompare(b.name))); form.reset(); announce('Proveedor guardado y vinculado al balance general.'); return true; }
     catch(error) { announce(error instanceof Error ? error.message : 'No se pudo guardar el proveedor.', 'error'); return false; }
   }
@@ -598,6 +751,10 @@ export default function App() {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const data = { name: String(form.get('name') || '').trim(), phone: String(form.get('phone') || '').trim(), email: String(form.get('email') || '').trim(), city: String(form.get('city') || '').trim(), address: String(form.get('address') || '').trim() };
+    if (isSpatialWorkspace) {
+      const customer: Customer = { id: `demo-customer-${crypto.randomUUID()}`, ...data, status: 'prospect', source: 'workspace_demo', created_at: new Date().toISOString() };
+      setCustomers(rows => [customer, ...rows]);const shared=readSharedPwaDemoState();writeSharedPwaDemoPatch({customers:[...shared.customers,{id:customer.id,name:customer.name,city:customer.city,address:customer.address,phone:customer.phone,email:customer.email,label:'DEMO'}]}); setCustomerOpen(false); announce(`${customer.name} se agregó a la cartera DEMO.`); return;
+    }
     if (!accessToken) return;
     try {
       await request<Customer>('/customers', accessToken, { method: 'POST', body: JSON.stringify(data) });
@@ -610,6 +767,10 @@ export default function App() {
     const formElement = event.currentTarget;
     const form = new FormData(formElement); const note = String(form.get('note') || '').trim();
     if (!note) return;
+    if (isSpatialWorkspace) {
+      const item: Activity = { id: `demo-activity-${crypto.randomUUID()}`, kind: 'Nota DEMO', note, created_by: identity?.name || 'Equipo Arco DEMO', created_at: new Date().toISOString() };
+      setActivities(rows => [item, ...rows]); formElement.reset(); announce('Nota agregada a la bitácora DEMO.'); return;
+    }
     if (!accessToken) return;
     try { const item = await request<Activity>(`/customers/${selectedCustomer.id}/activity`, accessToken, { method: 'POST', body: JSON.stringify({ note, kind: 'nota' }) }); setActivities(rows => [item, ...rows]); formElement.reset(); }
     catch (error) { announce(error instanceof Error ? error.message : 'No se pudo guardar la nota.', 'error'); }
@@ -619,6 +780,13 @@ export default function App() {
     event.preventDefault(); if (!selectedCustomer) return;
     const formElement = event.currentTarget;
     const form = new FormData(formElement); const dueDate = String(form.get('due_date') || ''); const note = String(form.get('note') || '').trim();
+    if (isSpatialWorkspace) {
+      const assignedTo = String(form.get('assigned_to') || identity?.email || '').trim().toLowerCase();
+      const item: FollowUp = { id: `demo-followup-${crypto.randomUUID()}`, customer_id: selectedCustomer.id, due_date: dueDate, note, done: false, assigned_to: assignedTo, customer: selectedCustomer };
+      setFollowups(rows => [item, ...rows]);
+      setActivities(rows => [{ id: `demo-activity-${crypto.randomUUID()}`, kind: 'Seguimiento DEMO', note: `${selectedCustomer.name}: ${note}`, created_by: identity?.name || 'Equipo Arco DEMO', created_at: new Date().toISOString() }, ...rows]);
+      announce('Seguimiento programado en la actividad DEMO.'); formElement.reset(); return;
+    }
     if (!accessToken) return;
     const assignedTo = String(form.get('assigned_to') || identity?.email || '').trim().toLowerCase();
     try { await request('/followups', accessToken, { method: 'POST', body: JSON.stringify({ customer_id: selectedCustomer.id, due_date: dueDate, note, assigned_to: assignedTo }) }); await refresh(); announce('Seguimiento programado y asignado.'); formElement.reset(); }
@@ -626,12 +794,27 @@ export default function App() {
   }
 
   async function completeFollowup(item: FollowUp) {
+    if (isSpatialWorkspace) {
+      setFollowups(rows => rows.map(row => row.id === item.id ? { ...row, done: true } : row));
+      announce('Seguimiento marcado como completado en DEMO.'); return;
+    }
     if (!accessToken) return;
     try { await request(`/followups/${item.id}`, accessToken, { method: 'PATCH', body: JSON.stringify({ done: true }) }); await refresh(); announce('Seguimiento marcado como completado.'); }
     catch (error) { announce(error instanceof Error ? error.message : 'No se pudo actualizar.', 'error'); }
   }
 
+  function saveWorkspaceFollowup(draft: SpatialFollowupDraft) {
+    const customer = customers.find(item => item.id === draft.customer_id);
+    if (!customer) { announce('Selecciona un cliente de la lista DEMO.', 'error'); return; }
+    const existing = draft.id ? followups.find(item => item.id === draft.id) : undefined;
+    const item: FollowUp = { id: existing?.id || `demo-followup-${crypto.randomUUID()}`, customer_id: customer.id, due_date: draft.due_date, note: draft.note, done: false, assigned_to: draft.assigned_to, customer };
+    setFollowups(rows => existing ? rows.map(row => row.id === existing.id ? item : row) : [item, ...rows]);
+    setActivities(rows => [{ id: `demo-activity-${crypto.randomUUID()}`, kind: existing ? 'Seguimiento reprogramado DEMO' : 'Seguimiento programado DEMO', note: `${customer.name}: ${draft.note}`, created_by: identity?.name || 'Equipo Arco DEMO', created_at: new Date().toISOString() }, ...rows]);
+    announce(existing ? 'Siguiente contacto actualizado en DEMO.' : 'Siguiente contacto guardado en DEMO.');
+  }
+
   async function downloadQuote(quote: Quote) {
+    if (isSpatialWorkspace) { announce(`Vista PDF DEMO de ${quote.folio} preparada; no se guardó en Drive ni se descargó.`); return; }
     if (!accessToken) return;
     try {
       const response = await fetch(`${apiBase}/quotes/${quote.id}/pdf`, { headers: { Authorization: `Bearer ${accessToken}` } });
@@ -646,6 +829,7 @@ export default function App() {
     if (!quote.pricing_approved) { announce('Aprueba el precio del paquete antes de compartir la propuesta.', 'error'); return; }
     const phone = quote.customer?.phone?.replace(/\D/g, '') || '';
     const message = `Hola ${quote.customer?.name || ''}, te comparto la propuesta ${quote.folio} de Arco Energy por ${money(quote.total)}. Adjunto el PDF en esta conversación.`;
+    if (isSpatialWorkspace) { setPendingQuoteShare({ quote, file: new File([], `${quote.folio}.pdf`, { type: 'application/pdf' }), message: phone ? message : `${message} Agrega el número o elige la conversación del cliente en WhatsApp.`, driveStatus: 'demo' }); setQuoteShareError(''); return; }
     setQuoteShareBusyId(quote.id); setQuoteShareError('');
     try {
       const response = await fetch(`${apiBase}/quotes/${quote.id}/pdf`, { headers: { Authorization: `Bearer ${accessToken}` } });
@@ -662,6 +846,7 @@ export default function App() {
   async function sharePreparedQuote() {
     if (!pendingQuoteShare) return;
     const { quote, file, message } = pendingQuoteShare;
+    if (isSpatialWorkspace) { setPendingQuoteShare(null); setQuoteShareError(''); announce(`Mensaje para ${quote.customer?.name || 'el cliente'} preparado en DEMO; no fue enviado.`); return; }
     if (!supportsPdfFileShare(file)) { setQuoteShareError('Este navegador no comparte archivos directamente. Usa la opción de descarga y WhatsApp.'); return; }
     try {
       await navigator.share({ files: [file], title: `Cotización ${quote.folio}`, text: message });
@@ -674,15 +859,70 @@ export default function App() {
 
   async function markQuoteSent(quote: Quote) {
     if (!quote.pricing_approved) { announce('Aprueba el catálogo comercial antes de marcar una propuesta como enviada.', 'error'); return; }
+    if (isSpatialWorkspace) { setQuotes(rows => rows.map(item => item.id === quote.id ? { ...item, status: 'sent' } : item)); announce(`${quote.folio} marcada como enviada en DEMO.`); return; }
     if (!accessToken) return;
     try { await request(`/quotes/${quote.id}/status`, accessToken, { method: 'PATCH', body: JSON.stringify({ status: 'sent' }) }); await refresh(); announce('Cotización marcada como enviada.'); }
     catch (error) { announce(error instanceof Error ? error.message : 'No se pudo actualizar.', 'error'); }
   }
 
   async function acceptQuote(quote: Quote) {
+    if (isSpatialWorkspace) {
+      setQuotes(rows => rows.map(item => item.id === quote.id ? { ...item, status: 'accepted' } : item));
+      const customer = quote.customer || customers.find(item => item.id === quote.customer_id);
+      const project:Project={id:`demo-project-${crypto.randomUUID()}`,code:`DEMO-P-${String(projects.length+1).padStart(3,'0')}`,customer_id:quote.customer_id,name:`Instalación solar · ${customer?.name||'Cliente DEMO'}`,notes:`Creado al aceptar ${quote.folio}`,created_at:new Date().toISOString(),customer,work_orders:[],status:'planning'};
+      setProjects(rows=>[project,...rows]);
+      const shared=readSharedPwaDemoState();
+      writeSharedPwaDemoPatch({customers:customer?[...shared.customers.filter(row=>row.id!==customer.id),{id:customer.id,name:customer.name,city:customer.city,address:customer.address,phone:customer.phone,email:customer.email,label:'DEMO'}]:shared.customers,projects:[...shared.projects,{id:project.id,customerId:project.customer_id,name:project.name,address:customer?.address||'',status:'scheduled',label:'DEMO'}]});
+      announce(`Aceptación DEMO registrada; proyecto preparado para asignar instalación.`); return;
+    }
     if (!accessToken) return;
     try { await request(`/quotes/${quote.id}/status`, accessToken, { method: 'PATCH', body: JSON.stringify({ status: 'accepted' }) }); await refresh(); announce(`Aceptación de ${quote.folio} registrada; ahora puedes preparar la venta y su orden.`); }
     catch(error) { announce(error instanceof Error ? error.message : 'No se pudo registrar la aceptación.', 'error'); }
+  }
+
+  function recordWorkspacePayment(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!workspacePaymentReceivable) return;
+    const form = new FormData(event.currentTarget);
+    const amount = Number(form.get('amount') || 0);
+    const accountId = String(form.get('account_id') || '');
+    const account = accounts.find(item => item.id === accountId);
+    if (!Number.isFinite(amount) || amount <= 0 || amount > workspacePaymentReceivable.balance) { announce('Captura un abono mayor que cero y no mayor al saldo pendiente.', 'error'); return; }
+    if (!account) { announce('Selecciona una cuenta DEMO receptora.', 'error'); return; }
+    setReceivables(rows => rows.map(row => {
+      if (row.id !== workspacePaymentReceivable.id) return row;
+      const balance = Math.max(0, Number(row.balance) - amount);
+      return { ...row, paid_amount: Number(row.paid_amount || 0) + amount, balance, status: balance === 0 ? 'paid' : row.due_date < cancunDate() ? 'overdue' : 'partial' };
+    }));
+    setAccounts(rows => rows.map(row => row.id === account.id ? { ...row, current_balance: Number(row.current_balance) + amount, movement_count: Number(row.movement_count || 0) + 1 } : row));
+    setActivities(rows => [{ id: `demo-activity-${crypto.randomUUID()}`, kind: 'Cobranza DEMO', note: `${workspacePaymentReceivable.customerName} abonó ${money(amount)} a cuota ${workspacePaymentReceivable.installmentNumber}.`, created_by: identity?.name || 'Equipo Arco DEMO', created_at: new Date().toISOString() }, ...rows]);
+    setWorkspacePaymentReceivable(null); announce(`Abono de ${money(amount)} registrado en DEMO.`);
+  }
+
+  function createWorkspaceInstallation(draft: { customer_id:string; project_id:string; assigned_installers:string[]; scheduled_at:string; notes:string }) {
+    const customer = customers.find(item => item.id === draft.customer_id);
+    if (!customer) { announce('Selecciona un cliente DEMO antes de asignar la instalación.', 'error'); return; }
+    const existingProject = projects.find(item => item.id === draft.project_id);
+    const installationId = `demo-installation-${crypto.randomUUID()}`;
+    const folio = `DEMO-ORD-${String(installations.length + 1).padStart(3, '0')}`;
+    const project: Project = existingProject ? { ...existingProject, work_orders: [{ id: installationId, folio, status: 'confirmed', scheduled_at: draft.scheduled_at || null }, ...existingProject.work_orders] } : { id: `demo-project-${crypto.randomUUID()}`, code: `DEMO-P-${String(projects.length + 1).padStart(3, '0')}`, customer_id: customer.id, name: `Instalación solar · ${customer.name}`, notes: draft.notes, created_at: new Date().toISOString(), customer, work_orders: [{ id: installationId, folio, status: 'confirmed', scheduled_at: draft.scheduled_at || null }], status: 'planning' };
+    const assigned = draft.assigned_installers;
+    const installation: Installation = { id: installationId, folio, project_id: project.id, project: { id: project.id, code: project.code, name: project.name }, scheduled_at: draft.scheduled_at ? new Date(draft.scheduled_at).toISOString() : null, lead_installer: assigned[0] || '', assigned_installers: assigned, confirmed_installers: [], status: 'confirmed', notes: draft.notes, customer, materials: [] };
+    setProjects(rows => existingProject ? rows.map(item => item.id === project.id ? project : item) : [project, ...rows]);
+    setInstallations(rows => [installation, ...rows]);
+    const shared=readSharedPwaDemoState();
+    const operationId=`workspace-${installation.id}`;const activityId=`activity-${operationId}`;const sharedCreatedAt=new Date().toISOString();
+    writeSharedPwaDemoPatch({customers:[...shared.customers.filter(row=>row.id!==customer.id),{id:customer.id,name:customer.name,city:customer.city,address:customer.address,phone:customer.phone,email:customer.email,label:'DEMO'}],projects:[...shared.projects.filter(row=>row.id!==project.id),{id:project.id,customerId:customer.id,name:project.name,address:customer.address,status:'scheduled',label:'DEMO'}],installations:[...shared.installations.filter(row=>row.id!==installation.id),{id:installation.id,projectId:project.id,customerId:customer.id,folio,scheduledAt:installation.scheduled_at||sharedCreatedAt,assignedTo:'Instalador DEMO',assignedInstallers:assigned,status:'scheduled',systemSummary:project.name,checklist:[{id:'access',label:'Confirmar acceso y área de trabajo',done:false},{id:'materials',label:'Verificar materiales antes de iniciar',done:false},{id:'mounting',label:'Instalar estructura y paneles',done:false}],materials:[],label:'DEMO'}],activities:[...shared.activities,{id:activityId,operationId,kind:'checklist',title:'Instalación asignada',summary:`${folio} · ${customer.name} · ${customer.city}.`,projectId:project.id,installationId:installation.id,customerId:customer.id,createdAt:sharedCreatedAt,actor:identity?.name||'Coordinación DEMO',syncState:'local',label:'DEMO'}],operations:[...shared.operations,{id:operationId,kind:'checklist',status:'local',createdAt:sharedCreatedAt,updatedAt:sharedCreatedAt,activityId}]});
+    setActivities(rows => [{ id: `demo-activity-${crypto.randomUUID()}`, kind: 'Instalación asignada DEMO', note: `${folio} · ${customer.name} · ${customer.city}`, created_by: identity?.name || 'Coordinación DEMO', created_at: new Date().toISOString() }, ...rows]);
+    setInstallationCreateOpen(false); announce(`${folio} asignada a la cuadrilla en DEMO.`);
+  }
+
+  function updateWorkspaceInstallationStatus(item:SpatialInstallCard,status:string){
+    setInstallations(rows=>rows.map(row=>row.id===item.id?{...row,status}:row));
+    setProjects(rows=>rows.map(project=>({...project,work_orders:project.work_orders.map(order=>order.id===item.id?{...order,status}:order)})));
+    const activity:Activity={id:`demo-activity-${crypto.randomUUID()}`,kind:'Etapa de instalación DEMO',note:`${item.folio||item.id} → ${status}`,created_by:identity?.name||'Coordinación DEMO',created_at:new Date().toISOString()};setActivities(rows=>[activity,...rows]);
+    const shared=readSharedPwaDemoState();if(shared.installations.some(row=>row.id===item.id)){const pwaStatus=status==='done'||status==='completed'?'complete':status==='progress'||status==='in_progress'?'in_progress':status==='cfe'||status==='cfe_in_progress'?'waiting':'scheduled';const operationId=`workspace-${item.id}-${Date.now()}`;const activityId=`activity-${operationId}`;writeSharedPwaDemoPatch({installations:shared.installations.map(row=>row.id===item.id?{...row,status:pwaStatus}:row),activities:[...shared.activities,{id:activityId,operationId,kind:'checklist',title:'Avance de instalación',summary:`Etapa actualizada a ${status} desde Workspace · DEMO.`,projectId:String(shared.installations.find(row=>row.id===item.id)?.projectId||''),installationId:item.id,createdAt:activity.created_at,actor:activity.created_by,syncState:'local',label:'DEMO'}],operations:[...shared.operations,{id:operationId,kind:'checklist',status:'local',createdAt:activity.created_at,updatedAt:activity.created_at,activityId}]});}
+    announce('La etapa de instalación se actualizó en DEMO.');
   }
 
   async function createQuote(event: FormEvent<HTMLFormElement>) {
@@ -694,6 +934,10 @@ export default function App() {
     const paymentMethod = String(form.get('payment_method') || selectedPackage.payment_methods[0] || 'Contado');
     const installationAddress = String(form.get('installation_address') || customer?.address || '');
     const installationCity = String(form.get('installation_city') || customer?.city || '');
+    if (isSpatialWorkspace) {
+      const quote: Quote = { id: `demo-quote-${crypto.randomUUID()}`, folio: `DEMO-${cancunDate().replace(/-/g, '')}-${String(quotes.length + 1).padStart(3, '0')}`, customer_id: customerId, customer, panel_count: packageCount, panel_brand: selectedPackage.panel_brand, panel_watts: selectedPackage.panel_watts, inverter, payment_method: paymentMethod, total: Number(selectedPackage.price_mxn || (selectedPackage.panel_unit_price * packageCount + selectedPackage.structure_price)), status: 'draft', pricing_approved: selectedPackage.pricing_approved, installation_city: installationCity, installation_address: installationAddress, created_at: new Date().toISOString() };
+      setQuotes(rows => [quote, ...rows]);const shared=readSharedPwaDemoState();const operationId=`workspace-${quote.id}`;const activityId=`activity-${operationId}`;writeSharedPwaDemoPatch({customers:customer?[...shared.customers.filter(row=>row.id!==customer.id),{id:customer.id,name:customer.name,city:customer.city,address:customer.address,phone:customer.phone,email:customer.email,label:'DEMO'}]:shared.customers,quotes:[...shared.quotes,{id:quote.id,customerId:quote.customer_id,projectId:undefined,customerName:customer?.name||'Cliente DEMO',city:quote.installation_city,panelCount:quote.panel_count,panelWatts:quote.panel_watts,inverter:quote.inverter,paymentMethod:quote.payment_method.toLowerCase().includes('contado')?'Contado':'Crédito',total:quote.total,status:'draft',createdAt:quote.created_at,label:'DEMO'}],activities:[...shared.activities,{id:activityId,operationId,kind:'quote',title:'Propuesta de cotización',summary:`${customer?.name||'Cliente DEMO'} · ${quote.panel_count} paneles · ${money(quote.total)} · cotización lista para revisión.`,projectId:shared.projects.find(row=>row.customerId===quote.customer_id)?.id||shared.projects[0].id,customerId:quote.customer_id,createdAt:quote.created_at,actor:identity?.name||'Ventas DEMO',syncState:'local',label:'DEMO'}],operations:[...shared.operations,{id:operationId,kind:'quote',status:'local',createdAt:quote.created_at,updatedAt:quote.created_at,activityId}]}); setQuoteOpen(false); setQuoteInitialPanelCount(null); setQuoteInitialCustomerId(''); announce(`Cotización ${quote.folio} guardada en DEMO; revisa la propuesta antes de compartirla.`); return;
+    }
     if (!accessToken) return;
     try {
       const quote = await request<Quote>('/quotes', accessToken, { method: 'POST', body: JSON.stringify({ customer_id: customerId, panel_count: packageCount, installation_address: installationAddress, installation_city: installationCity, inverter, payment_method: paymentMethod }) });
@@ -705,6 +949,7 @@ export default function App() {
     event.preventDefault(); if (!accessToken) return false;
     const form = new FormData(event.currentTarget); const inverterOptions = String(form.get('inverters') || '').split('\n').map(line => line.trim()).filter(Boolean).map(line => { const [name, price] = line.split('|').map(part => part.trim()); return { name, price_mxn: Number(price) }; });
     const payload = { panel_brand: String(form.get('panel_brand')), panel_watts: Number(form.get('panel_watts')), panel_unit_price: Number(form.get('panel_unit_price')), structure_name: String(form.get('structure_name')), structure_price: Number(form.get('structure_price')), inverter_options: inverterOptions, default_inverter: String(form.get('default_inverter')), payment_methods: form.getAll('payment_method').map(String), enabled: form.get('enabled') === 'on', approved_prices: form.get('approved_prices') === 'on' };
+    if (isSpatialWorkspace) { setCatalog(current => current ? { ...current, packages: current.packages.map(pack => pack.panel_count === item.panel_count ? { ...pack, ...payload, pricing_approved: payload.approved_prices, price_mxn: payload.panel_unit_price * item.panel_count + payload.structure_price + (inverterOptions.find(option => option.name === payload.default_inverter)?.price_mxn || 0), inverter_options: inverterOptions, system_kw: item.system_kw } : pack) } : current); announce(payload.approved_prices ? 'Paquete DEMO guardado y aprobado para nuevas propuestas.' : 'Paquete DEMO guardado como borrador pendiente de aprobación.'); return true; }
     try { await request(`/catalog/${item.panel_count}`, accessToken, { method: 'PUT', body: JSON.stringify(payload) }); await refresh(); announce(payload.approved_prices ? 'Paquete guardado y aprobado para cotizar.' : 'Paquete guardado como borrador pendiente de aprobación.'); return true; }
     catch (error) { announce(error instanceof Error ? error.message : 'No se pudo guardar el paquete.', 'error'); return false; }
   }
@@ -722,6 +967,7 @@ export default function App() {
       cash_discount_percent: Number(form.get('cash_discount_percent')),
       enabled: form.get('enabled') === 'on',
     };
+    if (isSpatialWorkspace) { setCatalog(current => current ? { ...current, promotions: current.promotions.map(promotion => promotion.panel_count === panelCount ? { ...promotion, ...payload } : promotion) } : current); announce('Promoción DEMO guardada para futuras cotizaciones.'); return true; }
     try {
       await request(`/catalog/promotions/${panelCount}`, accessToken, { method: 'PUT', body: JSON.stringify(payload) });
       const updated = await request<CatalogPayload>('/catalog', accessToken);
@@ -763,20 +1009,11 @@ export default function App() {
         return;
       }
       if (isLoginRoute) {
-        if (returnTo?.startsWith('/workspace') || returnTo?.startsWith('/crm/workspace')) {
-          if (!redirectStarted.current) {
-            redirectStarted.current = true;
-            window.location.replace(returnTo);
-          }
-          return;
-        }
-        const requestedRoute = returnTo?.startsWith('/crm/') && !returnTo.startsWith('/crm/workspace') ? parseCrmRoute(returnTo) : { view: 'inicio' as View, inventorySection: 'dashboard' as InventorySection, accountingSection: 'balance' as AccountingSection };
-        const destinationView = allowedViews.includes(requestedRoute.view) ? requestedRoute.view : (allowedViews[0] || 'inicio');
-        const destination = spatialRoute(viewSpatialModules[destinationView] || 'inicio', requestedRoute.inventorySection, requestedRoute.accountingSection);
         if (!redirectStarted.current) {
           redirectStarted.current = true;
-          window.location.replace(destination);
+          window.location.replace(spatialRoute('inicio', 'dashboard', 'balance'));
         }
+        return;
       }
       return;
     }
@@ -790,9 +1027,18 @@ export default function App() {
             : '';
       window.history.replaceState(null, '', `/workspace/login${nextReturnTo}`);
     }
-  }, [accessToken, allowedViews, authLoading, can, clientAccount, identity, isLoginRoute, returnTo, routePath]);
+  }, [accessToken, allowedViews, authLoading, can, clientAccount, identity, isLoginRoute, routePath]);
 
-  if (authLoading) return <div className="login-screen"><section className="login-card">Cargando sesión…</section></div>;
+  if (authLoading) return <main className="workspace-login">
+    <a className="workspace-login-brand" href="/" aria-label="ArcoEnergy, sitio principal"><span className="workspace-login-mark" aria-hidden="true"><i/><i/><i/></span><span><b>ArcoEnergy</b><small>WORKSPACE OPERATIVO</small></span></a>
+    <section className="workspace-login-card workspace-login-loading" role="status" aria-live="polite">
+      <div className="workspace-login-kicker"><i/> SESIÓN</div>
+      <h1>Abriendo workspace</h1>
+      <p className="workspace-login-intro">Comprobando tu acceso guardado en este dispositivo.</p>
+      <span className="workspace-login-loading-spinner" aria-hidden="true" />
+    </section>
+    <small className="workspace-login-caption">ARCOENERGY · OPERACIÓN SOLAR</small>
+  </main>;
   if (!identity || !accessToken) {
     return <LoginScreen />;
   }
@@ -843,14 +1089,39 @@ export default function App() {
     return [project.id, { revenue, expenses: projectExpenses, result: revenue - projectExpenses }];
   }));
   const workspaceActivities = [
+    ...openReceivables.filter(item=>item.due_date.slice(0,10)<=tomorrowDate).sort((a,b)=>a.due_date.localeCompare(b.due_date)).slice(0,2).map(item=>({id:`receivable-${item.id}`,title:item.status==='overdue'?'Cobranza vencida':'Pago próximo',detail:`${item.customer?.name||'Cliente'} · saldo DEMO ${money(Number(item.balance))} · ${item.due_date.slice(0,10)}`,actionLabel:'Abrir cobranza',tone:'amber' as const,needsApproval:false})),
     ...followups.filter(item => !item.done).sort((a, b) => a.due_date.localeCompare(b.due_date)).slice(0, 3).map(item => ({ id: `followup-${item.id}`, title: 'Seguimiento pendiente', detail: `${item.customer?.name || 'Cliente'} · ${item.note || `Programado para ${item.due_date}`}`, actionLabel: 'Abrir cliente', tone: 'blue' as const, needsApproval: false })),
+    ...activeInstallations.filter(item=>(item.materials||[]).some(material=>Number(material.shortage_quantity)>0)).slice(0,2).map(item=>({id:`installation-shortage-${item.id}`,title:'Falta material',detail:`${item.project?.name||item.folio||'Instalación'} · ${item.customer?.city||'Ubicación pendiente'}`,actionLabel:'Revisar materiales',tone:'amber' as const,needsApproval:true})),
+    ...activeInstallations.filter(item=>!(item.assigned_installers?.length||item.lead_installer)).slice(0,1).map(item=>({id:`installation-unassigned-${item.id}`,title:'Instalación sin responsable',detail:`${item.project?.name||item.folio||'Instalación'} · ${item.customer?.name||'Cliente'}`,actionLabel:'Asignar cuadrilla',tone:'blue' as const,needsApproval:true})),
     ...openQuotes.filter(item => item.status === 'draft').slice(0, 2).map(item => ({ id: `quote-${item.id}`, title: 'Cotización por revisar', detail: `${item.customer?.name || 'Cliente'} · ${item.folio}`, actionLabel: 'Revisar propuesta', tone: 'amber' as const, needsApproval: true })),
+    ...expenses.filter(item=>!item.receipt_available&&!item.reversal_of_id).slice(0,1).map(item=>({id:`expense-receipt-${item.id}`,title:'Comprobante pendiente',detail:`${item.project_customer||'Gasto operativo'} · ${money(Number(item.amount))} DEMO`,actionLabel:'Revisar gasto',tone:'blue' as const,needsApproval:false})),
   ].slice(0, 4);
   const agendaEvents: SpatialCalendarEvent[] = [
     ...followups.filter(item => !item.done).map(item => ({ id: `followup-${item.id}`, type: 'seguimiento' as const, title: item.customer?.name || 'Seguimiento a cliente', date: item.due_date.slice(0, 10), detail: item.note || `Responsable: ${item.assigned_to || 'Sin asignar'}`, status: item.assigned_to || 'Pendiente' })),
     ...installations.filter(item => item.scheduled_at).map(item => ({ id: `installation-${item.id}`, type: 'instalacion' as const, title: item.project?.name || item.folio || 'Instalación', date: (item.scheduled_at || '').slice(0, 10), detail: `${item.customer?.name || 'Cliente'} · ${item.customer?.city || item.customer?.address || 'Ubicación pendiente'}`, status: item.status })),
     ...openReceivables.map(item => ({ id: `receivable-${item.id}`, type: 'cobranza' as const, title: item.customer?.name || customers.find(customer => customer.id === item.customer_id)?.name || 'Cobranza', date: item.due_date.slice(0, 10), detail: `Saldo ${money(Number(item.balance))} · Cuota ${item.installment_number}`, status: item.status === 'overdue' ? 'Vencido' : 'Pendiente' })),
   ];
+  const showOwnerSummary = workspaceDemoProfile ? ['owner','accountant'].includes(workspaceDemoProfile) : (can('accounts:read') || Boolean(identity?.roles.some(role => ['admin', 'administrador', 'owner', 'propietario', 'propietaria', 'dueno', 'dueño'].includes(role))));
+  const currentMonthKey = todayDate.slice(0, 7);
+  const demoCardDate = (days: number) => { const date = new Date(`${todayDate}T12:00:00Z`); date.setUTCDate(date.getUTCDate() + days); return date.toISOString().slice(0, 10); };
+  const demoCreditCards = [
+    { id: 'demo-card-visa-4432', name: 'Visa negocio · DEMO 4432', available: 31800, inUse: 64200, msi: 28400, nextPaymentDate: demoCardDate(8) },
+    { id: 'demo-card-mastercard-0187', name: 'Mastercard empresa · DEMO 0187', available: 14700, inUse: 27300, msi: 12600, nextPaymentDate: demoCardDate(17) },
+  ];
+  const availableInventoryUnits = inventory.reduce((sum, item) => sum + Math.max(0, Number(item.available_quantity ?? Number(item.quantity) - Number(item.reserved_quantity || 0))), 0);
+  const inventoryValue = inventory.reduce((sum, item) => sum + Number(item.unit_cost || 0) * Number(item.quantity || 0), 0);
+  const purchasedThisMonth = purchases.filter(item => item.purchase_date?.startsWith(currentMonthKey)).reduce((sum, item) => sum + Number(item.total || 0), 0);
+  const operationExpensesThisMonth = expenses.filter(item => item.occurred_on?.startsWith(currentMonthKey) && item.expense_type !== 'unclassified' && !item.reversal_of_id).reduce((sum, item) => sum + Number(item.amount || 0), 0);
+  const homeFinancialSummary = showOwnerSummary ? [
+    { id: 'accounts', label: 'Efectivo y débito', value: money(accounts.reduce((sum, item) => sum + Number(item.current_balance || 0), 0)), detail: `${accounts.length} cuentas DEMO`, icon: '⇄' },
+    { id: 'receivables', label: 'Clientes por cobrar', value: money(openReceivables.reduce((sum, item) => sum + Number(item.balance || 0), 0)), detail: `${openReceivables.length} saldos abiertos`, icon: '$' },
+    { id: 'cards', label: 'Deuda en tarjetas', value: money(demoCreditCards.reduce((sum, card) => sum + card.inUse, 0)), detail: `${money(demoCreditCards.reduce((sum, card) => sum + card.msi, 0))} MSI · pago ${new Date(`${demoCreditCards[0].nextPaymentDate}T12:00:00`).toLocaleDateString('es-MX',{day:'numeric',month:'short'})}`, icon: '▤' },
+    { id: 'inventory', label: 'Almacén disponible', value: `${availableInventoryUnits.toLocaleString('es-MX')} unidades`, detail: `Valor DEMO ${money(inventoryValue)}`, icon: '▦' },
+    { id: 'purchases', label: 'Compra de inventario', value: money(purchasedThisMonth), detail: 'Compras de este mes · DEMO', icon: '↘' },
+    { id: 'expenses', label: 'Gastos de operación', value: money(operationExpensesThisMonth), detail: 'Registrados este mes · DEMO', icon: '−' },
+    { id: 'vat-charged', label: 'IVA trasladado cobrado', value: 'Criterio por validar', detail: 'Sin cálculo fiscal aprobado', icon: '＋' },
+    { id: 'vat-creditable', label: 'IVA acreditable facturado', value: 'Criterio por validar', detail: 'Revisión contable pendiente', icon: '✓' },
+  ] : undefined;
   const financialReportOnly = view === 'contabilidad' && ['balance', 'income', 'cash'].includes(accountingSection);
   const contentOnly = financialReportOnly || view === 'cobranza';
   return <div className={`crm-app ${isSpatialWorkspace ? 'spatial-app' : ''}`}>
@@ -886,7 +1157,7 @@ export default function App() {
       <div className="account-chip"><span>{initials(identity.name || identity.email || 'AE')}</span><div><b>{identity.name}</b><small>{roleLabel[identity?.roles[0] || ''] || identity.email}</small></div><button title="Cerrar sesión" onClick={async () => { clearAgentChat(`arcoenergy-agent:${identity.user_id}`); await logout(); window.location.replace('/workspace/login'); }}>↗</button></div>
     </aside>}
 
-    <SpatialWorkspace enabled={isSpatialWorkspace} activeModule={viewSpatialModules[view] || 'inicio'} permissions={new Set(identity.permissions)} availableModules={allowedSpatialModules} onSelectModule={selectSpatialModule} agentOpen={agentOpen} onAgentOpenChange={setAgentOpen} title={title[view]}>
+    <SpatialWorkspace enabled={isSpatialWorkspace} activeModule={viewSpatialModules[view] || 'inicio'} permissions={new Set(isSpatialWorkspace&&workspaceDemoProfile?workspaceDemoProfilePermissions[workspaceDemoProfile]:identity.permissions)} availableModules={allowedSpatialModules} onSelectModule={selectSpatialModule} agentOpen={agentOpen} onAgentOpenChange={setAgentOpen} title={title[view]} demoProfile={workspaceDemoProfile} onDemoProfileChange={selectWorkspaceDemoProfile}>
     <div className={`crm-workspace ${agentOpen && !isSpatialWorkspace ? 'with-agent' : ''}`}>
     {agentOpen && !isSpatialWorkspace && <aside className="agent-panel" aria-label="Asistente de IA">
       <div className="agent-panel-head"><div><span className="agent-spark">✦</span><div><b>ArcoEnergy - AI</b><small>Consultas y acciones con confirmación</small></div></div><button onClick={() => setAgentOpen(false)} aria-label="Cerrar asistente">×</button></div>
@@ -913,7 +1184,9 @@ export default function App() {
           name="Arcoenergy"
           quotes={{ openCount: openQuotes.length, openAmount: openQuotes.reduce((sum, item) => sum + Number(item.total || 0), 0), items: openQuotes.map(item => ({ id: item.id, customerName: item.customer?.name || 'Cliente', city: item.installation_city, description: `${item.panel_count} paneles · ${item.panel_brand} ${item.panel_watts} W`, amount: Number(item.total), status: item.status, folio: item.folio, createdAt: item.created_at })), loading }}
           operations={{ activeInstallations: activeInstallations.length, inProgress: upcomingInstallations.filter(item => item.inProgress).length, dueToday: upcomingInstallations.filter(item => item.scheduledDay === todayDate).length, dueTomorrow: upcomingInstallations.filter(item => item.scheduledDay === tomorrowDate).length, todayDate, tomorrowDate, upcoming: upcomingInstallations, loading }}
-          showOperations={can('team:manage') || Boolean(identity?.roles.some(role => ['admin', 'administrador', 'owner', 'propietario', 'propietaria', 'dueno', 'dueño'].includes(role)))}
+          showOperations={workspaceDemoProfile ? ['owner','coordinator','installer'].includes(workspaceDemoProfile) : (can('team:manage') || Boolean(identity?.roles.some(role => ['admin', 'administrador', 'owner', 'propietario', 'propietaria', 'dueno', 'dueño'].includes(role))))}
+          financialSummary={homeFinancialSummary}
+          onOpenFinancialSummary={metric => navigateView(({accounts:'cuentas',receivables:'cobranza',cards:'cuentas',inventory:'inventario',purchases:'compras',expenses:'gastos','vat-charged':'contabilidad','vat-creditable':'contabilidad'} as Record<string,View>)[metric] || 'inicio')}
           agentActivity={workspaceActivities}
           agentActivityLoading={loading}
           agenticQuoteSlot={can('quotes:write') ? <AgenticQuoteView key={`new-${agenticQuoteSession}`} accessToken={accessToken || ''} persistenceKey={`arcoenergy-cotizador:${identity.user_id}`} freshSessionId={String(agenticQuoteSession)} historyQuotes={openQuotes.map(item=>({id:item.id,customer_name:item.customer?.name||'Cliente',panel_count:item.panel_count,total:Number(item.total),status:item.status,created_at:item.created_at,installation_city:item.installation_city}))} onResumeQuote={quoteId=>{setAgenticQuoteOpen(false);setResumeQuoteId(quoteId);navigateView('cotizaciones');}} packages={catalog?.packages || []} promotions={catalog?.promotions || []} onActivityChange={setQuoteActivity} onContinue={result => { const extractedName=String(result.extracted.customer_name||'').trim().toLocaleLowerCase('es-MX');const matchedCustomer=customers.find(customer=>customer.name.trim().toLocaleLowerCase('es-MX')===extractedName);setAgenticQuoteOpen(false);setQuoteInitialCustomerId(matchedCustomer?.id||'');setQuoteInitialPanelCount(result.panel_count || null);setQuoteOpen(true); }} /> : undefined}
@@ -927,7 +1200,7 @@ export default function App() {
           onOpenInstallations={() => navigateView('instalaciones')}
           onOpenAgentActivity={() => setAgentOpen(true)}
           onSelectInstallation={() => navigateView('instalaciones')}
-          onAgentAction={item => { const followup = followups.find(value => `followup-${value.id}` === item.id); if (followup?.customer) setSelectedCustomer(followup.customer); else navigateView('cotizaciones'); }}
+          onAgentAction={item => { const followup = followups.find(value => `followup-${value.id}` === item.id); if (followup?.customer) { setSelectedCustomer(followup.customer); return; } if (item.id.startsWith('receivable-')) { navigateView('cobranza'); return; } if (item.id.startsWith('installation-')) { navigateView('instalaciones'); return; } if (item.id.startsWith('expense-')) { navigateView('gastos'); return; } navigateView('cotizaciones'); }}
         />}
         {view === 'inicio' && !isSpatialWorkspace && <DashboardView sales={sales} quotes={quotes} receivables={receivables} installations={installations}/>}
         {view === 'clientes' && isSpatialWorkspace ? <SpatialClientsView
@@ -959,20 +1232,19 @@ export default function App() {
           <QuotesView quotes={quotes} packages={catalog?.packages || []} promotions={catalog?.promotions || []} onCreate={panelCount => { setQuoteInitialPanelCount(panelCount ?? null); setQuoteInitialCustomerId(''); setQuoteOpen(true); }} onDownload={downloadQuote} onShare={shareQuote} shareBusyId={quoteShareBusyId} onMarkSent={markQuoteSent} onAccept={acceptQuote} canWrite={can('quotes:write')} />
         </>}
         {view === 'ventas' && isSpatialWorkspace ? <>
-          <SpatialSalesView items={sales.map(item => ({ id: item.id, folio: item.folio, customer_name: item.customer?.name || 'Cliente', quote_folio: item.quote?.folio, installation_folio: item.installation?.folio || undefined, installation_name: item.installation?.project?.name || item.installation?.project?.code, sale_type: item.sale_type, total: Number(item.total), payment_method: item.quote?.payment_method, created_at: item.created_at, installment_count: item.installment_count, materials: item.materials, can_reverse: item.can_reverse, correction: item.correction ? { reason: item.correction.reason, amount: Number(item.correction.amount) } : null }))} loading={loading} canWrite={can('sales:write')} onCreate={() => setSalesCreateSignal(value => value + 1)} onOpen={item => { const sale = sales.find(row => row.id === item.id); if (sale) setSelectedSale(sale); }} onDownload={item => { const sale = sales.find(row => row.id === item.id); const quote = sale && quotes.find(row => row.id === sale.quote_id); if (quote) void downloadQuote(quote); else announce('Esta venta no tiene una cotización descargable vinculada.', 'info'); }} onCorrection={item => { const sale = sales.find(row => row.id === item.id); if (sale) setSaleCorrectionRequest(previous => ({ sale, nonce: (previous?.nonce || 0) + 1 })); }} />
-          <SalesView items={sales} quotes={quotes} inventory={inventory} installers={installers} accounts={accounts} canWrite={can('sales:write')} token={accessToken || ''} onItems={setSales} onAccounts={setAccounts} onInventory={setInventory} onRefresh={refresh} announce={announce} hideHistory createSignal={salesCreateSignal} correctionRequest={saleCorrectionRequest} />
+          <SpatialSalesView items={sales.map(item => ({ id: item.id, folio: item.folio, customer_name: item.customer?.name || 'Cliente', quote_folio: item.quote?.folio, installation_folio: item.installation?.folio || undefined, installation_name: item.installation?.project?.name || item.installation?.project?.code, sale_type: item.sale_type, total: Number(item.total), payment_method: item.quote?.payment_method, created_at: item.created_at, installment_count: item.installment_count, materials: item.materials, can_reverse: false, correction: item.correction ? { reason: item.correction.reason, amount: Number(item.correction.amount) } : null }))} loading={loading} canWrite={false} onCreate={() => announce('Las ventas de esta prueba están precargadas como casos DEMO.')} onOpen={item => { const sale = sales.find(row => row.id === item.id); if (sale) setSelectedSale(sale); }} onDownload={item => { const sale = sales.find(row => row.id === item.id); const quote = sale && quotes.find(row => row.id === sale.quote_id); if (quote) void downloadQuote(quote); else announce('PDF DEMO de esta venta no disponible; consulta la cotización vinculada.', 'info'); }} onCorrection={() => announce('Las correcciones de venta están fuera de este escenario de usability testing.','info')} />
           {selectedSale && <SpatialEntityModal entity={{id:selectedSale.id,kind:'Venta',title:selectedSale.customer?.name||'Cliente',subtitle:selectedSale.folio,status:selectedSale.sale_type==='credit'?'A crédito':'Contado',fields:[{label:'Total',value:money(Number(selectedSale.total))},{label:'Cotización',value:selectedSale.quote?.folio||'Sin cotización vinculada'},{label:'Orden de trabajo',value:`${selectedSale.installation?.folio||'Sin folio'} · ${selectedSale.installation?.project?.name||selectedSale.installation?.project?.code||'Proyecto pendiente'}`},{label:'Instalación',value:selectedSale.installation?.scheduled_at?new Date(selectedSale.installation.scheduled_at).toLocaleString('es-MX',{dateStyle:'medium',timeStyle:'short'}):'Fecha pendiente'},{label:'Cuadrilla',value:selectedSale.installation?.assigned_installers?.join(', ')||selectedSale.installation?.lead_installer||'Por asignar'},{label:'Cuotas',value:selectedSale.installment_count?`${selectedSale.installment_count} cuotas`:'Pago único'}]}} onClose={()=>setSelectedSale(null)}><section><h3>Materiales</h3>{selectedSale.materials.length?selectedSale.materials.map(item=><p key={item.id}>{item.item_name} × {item.quantity}</p>):<p>Sin materiales vinculados.</p>}{selectedSale.correction&&<p>Corrección: {selectedSale.correction.reason} · {money(Number(selectedSale.correction.amount))}</p>}</section></SpatialEntityModal>}
         </> : view === 'ventas' && <SalesView items={sales} quotes={quotes} inventory={inventory} installers={installers} accounts={accounts} canWrite={can('sales:write')} token={accessToken || ''} onItems={setSales} onAccounts={setAccounts} onInventory={setInventory} onRefresh={refresh} announce={announce} />}
-        {view === 'seguimientos' && isSpatialWorkspace ? <SpatialFollowupsView items={followups.map(item=>({id:item.id,customer_id:item.customer_id,customer_name:item.customer?.name||'Cliente',customer_city:item.customer?.city,due_date:item.due_date.slice(0,10),note:item.note,done:item.done,assigned_to:item.assigned_to}))} loading={loading} onComplete={item=>{const original=followups.find(row=>row.id===item.id);if(original)void completeFollowup(original);}} onCustomer={id=>setSelectedCustomer(customers.find(customer=>customer.id===id)||null)} pushActive={followupPushActive} pushSupported={'Notification' in window&&'serviceWorker' in navigator&&'PushManager' in window} onTogglePush={()=>void toggleFollowupPush()} /> : view === 'seguimientos' && <FollowupsView items={followups} onComplete={completeFollowup} onCustomer={setSelectedCustomer} pushActive={followupPushActive} onTogglePush={()=>void toggleFollowupPush()} pushSupported={'Notification' in window && 'serviceWorker' in navigator && 'PushManager' in window} />}
-        {view === 'proyectos' && isSpatialWorkspace ? <><SpatialProjectsView items={projects.map(item=>({id:item.id,code:item.code,name:item.name,notes:item.notes,created_at:item.created_at,status:item.status,customer:item.customer?{name:item.customer.name,city:item.customer.city}:undefined,work_orders:item.work_orders}))} economics={spatialProjectEconomics} canCreate={can('installations:write')} onCreate={()=>setProjectCreateOpen(true)} onOpenProject={item=>setSelectedSpatialProject(projects.find(project=>project.id===item.id)||null)} />{projectCreateOpen&&<SpatialProjectCreateDialog customers={customers} token={accessToken||''} onClose={()=>setProjectCreateOpen(false)} onRefresh={refresh} announce={announce}/ >}{selectedSpatialProject&&<Modal title={selectedSpatialProject.name} subtitle={`${selectedSpatialProject.code} · ${selectedSpatialProject.customer?.name||'Cliente pendiente'}`} onClose={()=>setSelectedSpatialProject(null)} wide><div className="sale-detail-spatial"><p>{selectedSpatialProject.notes||'Sin notas para este proyecto.'}</p><h3>Órdenes de trabajo · {selectedSpatialProject.work_orders.length}</h3>{selectedSpatialProject.work_orders.length?selectedSpatialProject.work_orders.map(order=><p key={order.id}><b>{order.folio||'Orden'}</b> · {order.status} · {order.scheduled_at?new Date(order.scheduled_at).toLocaleString('es-MX'):'Sin fecha'}</p>):<p>Este proyecto todavía no tiene órdenes asociadas.</p>}<h3>Actividad relacionada</h3><p>{sales.filter(sale=>sale.installation?.project_id===selectedSpatialProject.id).length} ventas · {expenses.filter(expense=>expense.project_id===selectedSpatialProject.id).length} gastos registrados</p></div></Modal>}</> : view === 'proyectos' && <ProjectsView items={projects} customers={customers} canWrite={can('installations:write')} token={accessToken || ''} onRefresh={refresh} announce={announce} />}
-        {view === 'instalaciones' && isSpatialWorkspace ? <SpatialAgendaView items={installations.map(item => ({ id:item.id, folio:item.folio, scheduled_at:item.scheduled_at, status:item.status, notes:item.notes, lead_installer:item.lead_installer, assigned_installers:item.assigned_installers, customer:item.customer?{name:item.customer.name,city:item.customer.city,address:item.customer.address}:undefined, project:item.project?{code:item.project.code,name:item.project.name}:undefined, materials:item.materials?.map(material=>({id:material.id,item_name:material.item_name,requested_quantity:material.requested_quantity,consumed_quantity:material.consumed_quantity,shortage_quantity:material.shortage_quantity})) }))} canWrite={can('installations:write')} onCreate={()=>setInstallationCreateOpen(true)} onStatusChange={async (item:SpatialInstallCard,status)=>{try{await request(`/installations/${item.id}/status`,accessToken||'',{method:'PATCH',body:JSON.stringify({status})});await refresh();announce('La etapa de la instalación se actualizó.')}catch(error){announce(error instanceof Error?error.message:'No se pudo cambiar la etapa.','error')}}} /> : view === 'instalaciones' && <InstallationsView items={installations} projects={projects} customers={customers} team={team} canWrite={can('installations:write')} token={accessToken || ''} onRefresh={refresh} announce={announce} />}
-        {view === 'inventario' && isSpatialWorkspace && inventorySection==='dashboard' ? <SpatialOperationsView items={inventory.map(item=>({id:item.id,code:item.barcode,name:item.name,category:item.category,subcategory:item.subcategory,unit:item.unit,quantity:item.quantity,available_quantity:item.available_quantity,minimum_quantity:item.minimum_quantity,unit_cost:item.unit_cost,active:true}))} movements={inventoryMovements.map(item=>({id:item.id,folio:(item as any).folio,item_name:item.item_name,signed_quantity:item.signed_quantity,unit:item.unit,movement_type:item.movement_type,created_at:item.created_at,created_by:item.created_by,reason:item.reason}))} packages={catalog?.packages||[]} promotions={catalog?.promotions||[]} canReadCosts={can('inventory:costs:read')||can('inventory:manage')} canManageInventory={can('inventory:manage')} canManageCatalog={can('quotes:write')} onInventoryAction={action=>{const section:Record<string,InventorySection>={product:'catalog',entry:'entries',exit:'exits',kardex:'kardex',reports:'reports',settings:'settings'};selectInventorySection(section[action]||'dashboard')}} onEditPackage={()=>navigateView('catalogo')} onEditPromotion={()=>navigateView('catalogo')} /> : view === 'inventario' && <InventoryModuleView spatial={isSpatialWorkspace} activeSection={inventorySection} onSectionChange={selectInventorySection} items={inventory} suppliers={suppliers.map(({id,name,active})=>({id,name,active}))} installations={installations} canManage={can('inventory:manage')} canIssue={can('inventory:issue')} canReadCosts={can('inventory:costs:read') || can('inventory:manage')} canManageUsers={can('team:manage')} canReadSuppliers={can('suppliers:read')} canReadProjects={can('installations:read')} token={accessToken || ''} onRefresh={refresh} onNavigate={navigateView} announce={announce} />}
+        {view === 'seguimientos' && isSpatialWorkspace ? <SpatialFollowupsView items={followups.map(item=>({id:item.id,customer_id:item.customer_id,customer_name:item.customer?.name||'Cliente',customer_city:item.customer?.city,due_date:item.due_date.slice(0,10),note:item.note,done:item.done,assigned_to:item.assigned_to}))} loading={loading} onComplete={item=>{const original=followups.find(row=>row.id===item.id);if(original)void completeFollowup(original);}} onCustomer={id=>setSelectedCustomer(customers.find(customer=>customer.id===id)||null)} customers={customers.map(customer=>({id:customer.id,name:customer.name,city:customer.city}))} onSchedule={saveWorkspaceFollowup} pushActive={false} pushSupported={false} /> : view === 'seguimientos' && <FollowupsView items={followups} onComplete={completeFollowup} onCustomer={setSelectedCustomer} pushActive={followupPushActive} onTogglePush={()=>void toggleFollowupPush()} pushSupported={'Notification' in window && 'serviceWorker' in navigator && 'PushManager' in window} />}
+        {view === 'proyectos' && isSpatialWorkspace ? <><SpatialProjectsView items={projects.map(item=>({id:item.id,code:item.code,name:item.name,notes:item.notes,created_at:item.created_at,status:item.status,customer:item.customer?{name:item.customer.name,city:item.customer.city}:undefined,work_orders:item.work_orders}))} economics={spatialProjectEconomics} canReadCosts={can('accounts:read')||can('reports:read')} canCreate={can('installations:write')} onCreate={()=>setProjectCreateOpen(true)} onOpenProject={item=>setSelectedSpatialProject(projects.find(project=>project.id===item.id)||null)} />{projectCreateOpen&&<SpatialProjectCreateDialog customers={customers} demoMode={isSpatialWorkspace} onCreate={(customerId,name,notes)=>{const customer=customers.find(item=>item.id===customerId);if(!customer){announce('Selecciona un cliente DEMO.','error');return;}const project:Project={id:`demo-project-${crypto.randomUUID()}`,code:`DEMO-P-${String(projects.length+1).padStart(3,'0')}`,customer_id:customer.id,name,notes,created_at:new Date().toISOString(),customer,work_orders:[],status:'planning'};setProjects(rows=>[project,...rows]);setProjectCreateOpen(false);announce(`${project.code} creado en DEMO.`);}} onClose={()=>setProjectCreateOpen(false)} announce={announce}/ >}{selectedSpatialProject&&<Modal title={selectedSpatialProject.name} subtitle={`${selectedSpatialProject.code} · ${selectedSpatialProject.customer?.name||'Cliente pendiente'}`} onClose={()=>setSelectedSpatialProject(null)} wide><div className="sale-detail-spatial"><p>{selectedSpatialProject.notes||'Sin notas para este proyecto.'}</p><h3>Órdenes de trabajo · {selectedSpatialProject.work_orders.length}</h3>{selectedSpatialProject.work_orders.length?selectedSpatialProject.work_orders.map(order=><p key={order.id}><b>{order.folio||'Orden'}</b> · {order.status} · {order.scheduled_at?new Date(order.scheduled_at).toLocaleString('es-MX'):'Sin fecha'}</p>):<p>Este proyecto todavía no tiene órdenes asociadas.</p>}<h3>Actividad relacionada</h3><p>{sales.filter(sale=>sale.installation?.project_id===selectedSpatialProject.id).length} ventas · {expenses.filter(expense=>expense.project_id===selectedSpatialProject.id).length} gastos registrados</p></div></Modal>}</> : view === 'proyectos' && <ProjectsView items={projects} customers={customers} canWrite={can('installations:write')} token={accessToken || ''} onRefresh={refresh} announce={announce} />}
+        {view === 'instalaciones' && isSpatialWorkspace ? <SpatialAgendaView items={installations.map(item => ({ id:item.id, folio:item.folio, scheduled_at:item.scheduled_at, status:item.status, notes:item.notes, lead_installer:item.lead_installer, assigned_installers:item.assigned_installers, customer:item.customer?{name:item.customer.name,city:item.customer.city,address:item.customer.address}:undefined, project:item.project?{code:item.project.code,name:item.project.name}:undefined, materials:item.materials?.map(material=>({id:material.id,item_name:material.item_name,requested_quantity:material.requested_quantity,consumed_quantity:material.consumed_quantity,shortage_quantity:material.shortage_quantity})) }))} canWrite={can('installations:write')} onCreate={()=>setInstallationCreateOpen(true)} onStatusChange={updateWorkspaceInstallationStatus} /> : view === 'instalaciones' && <InstallationsView items={installations} projects={projects} customers={customers} team={team} canWrite={can('installations:write')} token={accessToken || ''} onRefresh={refresh} announce={announce} />}
+        {view === 'inventario' && isSpatialWorkspace && inventorySection==='dashboard' ? <SpatialOperationsView items={inventory.map(item=>({id:item.id,code:item.barcode,name:item.name,category:item.category,subcategory:item.subcategory,unit:item.unit,quantity:item.quantity,available_quantity:item.available_quantity,minimum_quantity:item.minimum_quantity,unit_cost:item.unit_cost,active:true}))} movements={inventoryMovements.map(item=>({id:item.id,folio:(item as any).folio,item_name:item.item_name,signed_quantity:item.signed_quantity,unit:item.unit,movement_type:item.movement_type,created_at:item.created_at,created_by:item.created_by,reason:item.reason}))} packages={catalog?.packages||[]} promotions={catalog?.promotions||[]} canReadCosts={can('inventory:costs:read')||can('inventory:manage')} canManageInventory={can('inventory:manage')} canIssueInventory={can('inventory:issue')} canManageCatalog={can('quotes:write')} onInventoryAction={action=>{const section:Record<string,InventorySection>={product:'catalog',entry:'entries',exit:'exits',kardex:'kardex',reports:'reports',settings:'settings'};selectInventorySection(section[action]||'dashboard')}} onEditPackage={()=>navigateView('catalogo')} onEditPromotion={()=>navigateView('catalogo')} /> : view === 'inventario' && <InventoryModuleView spatial={isSpatialWorkspace} demoMode={isSpatialWorkspace} activeSection={inventorySection} onSectionChange={selectInventorySection} items={inventory} initialMovements={inventoryMovements} onItems={rows=>{const normalized=rows.map(item=>({...item,unit_cost:Number(item.unit_cost||0)}));setInventory(normalized);if(isSpatialWorkspace)syncWorkspaceInventoryToPwaDemo(normalized);}} onMovements={rows=>{const normalized=rows.map(item=>({...item,quantity:item.quantity,signed_quantity:item.signed_quantity,unit_cost:item.unit_cost??null}));setInventoryMovements(normalized);const movement=normalized[0];if(isSpatialWorkspace&&movement?.movement_type==='project_exit'&&movement.installation_id)recordWorkspaceInventoryExitInPwaDemo({...movement,installation_id:String(movement.installation_id)});}} suppliers={suppliers.map(({id,name,active})=>({id,name,active}))} installations={installations} canManage={can('inventory:manage')} canIssue={can('inventory:issue')} canReadCosts={can('inventory:costs:read') || can('inventory:manage')} canManageUsers={can('team:manage')} canReadSuppliers={can('suppliers:read')} canReadProjects={can('installations:read')} token={accessToken || ''} onRefresh={refresh} onNavigate={navigateView} announce={announce} />}
         {view === 'gastos' && <ExpensesView items={expenses} installations={installations} projects={projects} accounts={accounts} canWrite={can('expenses:write')} canCorrect={can('expenses:write') && !identity.roles.includes('instalador')} createOpen={expenseCreateOpen} setCreateOpen={setExpenseCreateOpen} onSubmit={createExpense} onReverse={reverseExpense} onDownloadReceipt={downloadExpenseReceipt} pendingReceipt={pendingExpenseReceipt} onRetryReceipt={()=>pendingExpenseReceipt&&void attachExpenseReceipt(pendingExpenseReceipt.expense,pendingExpenseReceipt.file)} spatial={isSpatialWorkspace} />}
-        {view === 'cobranza' && <ReceivablesView items={receivables} customers={customers} quotes={quotes} accounts={accounts} canWrite={can('receivables:write')} token={accessToken || ''} onItems={setReceivables} onAccounts={setAccounts} announce={announce} spatial={isSpatialWorkspace} />}
-        {view === 'cuentas' && (isSpatialWorkspace ? <SpatialCashAccountsView><AccountsView accounts={accounts} selectedId={selectedAccountId} onSelect={setSelectedAccountId} movements={accountMovements} canManage={can('accounts:manage')} canWrite={can('accounts:write')} onCreateAccount={createAccount} onCreateMovement={createCashMovement} onTransfer={transferCash} onReverse={reverseCashMovement} /></SpatialCashAccountsView> : <AccountsView accounts={accounts} selectedId={selectedAccountId} onSelect={setSelectedAccountId} movements={accountMovements} canManage={can('accounts:manage')} canWrite={can('accounts:write')} onCreateAccount={createAccount} onCreateMovement={createCashMovement} onTransfer={transferCash} onReverse={reverseCashMovement} />)}
-        {view === 'contabilidad' && (isSpatialWorkspace ? <SpatialAccountingView activeSection={accountingSection} onSectionChange={selectAccountingSection} periodLabel={cancunDate().slice(0,7)}><AccountingView activeSection={accountingSection} token={accessToken || ''} customers={customers} suppliers={suppliers} projects={projects} financialAccounts={accounts} canManage={can('accounts:manage')} canWrite={can('accounts:write')} announce={announce} /></SpatialAccountingView> : <AccountingView activeSection={accountingSection} token={accessToken || ''} customers={customers} suppliers={suppliers} projects={projects} financialAccounts={accounts} canManage={can('accounts:manage')} canWrite={can('accounts:write')} announce={announce} />)}
+        {view === 'cobranza' && (isSpatialWorkspace ? <SpatialReceivablesView items={receivables.map(item=>({id:item.id,customerId:item.customer_id,customerName:item.customer?.name||customers.find(customer=>customer.id===item.customer_id)?.name||'Cliente DEMO',dueDate:item.due_date.slice(0,10),amount:Number(item.amount),balance:Number(item.balance),installmentNumber:item.installment_number,status:item.status,paymentMethod:item.payment_method}))} customers={customers.map(customer=>({id:customer.id,name:customer.name,city:customer.city,phone:customer.phone}))} canWrite={can('receivables:write')} onMovements={()=>navigateView('cuentas')} onDetails={id=>setSelectedCustomer(customers.find(customer=>customer.id===id)||null)} onRegisterPayment={setWorkspacePaymentReceivable} onPrepareReminder={(receivable,message,details)=>setActivities(rows=>[{id:`demo-activity-${crypto.randomUUID()}`,kind:'Recordatorio DEMO preparado',note:`${receivable.customerName} · ${details.channel} · ${details.scheduledDate} · ${message}`,created_by:identity?.name||'Cobranza DEMO',created_at:new Date().toISOString()},...rows])} /> : <ReceivablesView items={receivables} customers={customers} quotes={quotes} accounts={accounts} canWrite={can('receivables:write')} token={accessToken || ''} onItems={setReceivables} onAccounts={setAccounts} announce={announce} />)}
+        {view === 'cuentas' && (isSpatialWorkspace ? <SpatialCashAccountsView demoCards={demoCreditCards}><AccountsView accounts={accounts} selectedId={selectedAccountId} onSelect={setSelectedAccountId} movements={accountMovements} canManage={can('accounts:manage')} canWrite={can('accounts:write')} onCreateAccount={createAccount} onCreateMovement={createCashMovement} onTransfer={transferCash} onReverse={reverseCashMovement} /></SpatialCashAccountsView> : <AccountsView accounts={accounts} selectedId={selectedAccountId} onSelect={setSelectedAccountId} movements={accountMovements} canManage={can('accounts:manage')} canWrite={can('accounts:write')} onCreateAccount={createAccount} onCreateMovement={createCashMovement} onTransfer={transferCash} onReverse={reverseCashMovement} />)}
+        {view === 'contabilidad' && (isSpatialWorkspace ? <SpatialAccountingView activeSection={accountingSection} onSectionChange={selectAccountingSection} periodLabel={cancunDate().slice(0,7)}><AccountingView activeSection={accountingSection} token={accessToken || ''} customers={customers} suppliers={suppliers} projects={projects} financialAccounts={accounts} canManage={can('accounts:manage')} canWrite={can('accounts:write')} announce={announce} demoMode={isSpatialWorkspace} /></SpatialAccountingView> : <AccountingView activeSection={accountingSection} token={accessToken || ''} customers={customers} suppliers={suppliers} projects={projects} financialAccounts={accounts} canManage={can('accounts:manage')} canWrite={can('accounts:write')} announce={announce} />)}
         {view === 'proveedores' && isSpatialWorkspace ? <><SpatialSuppliersView suppliers={suppliers.map(item=>({id:item.id,name:item.name,rfc:item.rfc,contact_name:item.contact_name,phone:item.phone,email:item.email,payment_terms:item.payment_terms,credit_days:item.credit_days,active:item.active,current_balance:Number(item.current_balance)}))} purchases={purchases.map(item=>({id:item.id,folio:item.folio,supplier_id:item.supplier_id,supplier_name:item.supplier?.name||suppliers.find(supplier=>supplier.id===item.supplier_id)?.name||'Proveedor',invoice_number:item.invoice_number,purchase_date:item.purchase_date,due_date:item.due_date,payment_terms:item.payment_terms,total:Number(item.total),paid_amount:Number(item.paid_amount),balance:Number(item.balance),status:item.status,can_reverse:item.can_reverse}))} loading={loading} canWrite={can('suppliers:manage')||can('purchases:write')} onCreateSupplier={()=>setSupplierCreateOpen(true)} onCreatePurchase={()=>navigateView('compras')} onOpenSupplier={item=>setSupplierDetail(item.id)} onOpenPurchase={()=>navigateView('compras')} onRegisterPayment={()=>navigateView('compras')} onCorrectPurchase={()=>navigateView('compras')} />{supplierCreateOpen&&<Modal title="Nuevo proveedor" subtitle="Se vinculará con su subcuenta en el balance general." onClose={()=>setSupplierCreateOpen(false)}><form className="form-grid" onSubmit={async event=>{if(await createSupplier(event))setSupplierCreateOpen(false)}}><Field className="span-two" label="Razón social / nombre" name="name" required/><Field label="RFC" name="rfc"/><Field label="Persona de contacto" name="contact_name"/><Field label="Teléfono" name="phone" type="tel"/><Field label="Correo" name="email" type="email"/><label className="field"><span>Condiciones habituales</span><select name="payment_terms"><option value="cash">Contado</option><option value="credit">Crédito</option></select></label><Field label="Días de crédito" name="credit_days" type="number" min="0" max="365" defaultValue={0}/><div className="modal-actions span-two"><button type="button" className="button button-outline" onClick={()=>setSupplierCreateOpen(false)}>Cancelar</button><button className="button button-primary">Guardar proveedor</button></div></form></Modal>}{supplierDetail&&(()=>{const supplier=suppliers.find(item=>item.id===supplierDetail);return supplier?<Modal title={supplier.name} subtitle={`${supplier.rfc||'RFC pendiente'} · ${supplier.payment_terms==='credit'?`Crédito ${supplier.credit_days} días`:'Contado'}`} onClose={()=>setSupplierDetail('')}><div className="sale-detail-spatial"><p>{supplier.contact_name||'Sin contacto'} · {supplier.phone||'Sin teléfono'} · {supplier.email||'Sin correo'}</p><div><small>SALDO POR PAGAR</small><strong>{money(Number(supplier.current_balance))}</strong></div><h3>Compras recientes</h3>{purchases.filter(item=>item.supplier_id===supplier.id).slice(0,8).map(item=><p key={item.id}>{item.folio} · {money(Number(item.balance))} pendiente · {item.status}</p>)}</div></Modal>:null})()}</> : view === 'proveedores' && <SuppliersView items={suppliers} canWrite={can('suppliers:manage')} onSubmit={createSupplier} />}
-        {view === 'compras' && <PurchasesView items={purchases} suppliers={suppliers} inventory={inventory} accounts={accounts} canWrite={can('purchases:write')} token={accessToken || ''} onItems={setPurchases} onSuppliers={setSuppliers} onAccounts={setAccounts} onInventory={setInventory} announce={announce} spatial={isSpatialWorkspace} />}
+        {view === 'compras' && <PurchasesView items={purchases} suppliers={suppliers} inventory={inventory} accounts={accounts} canWrite={can('purchases:write')} token={accessToken || ''} onItems={setPurchases} onSuppliers={setSuppliers} onAccounts={setAccounts} onInventory={rows=>{setInventory(rows);if(isSpatialWorkspace)syncWorkspaceInventoryToPwaDemo(rows);}} announce={announce} spatial={isSpatialWorkspace} />}
         {view === 'reportes' && (isSpatialWorkspace ? <SpatialReportsView activeSection={reportSection} onSectionChange={setReportSection} periodLabel={cancunDate().slice(0,7)}>{reportSection==='operational'?<OperationsReportView token={accessToken || ''} />:<ProfitabilityView token={accessToken || ''} installations={installations} projects={projects} canManageAdjustments={can('accounts:manage')} />}</SpatialReportsView> : <><OperationsReportView token={accessToken || ''} /><ProfitabilityView token={accessToken || ''} installations={installations} projects={projects} canManageAdjustments={can('accounts:manage')} /></>)}
         {view === 'catalogo' && <CatalogView catalog={catalog} receivables={receivables} customers={customers} onSave={savePackage} onSavePromotion={saveQuotePromotion} spatial={isSpatialWorkspace} canEdit={can('quotes:write')} />}
         {(view === 'equipo'||view==='integraciones'||view==='historial'||view==='revisiones') && isSpatialWorkspace ? <SpatialAdminView initialSection={view==='equipo'?'team':view==='integraciones'?'files':view==='historial'?'history':'review'} canManageTeam={can('team:manage')} canManageFiles={can('team:manage')} canReviewHistory={can('history_cards:review')} onSectionChange={section=>navigateView(({team:'equipo',files:'integraciones',history:'historial',review:'revisiones'} as Record<SpatialAdminSection,View>)[section])} slots={{team:<TeamView members={team} roleDefinitions={roleDefinitions} loading={teamLoading} error={teamError} name={teamName} email={teamEmail} password={teamPassword} role={teamRole} busy={teamBusy} onName={setTeamName} onEmail={setTeamEmail} onPassword={setTeamPassword} onRole={setTeamRole} onSubmit={createMember} onUpdateRole={updateMemberRole} />,files:<DriveFilesView token={accessToken||''}/>,history:<HistoryCardsView token={accessToken||''} announce={announce}/>,review:<StoryCardReviewView token={accessToken||''} canCreate={can('team:manage')}/>}} /> : <>
@@ -988,6 +1260,8 @@ export default function App() {
     </div>
     </SpatialWorkspace>
 
+    {workspacePaymentReceivable && isSpatialWorkspace && <Modal title="Registrar abono" subtitle={`Cobranza DEMO · ${workspacePaymentReceivable.customerName} · cuota ${workspacePaymentReceivable.installmentNumber}`} onClose={() => setWorkspacePaymentReceivable(null)}><form className="form-grid" onSubmit={recordWorkspacePayment}><div className="quote-total span-two"><div><small>SALDO ANTES DEL ABONO · DEMO</small><strong>{money(workspacePaymentReceivable.balance)}</strong><span>Vence {new Date(`${workspacePaymentReceivable.dueDate}T12:00:00`).toLocaleDateString('es-MX')}</span></div></div><Field label="Importe recibido" name="amount" type="number" min="0.01" max={workspacePaymentReceivable.balance} step="0.01" defaultValue={workspacePaymentReceivable.balance} required/><label className="field"><span>Cuenta receptora DEMO</span><select name="account_id" required defaultValue={accounts[0]?.id || ''}><option value="">Seleccionar cuenta</option>{accounts.map(account=><option key={account.id} value={account.id}>{account.name} · {money(Number(account.current_balance))}</option>)}</select></label><Field label="Referencia (opcional)" name="reference" placeholder="Folio DEMO / nota"/><div className="modal-actions span-two"><button type="button" className="button button-outline" onClick={() => setWorkspacePaymentReceivable(null)}>Cancelar</button><button className="button button-primary" disabled={!accounts.length}>Registrar abono DEMO</button></div>{!accounts.length&&<p className="inline-disclaimer span-two">Agrega una cuenta de prueba antes de registrar el abono.</p>}</form></Modal>}
+
     {!agentOpen && !isSpatialWorkspace && <button className="agent-launcher" onClick={() => setAgentOpen(true)} aria-label="Abrir ArcoEnergy - AI" title="Abrir ArcoEnergy - AI"><span className="agent-launcher-icon" aria-hidden="true">✦</span><span className="agent-launcher-label">ArcoEnergy - AI</span><span className="agent-launcher-arrow" aria-hidden="true">↗</span></button>}
 
     {themeOpen && <Modal title="Tema y apariencia" subtitle="Personaliza los colores y la tipografía del CRM. El tema se guarda en este navegador." onClose={() => setThemeOpen(false)} wide><div className="theme-settings">
@@ -998,9 +1272,9 @@ export default function App() {
       <div className="modal-actions"><button type="button" className="button button-outline" onClick={resetTheme}>Restablecer tema</button><button type="button" className="button button-primary" onClick={()=>setThemeOpen(false)}>Listo</button></div>
     </div></Modal>}
     {customerOpen && <Modal title="Agregar cliente" subtitle="Guarda los datos de contacto y ubicación del prospecto." onClose={() => setCustomerOpen(false)}><form className="form-grid" onSubmit={createCustomer}><Field label="Nombre completo" name="name" required placeholder="Ej. Andrea García"/><Field label="Teléfono / WhatsApp" name="phone" placeholder="833 000 0000"/><Field label="Correo" name="email" type="email" placeholder="nombre@empresa.com"/><Field label="Ciudad" name="city" required placeholder="Tampico"/><Field label="Domicilio de instalación" name="address" className="span-two" placeholder="Calle, colonia y referencias"/><div className="modal-actions span-two"><button type="button" className="button button-outline" onClick={() => setCustomerOpen(false)}>Cancelar</button><button className="button button-primary">Guardar cliente</button></div></form></Modal>}
-    {installationCreateOpen && <SpatialInstallationCreateDialog customers={customers} projects={projects} team={team} token={accessToken || ''} onClose={()=>setInstallationCreateOpen(false)} onRefresh={refresh} announce={announce}/>}
+    {installationCreateOpen && <SpatialInstallationCreateDialog customers={customers} projects={projects} team={team} onCreate={createWorkspaceInstallation} onClose={()=>setInstallationCreateOpen(false)} announce={announce}/>}
     {quoteOpen && <QuoteComposer packages={catalog?.packages.filter(item => item.enabled) || []} customers={customers} initialPanelCount={quoteInitialPanelCount} initialCustomerId={quoteInitialCustomerId} onClose={() => { setQuoteOpen(false); setQuoteInitialPanelCount(null); setQuoteInitialCustomerId(''); }} onSubmit={createQuote} onNewCustomer={() => { setQuoteOpen(false); setQuoteInitialPanelCount(null); setQuoteInitialCustomerId(''); setCustomerOpen(true); }} />}
-    {pendingQuoteShare && <Modal title={`Compartir cotización ${pendingQuoteShare.quote.folio}`} subtitle="Elige cómo enviar el PDF al cliente." onClose={() => { setPendingQuoteShare(null); setQuoteShareError(''); }}><div className="quote-share-dialog"><p><b>{pendingQuoteShare.quote.customer?.name || 'Cliente'}</b> · {pendingQuoteShare.quote.customer?.phone || 'WhatsApp permite elegir conversación'}</p><p>El PDF foliado ya está preparado. Selecciona WhatsApp en el menú de compartir o descarga el archivo y adjúntalo en la conversación abierta.</p>{supportsPdfFileShare(pendingQuoteShare.file) && <button type="button" className="button button-primary" onClick={() => void sharePreparedQuote()}>Compartir PDF…</button>}<a className="button button-outline" href={`https://wa.me/${pendingQuoteShare.quote.customer?.phone?.replace(/\D/g, '') || ''}?text=${encodeURIComponent(pendingQuoteShare.message)}`} target="_blank" rel="noopener noreferrer" onClick={() => downloadPdfFile(pendingQuoteShare.file)}>Descargar PDF y abrir WhatsApp ↗</a>{quoteShareError && <p className="cfdi-warning" role="status">{quoteShareError}</p>}<small>El botón de WhatsApp descarga el PDF y abre el chat con el mensaje preparado; adjunta el archivo descargado antes de enviarlo.</small></div></Modal>}
+    {pendingQuoteShare && <Modal title={`Compartir cotización ${pendingQuoteShare.quote.folio}`} subtitle={isSpatialWorkspace ? 'Revisa el mensaje preparado de demostración.' : 'Elige cómo enviar el PDF al cliente.'} onClose={() => { setPendingQuoteShare(null); setQuoteShareError(''); }}><div className="quote-share-dialog"><p><b>{pendingQuoteShare.quote.customer?.name || 'Cliente'}</b> · {pendingQuoteShare.quote.customer?.phone || 'WhatsApp permite elegir conversación'}</p>{isSpatialWorkspace ? <><p>Este mensaje queda como una propuesta de seguimiento DEMO. No se abre WhatsApp ni se comparte un archivo real.</p><blockquote>{pendingQuoteShare.message}</blockquote><button type="button" className="button button-primary" onClick={() => void sharePreparedQuote()}>Marcar mensaje preparado</button><button type="button" className="button button-outline" onClick={() => { setPendingQuoteShare(null); setQuoteShareError(''); }}>Volver a la cotización</button></> : <><p>El PDF foliado ya está preparado. Selecciona WhatsApp en el menú de compartir o descarga el archivo y adjúntalo en la conversación abierta.</p>{supportsPdfFileShare(pendingQuoteShare.file) && <button type="button" className="button button-primary" onClick={() => void sharePreparedQuote()}>Compartir PDF…</button>}<a className="button button-outline" href={`https://wa.me/${pendingQuoteShare.quote.customer?.phone?.replace(/\D/g, '') || ''}?text=${encodeURIComponent(pendingQuoteShare.message)}`} target="_blank" rel="noopener noreferrer" onClick={() => downloadPdfFile(pendingQuoteShare.file)}>Descargar PDF y abrir WhatsApp ↗</a>{quoteShareError && <p className="cfdi-warning" role="status">{quoteShareError}</p>}<small>El botón de WhatsApp descarga el PDF y abre el chat con el mensaje preparado; adjunta el archivo descargado antes de enviarlo.</small></>}</div></Modal>}
     {selectedCustomer && <CustomerDrawer customer={selectedCustomer} quotes={quotes.filter(item => item.customer_id === selectedCustomer.id)} followups={followups.filter(item => item.customer_id === selectedCustomer.id)} activities={activities} canWrite={can('customers:write')} canAssign={can('team:manage')} team={team.filter(member => member.permissions.includes('customers:write'))} currentEmail={identity?.email || ''} onClose={() => setSelectedCustomer(null)} onAddActivity={addActivity} onSchedule={scheduleFollowup} onDownload={downloadQuote} />}
     {notice && <div className={`toast toast-${notice.type}`} role={notice.type === 'error' ? 'alert' : 'status'}>{notice.type === 'success' ? '✓' : notice.type === 'error' ? '!' : 'ⓘ'} &nbsp;{notice.text}</div>}
     {printQuote && <div className="print-layer"><div className="print-document"><header><b>arco<span>energy</span></b><span>{printQuote.folio}</span></header><h1>Propuesta de sistema solar</h1><p>Cliente: {printQuote.customer?.name || 'Cliente'}</p><p>Instalación: {printQuote.installation_address}, {printQuote.installation_city}</p><div className="print-summary"><b>{printQuote.panel_count} paneles {printQuote.panel_brand} · {printQuote.panel_watts} W</b><span>Inversor: {printQuote.inverter}</span><span>Forma de pago: {printQuote.payment_method}</span><strong>Inversión estimada: {money(printQuote.total)}</strong></div>{!printQuote.pricing_approved && <p className="print-disclaimer">Paquete pendiente de aprobación comercial.</p>}<button className="button button-primary no-print" onClick={() => window.print()}>Imprimir / Guardar como PDF</button><button className="text-button no-print" onClick={() => setPrintQuote(null)}>Cerrar</button></div></div>}
@@ -1121,6 +1395,7 @@ function ExpensesView({ items, installations, projects, accounts, canWrite, canC
   }
   if (spatial) return <div className="project-expenses-module spatial-expenses-host"><SpatialExpensesView items={items.map(item=>({id:item.id,occurredOn:item.occurred_on,projectName:item.project_customer||'Gasto operativo',projectCode:item.project_code,category:item.category,expenseType:item.expense_type,description:item.description,amount:Number(item.amount),accountName:item.account_name,responsible:item.created_by,receiptAvailable:Boolean(item.receipt_available||item.receipt_drive_available||item.receipt_url),canCorrect:Boolean(item.can_reverse)}))} canWrite={canWrite} canCorrect={canCorrect} onCreate={()=>setCreateOpen(true)} onViewReceipt={item=>{const expense=items.find(row=>row.id===item.id);if(expense)void onDownloadReceipt(expense);}} onCorrect={item=>{const expense=items.find(row=>row.id===item.id);if(expense)setCorrection(expense);}} />
     {pendingReceipt&&<section className="surface-card project-expense-pending spatial-pending-receipt"><div><b>{pendingReceipt.expense.description}</b><small>{pendingReceipt.file.name} espera confirmación de Drive.</small></div><button className="button button-outline" onClick={onRetryReceipt}>Reintentar archivo</button></section>}
+    {correction&&<Modal title="Corregir gasto" subtitle="Se conservará el movimiento original y se agregará una reversa vinculada." onClose={()=>setCorrection(null)}><form className="form-grid" onSubmit={correct}><p className="muted-copy span-two">{correction.category} · {correction.description} · {money(Number(correction.amount))}</p><label className="field span-two"><span>Motivo de la corrección</span><textarea name="reason" minLength={5} maxLength={120} required placeholder="Describe qué dato o movimiento se corrige…"/></label><div className="modal-actions span-two"><button type="button" className="button button-outline" onClick={()=>setCorrection(null)}>Cancelar</button><button className="button button-primary">Registrar corrección</button></div></form></Modal>}
     {createOpen&&<Modal title="Registrar gasto" subtitle="La salida de dinero y la póliza contable se registran en la cuenta seleccionada." onClose={()=>setCreateOpen(false)} wide><form className="form-grid" onSubmit={submit}><Field label="Fecha" name="occurred_on" type="date" defaultValue={cancunDate()} required/><label className="field"><span>Categoría contable</span><select name="category" defaultValue="Otro" required>{expenseCategories.map(category=><option key={category}>{category}</option>)}</select></label><label className="field"><span>Tipo de gasto</span><select name="expense_type" defaultValue="" required><option value="" disabled>Selecciona fijo o variable</option><option value="fixed">Fijo</option><option value="variable">Variable</option></select></label><Field className="span-two" label="Descripción" name="description" required placeholder="Concepto y detalle"/><Field label="Importe (MXN)" name="amount" type="number" min="0.01" step="0.01" required/><label className="field"><span>Proyecto (opcional)</span><select name="project_id" defaultValue=""><option value="">Gasto operativo general</option>{projects.map(x=><option key={x.id} value={x.id}>{x.code} · {x.name}</option>)}</select></label><label className="field"><span>Orden de trabajo (opcional)</span><select name="installation_id" defaultValue=""><option value="">Sin orden específica</option>{installations.map(x=><option key={x.id} value={x.id}>{x.project?.code||x.folio||'OT'} · {x.customer?.name||'Proyecto'}</option>)}</select></label><div className="field span-two"><span>Cuenta que pagó · cargo a caja o banco</span><input type="hidden" name="account_id" value={selectedAccount}/><AccountPicker accounts={accounts} value={selectedAccount} onChange={setSelectedAccount}/>{!accounts.length&&<small>Registra primero una cuenta en Caja / bancos.</small>}</div><Field className="span-two" label="Enlace al comprobante (opcional)" name="receipt_url" type="url" placeholder="https://…"/><label className="field span-two"><span>Archivo para Drive (PDF, JPG, PNG o WebP; máximo 12 MB)</span><input type="file" name="receipt_file" accept="application/pdf,image/jpeg,image/png,image/webp"/></label><div className="impact-note span-two"><b>Se registrará automáticamente</b><span>Debe: gasto clasificado · Haber: cuenta de efectivo o banco elegida.</span><span>El movimiento se enlaza al proyecto para consultar su costo.</span></div><div className="modal-actions span-two"><button type="button" className="button button-outline" onClick={()=>setCreateOpen(false)}>Cancelar</button><button className="button button-primary" disabled={!accounts.length||!selectedAccount}>Registrar gasto</button></div></form></Modal>}
     {correction&&<Modal title="Corregir gasto" subtitle="Se conservará el movimiento original y se agregarán reversas contables y de caja." onClose={()=>setCorrection(null)}><form className="form-grid" onSubmit={correct}><p className="muted-copy span-two">{correction.category} · {correction.description} · {money(Number(correction.amount))}</p><label className="field span-two"><span>Motivo de la corrección</span><textarea name="reason" minLength={5} maxLength={120} required/></label><div className="modal-actions span-two"><button type="button" className="button button-outline" onClick={()=>setCorrection(null)}>Cancelar</button><button className="button button-primary">Registrar corrección</button></div></form></Modal>}
   </div>;
@@ -1216,6 +1491,13 @@ function PurchasesView({ items, suppliers, inventory, accounts, canWrite, token,
 
   async function submitPurchase(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); const form = event.currentTarget; const data = new FormData(form);
+    if (spatial) {
+      const supplier=suppliers.find(row=>row.id===supplierId);const selectedAccount=accounts.find(row=>row.id===String(data.get('payment_account_id')||''));
+      if(!supplier){announce('Selecciona un proveedor DEMO.','error');return;}
+      const purchaseLines=lines.map(line=>{const item=inventory.find(row=>row.id===line.item_id);return{id:`demo-purchase-line-${crypto.randomUUID()}`,item_name:item?.name||'Artículo DEMO',quantity:Number(line.quantity),unit_cost:Number(line.unit_cost),line_total:Number(line.quantity)*Number(line.unit_cost)}});
+      const purchaseTotal=purchaseLines.reduce((sum,line)=>sum+line.line_total,0);const paid=Number(data.get('initial_payment')||0);const purchase:Purchase={id:`demo-purchase-${crypto.randomUUID()}`,folio:`DEMO-CMP-${String(items.length+1).padStart(3,'0')}`,supplier_id:supplier.id,supplier:{id:supplier.id,name:supplier.name},invoice_number:String(data.get('invoice_number')||'').trim()||'Sin factura DEMO',invoice_available:false,payment_terms:terms,purchase_date:String(data.get('purchase_date')||today),due_date:String(data.get('due_date')||'')||null,total:purchaseTotal,paid_amount:paid,balance:Math.max(0,purchaseTotal-paid),status:paid>=purchaseTotal?'paid':paid?'partial':'pending',can_reverse:false,lines:purchaseLines};
+      onItems([purchase,...items]);onInventory(inventory.map(item=>{const received=purchaseLines.filter(line=>line.item_name===item.name).reduce((sum,line)=>sum+line.quantity,0);return received?{...item,quantity:item.quantity+received,available_quantity:Number(item.available_quantity??item.quantity)+received}:item}));if(selectedAccount&&paid){onAccounts(accounts.map(account=>account.id===selectedAccount.id?{...account,current_balance:account.current_balance-paid,movement_count:account.movement_count+1}:account));}onSuppliers(suppliers.map(row=>row.id===supplier.id?{...row,current_balance:Number(row.current_balance||0)+purchase.balance}:row));form.reset();setLines([{item_id:'',quantity:'1',unit_cost:''}]);setSpatialCreateOpen(false);setSupplierId('');setTerms('cash');setDueDate('');setDueDateManuallyEdited(false);setInitialPayment('0');setInvoiceNumber('');setPurchaseDate(today);setCfdiProposal(null);setInvoiceTextProposal(null);setDeclaredInvoiceTotal(null);setCfdiError('');setInvoiceFile(null);announce(`Compra ${purchase.folio} simulada; inventario y saldo del proveedor actualizados en DEMO.`);return;
+    }
     try {
       const purchase = await request<Purchase>('/purchases', token, { method: 'POST', body: JSON.stringify({
         supplier_id: supplierId, invoice_number: String(data.get('invoice_number') || '').trim(), payment_terms: terms,
@@ -1257,6 +1539,7 @@ function PurchasesView({ items, suppliers, inventory, accounts, canWrite, token,
     event.preventDefault();
     if(newMaterialLine===null) return;
     const form=event.currentTarget; const values=new FormData(form);
+    if(spatial){const item:InventoryItem={id:`demo-stock-${crypto.randomUUID()}`,name:String(values.get('name')||'Artículo DEMO'),category:String(values.get('category')||'Inventario'),subcategory:String(values.get('subcategory')||''),brand:String(values.get('brand')||''),model:String(values.get('model')||''),supplier_id:supplierId||null,barcode:String(values.get('barcode')||'')||null,unit:String(values.get('unit')||'pieza'),quantity:0,available_quantity:0,minimum_quantity:1,unit_cost:0};onInventory([...inventory,item]);setLines(rows=>rows.map((line,index)=>index===newMaterialLine?{...line,item_id:item.id,unit_cost:''}:line));setNewMaterialLine(null);announce('Artículo DEMO listo para agregar a esta compra.');return;}
     try {
       const created=await request<InventoryItem>('/purchases/catalog-items',token,{method:'POST',body:JSON.stringify({name:String(values.get('name')||''),category:String(values.get('category')||''),subcategory:String(values.get('subcategory')||''),brand:String(values.get('brand')||''),model:String(values.get('model')||''),supplier_id:supplierId||null,barcode:String(values.get('barcode')||'')||null,unit:String(values.get('unit')||'pieza')})});
       const refreshed=await request<InventoryItem[]>('/inventory',token);
@@ -1269,6 +1552,7 @@ function PurchasesView({ items, suppliers, inventory, accounts, canWrite, token,
   async function submitPayment(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); if (!paymentPurchase) return;
     const form = event.currentTarget; const data = new FormData(form);
+    if(spatial){const amount=Number(data.get('amount'));const accountId=String(data.get('account_id')||'');const account=accounts.find(row=>row.id===accountId);if(!account||amount<=0||amount>paymentPurchase.balance){announce('Revisa cuenta y monto del pago DEMO.','error');return;}const updated={...paymentPurchase,paid_amount:paymentPurchase.paid_amount+amount,balance:Math.max(0,paymentPurchase.balance-amount),status:paymentPurchase.balance-amount<=0?'paid':'partial'};onItems(items.map(item=>item.id===updated.id?updated:item));onAccounts(accounts.map(row=>row.id===account.id?{...row,current_balance:row.current_balance-amount,movement_count:row.movement_count+1}:row));onSuppliers(suppliers.map(row=>row.id===paymentPurchase.supplier_id?{...row,current_balance:Math.max(0,row.current_balance-amount)}:row));setPaymentPurchase(null);announce('Pago de compra simulado en DEMO.');return;}
     try {
       const updated = await request<Purchase>(`/purchases/${paymentPurchase.id}/payments`, token, { method: 'POST', body: JSON.stringify({ amount: Number(data.get('amount')), account_id: String(data.get('account_id')), paid_on: String(data.get('paid_on')), reference: String(data.get('reference') || '') }) });
       onItems(items.map(item => item.id === updated.id ? updated : item)); setPaymentPurchase(null); await reload(); announce(`Pago aplicado a ${updated.folio}; caja y saldo de proveedor actualizados.`);
@@ -1278,6 +1562,7 @@ function PurchasesView({ items, suppliers, inventory, accounts, canWrite, token,
   async function submitPaymentCorrection(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); if (!correctionPayment) return;
     const form = event.currentTarget; const reason = String(new FormData(form).get('reason') || '').trim();
+    if(spatial){setCorrectionPayment(null);announce(`Corrección DEMO preparada para ${correctionPayment.purchase.folio}: ${reason||'sin motivo'}.`);return;}
     try {
       await request<Purchase>(`/purchases/${correctionPayment.purchase.id}/payments/${correctionPayment.payment.id}/reverse`, token, { method: 'POST', body: JSON.stringify({ reason }) });
       setCorrectionPayment(null); await reload(); announce('Corrección registrada; el pago original se conserva en el historial y caja/proveedor se actualizaron.');
@@ -1287,6 +1572,7 @@ function PurchasesView({ items, suppliers, inventory, accounts, canWrite, token,
   async function submitPurchaseCorrection(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); if (!purchaseToCorrect) return;
     const form = event.currentTarget; const reason = String(new FormData(form).get('reason') || '').trim();
+    if(spatial){const corrected={...purchaseToCorrect,status:'cancelled',balance:0,can_reverse:false,correction:{reason:reason||'Corrección DEMO'}};setPurchaseToCorrect(null);onItems(items.map(item=>item.id===corrected.id?corrected:item));announce(`Compra ${corrected.folio} marcada corregida en DEMO.`);return;}
     try {
       const corrected = await request<Purchase>(`/purchases/${purchaseToCorrect.id}/reverse`, token, { method: 'POST', body: JSON.stringify({ reason }) });
       setPurchaseToCorrect(null); onItems(items.map(item => item.id === corrected.id ? corrected : item));
@@ -1298,6 +1584,7 @@ function PurchasesView({ items, suppliers, inventory, accounts, canWrite, token,
     const file = event.target.files?.[0];
     event.target.value = '';
     if (!file) return;
+    if(spatial){setInvoiceFile(file);setCfdiError('La lectura automática de factura está fuera de esta prueba. Captura proveedor y artículos manualmente; el archivo no se sube ni se procesa.');setCfdiBusy(false);return;}
     setCfdiError(''); setInvoiceTextProposal(null); setDeclaredInvoiceTotal(null); setInvoiceFile(null); setCfdiBusy(true);
     try {
       if (!file.name.toLowerCase().endsWith('.xml')) throw new Error('Selecciona el XML CFDI de la factura.');
@@ -1335,6 +1622,7 @@ function PurchasesView({ items, suppliers, inventory, accounts, canWrite, token,
 
   async function readInvoiceDocument() {
     if (!invoiceFile) return;
+    if(spatial){setCfdiError('La lectura de PDF/foto con IA está fuera del prototipo de usabilidad.');return;}
     setCfdiBusy(true); setCfdiError(''); setInvoiceTextProposal(null); setDeclaredInvoiceTotal(null);
     try {
       const extension = invoiceFile.name.toLowerCase().split('.').pop() || '';
@@ -1368,6 +1656,7 @@ function PurchasesView({ items, suppliers, inventory, accounts, canWrite, token,
   }
 
   async function downloadInvoice(purchase: Purchase) {
+    if(spatial){announce(purchase.invoice_filename?`Factura DEMO: ${purchase.invoice_filename}.`:'Esta compra no tiene una factura de demostración adjunta.','info');return;}
     setInvoiceDownloadId(purchase.id);
     try {
       const response = await fetch(`/api/v1/purchases/${purchase.id}/invoice-file`, { headers: { Authorization: `Bearer ${token}` } });
@@ -1872,8 +2161,8 @@ function ProjectsView({ items, customers, canWrite, token, onRefresh, announce }
   return <section className="surface-card table-surface"><div className="table-toolbar"><div><span className="eyebrow">CONTROL Y COSTEO POR PROYECTO</span><h2>{items.length} proyectos</h2><p className="muted-copy">Un folio reúne ventas, órdenes, gastos directos y resultado del proyecto.</p></div><div className="toolbar-actions"><input className="search-input" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar folio, cliente o ciudad" aria-label="Buscar proyectos"/>{canWrite&&<button className="button button-primary" onClick={()=>setCreateOpen(true)}>＋ Nuevo proyecto</button>}</div></div>{visible.length?<div className="projects-board">{visible.map(item=><article className="project-card" key={item.id}><div className="project-card-head"><span className="eyebrow">{item.code}</span><span className={`status-chip ${item.status==='completed'?'status-approved':item.status==='active'?'status-sent':'status-draft'}`}>{labels[item.status]}</span></div><h3>{item.name}</h3><p>{item.customer?.name||'Cliente'} · {item.customer?.city||'Ubicación pendiente'}</p>{item.notes&&<p>{item.notes}</p>}<div className="project-card-meta"><span>{item.work_orders.length} órdenes</span><span>Creado {new Date(item.created_at).toLocaleDateString('es-MX')}</span></div><div className="project-order-list">{item.work_orders.length?item.work_orders.slice(0,4).map(order=><small key={order.id}>{order.folio||'OT'} · {order.status} · {order.scheduled_at?new Date(order.scheduled_at).toLocaleDateString('es-MX'):'Sin fecha'}</small>):<small>Sin órdenes asociadas todavía</small>}</div></article>)}</div>:<EmptyState title="Sin proyectos para mostrar" body={search?'Ajusta la búsqueda o limpia el filtro.':'Crea un proyecto o registra una venta para asociar la primera orden.'}/>} {createOpen&&<Modal title="Nuevo proyecto" subtitle="El folio vinculará órdenes, costos y movimientos financieros." onClose={()=>setCreateOpen(false)}><form className="form-grid" onSubmit={create}><label className="field span-two"><span>Cliente</span><select name="customer_id" required defaultValue=""><option value="">Selecciona un cliente</option>{customers.map(x=><option key={x.id} value={x.id}>{x.name} · {x.city}</option>)}</select></label><Field className="span-two" label="Nombre del proyecto" name="name" required minLength={2} placeholder="Sistema solar · ubicación"/><Field className="span-two" label="Notas" name="notes" placeholder="Alcance y referencias"/><div className="modal-actions span-two"><button type="button" className="button button-outline" onClick={()=>setCreateOpen(false)}>Cancelar</button><button className="button button-primary">Crear proyecto</button></div></form></Modal>}</section>;
 }
 
-function SpatialProjectCreateDialog({customers,token,onClose,onRefresh,announce}:{customers:Customer[];token:string;onClose:()=>void;onRefresh:()=>Promise<void>;announce:(message:string,type?:Notice['type'])=>void}){
-  async function create(event:FormEvent<HTMLFormElement>){event.preventDefault();const form=event.currentTarget;const values=new FormData(form);try{await request('/projects',token,{method:'POST',body:JSON.stringify({customer_id:String(values.get('customer_id')),name:String(values.get('name')),notes:String(values.get('notes')||'')})});await onRefresh();onClose();announce('Proyecto creado con folio único.')}catch(error){announce(error instanceof Error?error.message:'No se pudo crear el proyecto.','error')}}
+function SpatialProjectCreateDialog({customers,demoMode,onCreate,onClose,announce}:{customers:Customer[];demoMode:boolean;onCreate:(customerId:string,name:string,notes:string)=>void;onClose:()=>void;announce:(message:string,type?:Notice['type'])=>void}){
+  function create(event:FormEvent<HTMLFormElement>){event.preventDefault();const values=new FormData(event.currentTarget);const customerId=String(values.get('customer_id')||'');const name=String(values.get('name')||'').trim();const notes=String(values.get('notes')||'').trim();if(!customerId||!name){announce('Completa cliente y nombre del proyecto.','error');return;}if(demoMode)onCreate(customerId,name,notes);}
   return <Modal title="Nuevo proyecto" subtitle="El folio vinculará órdenes, costos y movimientos financieros." onClose={onClose}><form className="form-grid" onSubmit={create}><label className="field span-two"><span>Cliente</span><select name="customer_id" required defaultValue=""><option value="">Selecciona un cliente</option>{customers.map(customer=><option key={customer.id} value={customer.id}>{customer.name} · {customer.city}</option>)}</select></label><Field className="span-two" label="Nombre del proyecto" name="name" required minLength={2} placeholder="Sistema solar · ubicación"/><Field className="span-two" label="Notas" name="notes" placeholder="Alcance y referencias"/><div className="modal-actions span-two"><button type="button" className="button button-outline" onClick={onClose}>Cancelar</button><button className="button button-primary">Crear proyecto</button></div></form></Modal>;
 }
 
@@ -1894,9 +2183,9 @@ function InstallationsView({ items, projects, customers, team, canWrite, token, 
   return <><div className="installation-board-toolbar"><div>{canWrite&&<button className="button button-primary" onClick={()=>setCreateOpen(true)}>＋ Asignar instalación</button>}</div><button className="button button-outline" onClick={()=>setShowCompleted(true)}>Ver todas <span className="installation-completed-count">{completed.length}</span></button></div><div className="installation-kanban">{groups.map(group=><section className={`installation-column installation-column--${group.key}`} key={group.key}><header className="installation-column-head"><h3>{group.title}</h3><span>{group.rows.length}</span></header><div className="installation-column-body">{group.rows.map(renderInstallation)}{!group.rows.length&&<p className="muted-copy">No hay órdenes en esta etapa.</p>}</div></section>)}</div>{showCompleted&&<Modal title="Instalaciones terminadas" subtitle={`${completed.length} instalaciones completadas`} onClose={()=>setShowCompleted(false)} wide><div className="installation-completed-list">{completed.length?completed.map(renderInstallation):<EmptyState title="Aún no hay instalaciones terminadas" body="Las órdenes completadas aparecerán aquí."/>}</div></Modal>}{createOpen&&<Modal title="Asignar instalación" subtitle="La orden aparecerá en el tablero de coordinación y en la PWA de la cuadrilla." onClose={()=>setCreateOpen(false)} wide><form className="form-grid" onSubmit={create}><label className="field"><span>Cliente</span><select name="customer_id" required defaultValue=""><option value="">Selecciona cliente</option>{customers.map(x=><option key={x.id} value={x.id}>{x.name} · {x.city}</option>)}</select></label><label className="field"><span>Proyecto existente (opcional)</span><select name="project_id" defaultValue=""><option value="">Crear proyecto automáticamente</option>{projects.map(x=><option key={x.id} value={x.id}>{x.code} · {x.name}</option>)}</select></label><label className="field span-two"><span>Cuadrilla instaladora</span><select name="assigned_installers" multiple required size={Math.min(5,Math.max(2,team.filter(x=>x.roles.includes('instalador')).length))}>{team.filter(x=>x.roles.includes('instalador')).map(x=><option key={x.id} value={x.email}>{x.name} · {x.email}</option>)}</select><small>Selecciona una o más cuentas; la primera será responsable.</small></label><Field label="Fecha y hora" name="scheduled_at" type="datetime-local"/><Field label="Instrucciones" name="notes" placeholder="Alcance y detalles"/><div className="modal-actions span-two"><button type="button" className="button button-outline" onClick={()=>setCreateOpen(false)}>Cancelar</button><button className="button button-primary">Asignar orden</button></div></form></Modal>}</>;
 }
 
-function SpatialInstallationCreateDialog({customers,projects,team,token,onClose,onRefresh,announce}:{customers:Customer[];projects:Project[];team:TeamMember[];token:string;onClose:()=>void;onRefresh:()=>Promise<void>;announce:(message:string,type?:Notice['type'])=>void}){
+function SpatialInstallationCreateDialog({customers,projects,team,onCreate,onClose,announce}:{customers:Customer[];projects:Project[];team:TeamMember[];onCreate:(draft:{customer_id:string;project_id:string;assigned_installers:string[];scheduled_at:string;notes:string})=>void;onClose:()=>void;announce:(message:string,type?:Notice['type'])=>void}){
   const [busy,setBusy]=useState(false);
-  async function create(event:FormEvent<HTMLFormElement>){event.preventDefault();if(busy)return;setBusy(true);const form=new FormData(event.currentTarget);const assigned=form.getAll('assigned_installers').map(String);const date=String(form.get('scheduled_at')||'');try{await request('/installations',token,{method:'POST',body:JSON.stringify({customer_id:String(form.get('customer_id')||''),project_id:String(form.get('project_id')||'')||null,lead_installer:assigned[0]||'',assigned_installers:assigned,scheduled_at:date?new Date(date).toISOString():null,notes:String(form.get('notes')||'')})});await onRefresh();onClose();announce('Instalación asignada a la cuadrilla.')}catch(error){announce(error instanceof Error?error.message:'No se pudo asignar la instalación.','error')}finally{setBusy(false)}}
+  function create(event:FormEvent<HTMLFormElement>){event.preventDefault();if(busy)return;setBusy(true);const form=new FormData(event.currentTarget);const assigned=form.getAll('assigned_installers').map(String);const date=String(form.get('scheduled_at')||'');onCreate({customer_id:String(form.get('customer_id')||''),project_id:String(form.get('project_id')||''),assigned_installers:assigned,scheduled_at:date?new Date(date).toISOString():'',notes:String(form.get('notes')||'')});setBusy(false);}
   const installers=team.filter(member=>member.roles.includes('instalador'));
   return <Modal title="Asignar instalación" subtitle="Asigna cliente, cuadrilla y fecha desde la agenda." onClose={onClose} wide><form className="form-grid" onSubmit={create}><label className="field"><span>Cliente</span><select name="customer_id" required defaultValue=""><option value="">Selecciona cliente</option>{customers.map(customer=><option key={customer.id} value={customer.id}>{customer.name} · {customer.city}</option>)}</select></label><label className="field"><span>Proyecto existente (opcional)</span><select name="project_id" defaultValue=""><option value="">Crear proyecto automáticamente</option>{projects.map(project=><option key={project.id} value={project.id}>{project.code} · {project.name}</option>)}</select></label><label className="field span-two"><span>Cuadrilla instaladora</span><select name="assigned_installers" multiple required size={Math.min(5,Math.max(2,installers.length))}>{installers.map(member=><option key={member.id} value={member.email}>{member.name} · {member.email}</option>)}</select><small>Selecciona una o más cuentas; la primera será responsable.</small></label><Field label="Fecha y hora" name="scheduled_at" type="datetime-local"/><Field label="Instrucciones" name="notes" placeholder="Alcance y detalles de la instalación"/><div className="modal-actions span-two"><button type="button" className="button button-outline" onClick={onClose}>Cancelar</button><button className="button button-primary" disabled={busy}>{busy?'Asignando…':'Asignar a la agenda'}</button></div></form></Modal>;
 }
@@ -1994,13 +2283,50 @@ function AccountPicker({ accounts, value, onChange, accountType, title='Cuenta q
   return <><button type="button" className={`account-picker-trigger ${selected?'has-account':''}`} onClick={()=>setOpen(true)} disabled={!accounts.length}><span className="account-picker-icon">{selected?.account_type==='cash'?'💵':selected?'🏦':'＋'}</span><span><b>{selected?.name||'Seleccionar cuenta'}</b><small>{selected?`${selected.account_type==='cash'?'Efectivo':'Banco'} · saldo ${money(Number(selected.current_balance))}`:'Elige la cuenta contable vinculada'}</small></span><i>›</i></button>{open&&<Modal title={title} subtitle="La operación afectará esta subcuenta de caja o bancos." onClose={()=>setOpen(false)}><div className="account-picker-options">{accounts.map(account=><button type="button" className={`account-picker-option ${value===account.id?'selected':''}`} key={account.id} onClick={()=>{onChange(account.id);setOpen(false)}}><span className="account-picker-icon">{account.account_type==='cash'?'💵':'🏦'}</span><span><b>{account.name}</b><small>{account.account_type==='cash'?'Efectivo':'Banco'} · saldo actual</small></span><strong>{money(Number(account.current_balance))}</strong></button>)}{!accounts.length&&<EmptyState title="Sin cuentas disponibles" body={`Registra una cuenta ${accountType==='cash'?'de efectivo':'bancaria'} en Caja / bancos para continuar.`}/>}</div></Modal>}</>;
 }
 
-function Modal({ title, subtitle, onClose, wide = false, children }: { title: string; subtitle: string; onClose: () => void; wide?: boolean; children: ReactNode }) { return <div className="modal-scrim" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}><section className={`modal-card ${wide ? 'modal-wide' : ''}`} role="dialog" aria-modal="true" aria-label={title}><header className="modal-header"><div><span className="eyebrow">ARCO ENERGY</span><h2>{title}</h2><p>{subtitle}</p></div><button className="drawer-close" onClick={onClose} aria-label="Cerrar">×</button></header><div className="modal-body">{children}</div></section></div>; }
-function Field({ label, name, type = 'text', required = false, placeholder, defaultValue, value, onChange, className = '', min, max, step, minLength, maxLength }: { label: string; name?: string; type?: string; required?: boolean; placeholder?: string; defaultValue?: string | number; value?: string; onChange?: (value: string) => void; className?: string; min?: string | number; max?: string | number; step?: string | number; minLength?: number; maxLength?: number }) { return <label className={`field ${className}`}><span>{label}</span><input name={name} type={type} required={required} placeholder={placeholder} defaultValue={value === undefined ? defaultValue : undefined} value={value} onChange={event => onChange?.(event.target.value)} min={min} max={max} step={step} minLength={minLength} maxLength={maxLength}/></label>; }
+function Modal({ title, subtitle, onClose, wide = false, children }: { title: string; subtitle: string; onClose: () => void; wide?: boolean; children: ReactNode }) {
+  if (typeof window !== 'undefined' && window.location.pathname.startsWith('/workspace')) return <SpatialAgenticWorkbench title={title} context={subtitle} className={wide ? 'is-wide' : ''} onClose={onClose}
+    agent={<div className="sp-demo-action-guide"><span aria-hidden="true">✦</span><b>Actividad en foco</b><p>Revisa el contexto y los datos sugeridos antes de continuar. El resultado de esta pantalla es una simulación DEMO.</p><ol><li>Completa o corrige la actividad.</li><li>Revisa su efecto antes de confirmar.</li><li>Regresa al Workspace con el siguiente paso.</li></ol><small>Agente DEMO · sin acciones externas</small></div>}
+    activity={<div className="sp-demo-action-body">{children}</div>} />;
+  return <div className="modal-scrim" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}><section className={`modal-card ${wide ? 'modal-wide' : ''}`} role="dialog" aria-modal="true" aria-label={title}><header className="modal-header"><div><span className="eyebrow">ARCO ENERGY</span><h2>{title}</h2><p>{subtitle}</p></div><button className="drawer-close" onClick={onClose} aria-label="Cerrar">×</button></header><div className="modal-body">{children}</div></section></div>;
+}
+function Field({ label, name, type = 'text', required = false, placeholder, defaultValue, value, onChange, className = '', min, max, step, minLength, maxLength, autoComplete }: { label: string; name?: string; type?: string; required?: boolean; placeholder?: string; defaultValue?: string | number; value?: string; onChange?: (value: string) => void; className?: string; min?: string | number; max?: string | number; step?: string | number; minLength?: number; maxLength?: number; autoComplete?: string }) { return <label className={`field ${className}`}><span>{label}</span><input name={name} type={type} autoComplete={autoComplete} required={required} placeholder={placeholder} defaultValue={value === undefined ? defaultValue : undefined} value={value} onChange={event => onChange?.(event.target.value)} min={min} max={max} step={step} minLength={minLength} maxLength={maxLength}/></label>; }
 function labelStatus(status: string) { return ({ draft: 'Borrador', sent: 'Enviada', accepted: 'Aceptada', declined: 'No aceptada', overdue: 'Vencido' })[status] || status; }
 function labelCustomerStatus(status: string) { return ({ lead: 'Prospecto', qualified: 'En conversación', followup: 'Seguimiento', customer: 'Cliente' })[status] || status; }
 function LoginScreen() {
   const { login, loading, error } = useAuth();
   const [failure, setFailure] = useState('');
-  const [rememberDevice, setRememberDevice] = useState(false);
-  return <div className="login-screen"><a className="crm-brand" href="/"><span className="brand-mark">A</span><span>arco<span>energy</span><small>GESTIÓN SOLAR</small></span></a><section className="login-card"><span className="eyebrow">ACCESO DE EQUIPO</span><h1>Iniciar sesión</h1><p>Ingresa con la cuenta de tu negocio.</p><form onSubmit={async event => { event.preventDefault(); const form = new FormData(event.currentTarget); setFailure(''); try { await login(String(form.get('email')), String(form.get('password')), rememberDevice); } catch (err) { setFailure(err instanceof Error ? err.message : error || 'No se pudo iniciar sesión.'); } }}><Field label="Correo electrónico" name="email" type="email" required/><Field label="Contraseña" name="password" type="password" required/><label className="remember-device"><input type="checkbox" name="remember_device" checked={rememberDevice} onChange={event => setRememberDevice(event.target.checked)}/><span>Mantener mi sesión iniciada en este equipo</span></label><p className="muted-copy">Si no la marcas, la sesión se conserva solo en esta pestaña y se elimina al cerrarla.</p>{failure && <p role="alert">{failure}</p>}<button className="button button-primary" disabled={loading}>{loading ? 'Iniciando…' : 'Entrar'}</button></form><a href="/app/login">Acceso móvil</a></section></div>;
+  const [email, setEmail] = useState(() => {
+    try { return localStorage.getItem('arcoenergy-workspace-email') || import.meta.env.VITE_WORKSPACE_DEMO_EMAIL || ''; }
+    catch { return import.meta.env.VITE_WORKSPACE_DEMO_EMAIL || ''; }
+  });
+  const [password, setPassword] = useState(() => import.meta.env.VITE_WORKSPACE_DEMO_PASSWORD || '');
+  return <main className="workspace-login">
+    <a className="workspace-login-brand" href="/" aria-label="ArcoEnergy, sitio principal">
+      <span className="workspace-login-mark" aria-hidden="true"><i/><i/><i/></span>
+      <span><b>ArcoEnergy</b><small>WORKSPACE OPERATIVO</small></span>
+    </a>
+    <section className="workspace-login-card" aria-labelledby="workspace-login-title">
+      <div className="workspace-login-kicker"><i/> ACCESO DE EQUIPO</div>
+      <h1 id="workspace-login-title">Workspace</h1>
+      <p className="workspace-login-intro">Inicia sesión para continuar con la operación de ArcoEnergy.</p>
+      <form autoComplete="on" onSubmit={async event => {
+        event.preventDefault();
+        const form = new FormData(event.currentTarget);
+        const submittedEmail = String(form.get('email')).trim();
+        setFailure('');
+        try {
+          await login(submittedEmail, String(form.get('password')), true);
+          try { localStorage.setItem('arcoenergy-workspace-email', submittedEmail); } catch { /* The browser may block local storage. */ }
+        } catch (err) { setFailure(err instanceof Error ? err.message : error || 'No se pudo iniciar sesión.'); }
+      }}>
+        <Field label="Correo electrónico" name="email" type="email" autoComplete="username" value={email} onChange={setEmail} required/>
+        <Field label="Contraseña" name="password" type="password" autoComplete="current-password" value={password} onChange={setPassword} required/>
+        <p className="workspace-login-session">Tu sesión se mantiene activa y se renueva automáticamente en este dispositivo.</p>
+        {failure && <p className="workspace-login-error" role="alert">{failure}</p>}
+        <button className="workspace-login-submit" disabled={loading}>{loading ? 'Abriendo workspace…' : 'Entrar al workspace'}<span aria-hidden="true">↗</span></button>
+      </form>
+      <footer className="workspace-login-footer"><span>¿Vas a trabajar desde campo?</span><a href="/app/login">Abrir acceso móvil <span aria-hidden="true">↗</span></a></footer>
+    </section>
+    <small className="workspace-login-caption">ARCOENERGY · OPERACIÓN SOLAR</small>
+  </main>;
 }

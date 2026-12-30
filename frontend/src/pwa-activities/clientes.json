@@ -1,0 +1,82 @@
+{
+  "moduleId": "clientes",
+  "activities": [
+    {
+      "id": "customer-update-draft",
+      "title": "Preparar actualización de cliente",
+      "version": 1,
+      "home": {
+        "label": "Preparar actualización de cliente",
+        "summary": "Reunir y revisar los cambios propuestos",
+        "icon": "◎"
+      },
+      "slides": [
+        {
+          "id": "customer-identification",
+          "title": "Identificación",
+          "prompt": "Indica a qué cliente corresponde el borrador y qué dato necesita revisión.",
+          "fields": [
+            { "id": "customer-record-name", "type": "text", "label": "Cliente", "required": true },
+            { "id": "customer-change-reason", "type": "textarea", "label": "Cambio solicitado", "help": "Resume la solicitud sin aplicar cambios al registro.", "required": true }
+          ],
+          "tasks": [
+            {
+              "id": "customer-identify-change",
+              "title": "Describir la solicitud",
+              "description": "Anota el cliente y el dato que pidió revisar.",
+              "fieldIds": ["customer-record-name", "customer-change-reason"]
+            }
+          ]
+        },
+        {
+          "id": "customer-proposed-details",
+          "title": "Datos propuestos",
+          "prompt": "Registra solo la información nueva que se debe revisar antes de editar el registro.",
+          "fields": [
+            { "id": "customer-proposed-phone", "type": "text", "label": "Teléfono propuesto", "help": "Opcional; deja vacío si no cambia.", "required": false },
+            { "id": "customer-proposed-email", "type": "text", "label": "Correo propuesto", "help": "Opcional; deja vacío si no cambia.", "required": false },
+            { "id": "customer-review-notes", "type": "textarea", "label": "Notas para revisión", "required": false }
+          ],
+          "tasks": [
+            {
+              "id": "customer-capture-proposal",
+              "title": "Capturar propuesta",
+              "description": "Estos datos quedan en un borrador local para revisión.",
+              "fieldIds": ["customer-proposed-phone", "customer-proposed-email", "customer-review-notes"]
+            }
+          ]
+        },
+        {
+          "id": "customer-review",
+          "title": "Revisión",
+          "prompt": "Confirma que el borrador describe lo que se debe revisar.",
+          "fields": [],
+          "tasks": [
+            { "id": "customer-review-proposal", "title": "Revisar cambios propuestos", "fieldIds": [] }
+          ]
+        }
+      ],
+      "output": {
+        "kind": "document",
+        "title": "Borrador de actualización de cliente",
+        "templateId": "customer-update-v1",
+        "fields": {
+          "customer": "customer-record-name",
+          "request": "customer-change-reason",
+          "phone": "customer-proposed-phone",
+          "email": "customer-proposed-email",
+          "notes": "customer-review-notes"
+        }
+      }
+    }
+  ],
+  "suggestions": [
+    {
+      "id": "prepare-customer-update",
+      "label": "Preparar actualización de cliente",
+      "detail": "Reúne la información que necesita revisión",
+      "prompt": "Ayúdame a preparar una actualización de la información de un cliente",
+      "icon": "◎"
+    }
+  ]
+}

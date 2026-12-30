@@ -1,0 +1,119 @@
+{
+  "moduleId": "ventas",
+  "activities": [
+    {
+      "id": "quote",
+      "title": "Preparar propuesta",
+      "version": 1,
+      "slides": [
+        {
+          "id": "system",
+          "title": "Sistema",
+          "prompt": "Ahora armemos el sistema. Puedes cambiar cada dato antes de revisar el importe.",
+          "fields": [
+            {
+              "id": "customerId",
+              "type": "select",
+              "label": "Cliente",
+              "options": []
+            },
+            {
+              "id": "panelCount",
+              "type": "number",
+              "label": "Cantidad de paneles",
+              "min": 4,
+              "max": 20,
+              "step": 1,
+              "required": true
+            },
+            {
+              "id": "inverter",
+              "type": "select",
+              "label": "Inversor",
+              "options": [
+                {
+                  "value": "Inversor residencial 5 kW",
+                  "label": "Inversor residencial 5 kW"
+                },
+                {
+                  "value": "Inversor residencial 8 kW",
+                  "label": "Inversor residencial 8 kW"
+                }
+              ],
+              "required": true
+            },
+            {
+              "id": "paymentMethod",
+              "type": "select",
+              "label": "Forma de pago",
+              "options": [
+                {
+                  "value": "Contado",
+                  "label": "Contado"
+                },
+                {
+                  "value": "Crédito",
+                  "label": "Crédito"
+                }
+              ],
+              "required": true
+            }
+          ],
+          "tasks": [
+            {
+              "id": "configure-system",
+              "title": "Configurar el sistema",
+              "description": "Selecciona cliente, componentes y forma de pago.",
+              "fieldIds": [
+                "customerId",
+                "panelCount",
+                "inverter",
+                "paymentMethod"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "review",
+          "title": "Revisión",
+          "prompt": "Revisemos juntos el cliente, los componentes y la estimación antes de guardarla.",
+          "fields": [],
+          "tasks": [
+            {
+              "id": "review-proposal",
+              "title": "Revisar propuesta",
+              "description": "Confirma la información y el importe estimado.",
+              "fieldIds": []
+            }
+          ]
+        }
+      ],
+      "output": {
+        "kind": "quote",
+        "title": "Propuesta",
+        "templateId": "solar-quote",
+        "fields": {
+          "customerId": "customerId",
+          "panelCount": "panelCount",
+          "inverter": "inverter",
+          "paymentMethod": "paymentMethod",
+          "total": "derived:quoteTotal"
+        }
+      },
+      "home": {
+        "label": "Crear cotización",
+        "summary": "Preparar propuesta para revisar",
+        "icon": "✦"
+      }
+    }
+  ],
+  "suggestions": [
+    {
+      "id": "prepare-quote",
+      "label": "Preparar cotización",
+      "detail": "Arma una propuesta para revisar",
+      "prompt": "Necesito preparar una cotización para ocho paneles solares",
+      "icon": "◇"
+    }
+  ]
+}

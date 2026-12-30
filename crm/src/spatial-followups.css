@@ -3,3 +3,35 @@
 /* The workspace shell owns the active module heading; retain reminder controls. */
 .sf-head>div{display:none}
 .sf-head{align-items:center}
+
+.sf-view .sf-head-actions{display:flex!important;align-items:center;justify-content:flex-end;gap:9px;flex-wrap:wrap}
+.sf-create{padding:11px 14px;border:1px solid #b4e6c04d;border-radius:12px;background:linear-gradient(145deg,#a5e4bd38,#ffffff13);color:#e1f5e7;font:inherit;font-size:.72rem;font-weight:700;cursor:pointer}
+.sf-create:hover{background:#a5e4bd30}
+.sf-state>div{display:flex;justify-content:flex-end;gap:6px;flex-wrap:wrap}
+.sf-state>div button{padding:7px 9px;border:1px solid #b6e9c348;border-radius:9px;background:#a5e4bd22;color:#ddf6e4;font:inherit;font-size:.63rem;cursor:pointer}
+.sf-state>div button:hover,.sf-create:hover{border-color:#bceccc}
+.sf-empty>button{padding:10px 13px;border:1px solid #b6e9c348;border-radius:11px;background:#a5e4bd22;color:#e4f7e9;font:inherit;font-size:.7rem;cursor:pointer}
+.sf-agentic-workbench .sp-aw-agent{display:flex;align-items:flex-start}
+.sf-agent-help{display:grid;gap:13px;max-width:520px}
+.sf-agent-orb{display:grid;width:42px;height:42px;place-items:center;border:1px solid #a5e8bd50;border-radius:15px;background:#8fdfad18;color:#c0f2d0;font-size:1.25rem}
+.sf-agent-help h3{margin:0;color:#f2f8f3;font-size:1rem}
+.sf-agent-help p,.sf-agent-help>small{margin:0;color:#bdcdc2;font-size:.76rem;line-height:1.6}
+.sf-agent-suggestions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:5px}
+.sf-agent-suggestions>span{grid-column:1/-1;color:#d8e7dc;font-size:.68rem;font-weight:650}
+.sf-agent-suggestions button,.sf-editor-presets button{padding:9px 10px;border:1px solid #ffffff24;border-radius:10px;background:#ffffff09;color:#e2eee5;font:inherit;font-size:.68rem;cursor:pointer}
+.sf-agent-suggestions button.active,.sf-editor-presets button.active{border-color:#9fe3b954;background:#8fdfad1c;color:#d4f6df}
+.sf-editor{display:grid;gap:13px;max-width:780px}
+.sf-editor>header{display:grid;gap:5px;margin-bottom:2px}
+.sf-editor>header h3{margin:0;color:#f3f8f4;font-size:1.02rem}
+.sf-editor>header span{color:#bac9bf;font-size:.7rem;line-height:1.45}
+.sf-editor>label{display:grid;gap:6px;color:#d5e1d8;font-size:.7rem;font-weight:650}
+.sf-editor input,.sf-editor select,.sf-editor textarea{width:100%;min-width:0;padding:11px 12px;border:1px solid #ffffff2c;border-radius:11px;background:#101a168c;color:#eff7f1;font:inherit;font-size:.75rem;outline:none}
+.sf-editor textarea{resize:vertical;min-height:80px}
+.sf-editor input:focus-visible,.sf-editor select:focus-visible,.sf-editor textarea:focus-visible{border-color:#a4e8bc;box-shadow:0 0 0 3px #a4e8bc18}
+.sf-editor select option{background:#1c2922;color:#eff7f1}
+.sf-editor-presets{display:flex;gap:7px;flex-wrap:wrap}
+.sf-editor-impact{display:grid;gap:5px;padding:12px;border:1px solid #a5e8bd2b;border-radius:13px;background:#8fdfad0c}
+.sf-editor-impact>b{color:#dff3e5;font-size:.7rem}.sf-editor-impact>span{color:#eef6f0;font-size:.72rem}.sf-editor-impact>small{color:#b8c9be;font-size:.65rem;line-height:1.45}
+.sf-editor-submit{justify-self:start;padding:12px 16px;border:0;border-radius:11px;background:linear-gradient(120deg,#a8edc4,#66cb94);color:#113624;font:inherit;font-size:.73rem;font-weight:750;cursor:pointer}
+.sf-editor-submit:disabled{opacity:.5;cursor:not-allowed}
+@media(max-width:650px){.sf-head-actions{width:100%;justify-content:flex-start}.sf-head-actions>button{flex:1}.sf-state>div{justify-content:flex-start}.sf-agentic-workbench .sp-aw-agent{max-height:40%}.sf-agent-help{gap:8px}.sf-agent-orb{display:none}.sf-agent-help p{font-size:.68rem}.sf-editor-presets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.sf-editor-submit{width:100%}}

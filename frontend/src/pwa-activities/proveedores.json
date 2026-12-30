@@ -1,0 +1,84 @@
+{
+  "moduleId": "proveedores",
+  "activities": [
+    {
+      "id": "supplier-review-draft",
+      "title": "Preparar revisión de proveedor",
+      "version": 1,
+      "home": {
+        "label": "Preparar revisión de proveedor",
+        "summary": "Ordenar una propuesta y sus pendientes",
+        "icon": "▤"
+      },
+      "slides": [
+        {
+          "id": "supplier-context",
+          "title": "Contexto",
+          "prompt": "Registra quién envió la propuesta y qué producto o servicio se está revisando.",
+          "fields": [
+            { "id": "supplier-name", "type": "text", "label": "Proveedor", "required": true },
+            { "id": "supplier-item", "type": "text", "label": "Producto o servicio", "required": true },
+            { "id": "supplier-amount", "type": "number", "label": "Importe cotizado", "min": 0, "step": 1, "required": false }
+          ],
+          "tasks": [
+            {
+              "id": "supplier-identify-proposal",
+              "title": "Identificar propuesta",
+              "description": "Anota el proveedor, el concepto y el importe disponible.",
+              "fieldIds": ["supplier-name", "supplier-item", "supplier-amount"]
+            }
+          ]
+        },
+        {
+          "id": "supplier-review-points",
+          "title": "Puntos por revisar",
+          "prompt": "Reúne las fechas y preguntas que el equipo debe confirmar.",
+          "fields": [
+            { "id": "supplier-valid-until", "type": "date", "label": "Vigencia de la propuesta", "required": false },
+            { "id": "supplier-lead-time", "type": "text", "label": "Tiempo de entrega indicado", "required": false },
+            { "id": "supplier-questions", "type": "textarea", "label": "Preguntas pendientes", "required": true }
+          ],
+          "tasks": [
+            {
+              "id": "supplier-capture-review-points",
+              "title": "Preparar preguntas",
+              "description": "Deja claros los datos que faltan confirmar con el equipo.",
+              "fieldIds": ["supplier-valid-until", "supplier-lead-time", "supplier-questions"]
+            }
+          ]
+        },
+        {
+          "id": "supplier-review",
+          "title": "Revisión",
+          "prompt": "Revisa el resumen antes de guardarlo como borrador local.",
+          "fields": [],
+          "tasks": [
+            { "id": "supplier-review-draft", "title": "Revisar propuesta de proveedor", "fieldIds": [] }
+          ]
+        }
+      ],
+      "output": {
+        "kind": "document",
+        "title": "Borrador de revisión de proveedor",
+        "templateId": "supplier-review-v1",
+        "fields": {
+          "supplier": "supplier-name",
+          "item": "supplier-item",
+          "amount": "supplier-amount",
+          "validUntil": "supplier-valid-until",
+          "leadTime": "supplier-lead-time",
+          "questions": "supplier-questions"
+        }
+      }
+    }
+  ],
+  "suggestions": [
+    {
+      "id": "review-supplier",
+      "label": "Revisar proveedor",
+      "detail": "Prepara una revisión de información o seguimiento",
+      "prompt": "Ayúdame a preparar una revisión de un proveedor",
+      "icon": "▤"
+    }
+  ]
+}

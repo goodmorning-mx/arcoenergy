@@ -49,7 +49,7 @@
 @media(max-width:700px){.sp-workspace-hosted .sp-topbar{gap:8px;padding:12px 14px}.sp-workspace-hosted .sp-brand{font-size:.9rem}.sp-workspace-hosted .sp-module-menu-trigger{padding:8px 10px}.sp-workspace-hosted .sp-agent-prompt{padding:8px 10px}.sp-workspace-hosted .sp-agent-prompt>b{font-size:.65rem}.sp-module-drawer{inset:8px;width:auto;padding:14px;border-radius:22px}.sp-module-drawer .sp-module-switcher{grid-template-columns:1fr}.sp-workspace-hosted .sp-hosted-content{padding:0 10px 105px}}
 
 /* Floating Spatial navigation, shaped after the primary work areas. */
-.sp-primary-nav{z-index:25;gap:9px;padding:8px 10px;border-color:#ffffff38;background:linear-gradient(145deg,#777e7bd9,#252d2adf);box-shadow:0 24px 70px #0206048a,inset 0 1px #ffffff45;backdrop-filter:blur(32px) saturate(145%);-webkit-backdrop-filter:blur(32px) saturate(145%)}
+.sp-primary-nav{z-index:25;gap:9px;padding:8px 10px;border-color:#ffffff2b;background:linear-gradient(145deg,#aabbb72b,#27312c38);box-shadow:0 22px 58px #02060470,inset 0 1px #ffffff2b;backdrop-filter:blur(28px) saturate(160%);-webkit-backdrop-filter:blur(28px) saturate(160%)}
 .sp-primary-nav button{gap:10px;min-height:48px;padding:0 22px;color:#eef5f1;font-size:.79rem;letter-spacing:-.01em}
 .sp-primary-nav button>span{font-size:1.08rem;opacity:.92}
 .sp-primary-nav button>b{font-weight:550}
@@ -257,12 +257,34 @@
 @media(max-width:700px){.sp-workspace-hosted .se-summary,.sp-workspace-hosted .sop-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.sp-workspace-hosted .sp-project-grid,.sp-workspace-hosted .spv-grid{grid-template-columns:repeat(auto-fit,minmax(min(245px,100%),1fr))}}
 
 /* Every permitted workspace destination is a direct tab in the floating navigation. */
-.sp-workspace-hosted .sp-primary-nav{display:flex;width:max-content;max-width:calc(100vw - 32px);justify-content:flex-start;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;scrollbar-color:#aebfb67d transparent;overscroll-behavior-x:contain;scroll-behavior:smooth;scroll-snap-type:x proximity}
+.sp-workspace-hosted .sp-primary-nav{display:flex;width:max-content;max-width:calc(100vw - 32px);justify-content:flex-start;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;scrollbar-color:#a7ebc4a6 #ffffff0d;overscroll-behavior-x:contain;scroll-behavior:smooth;scroll-snap-type:x proximity;touch-action:pan-x}
 .sp-workspace-hosted .sp-primary-nav button{flex:0 0 auto;min-width:max-content;scroll-snap-align:center}
 .sp-workspace-hosted .sp-primary-nav::-webkit-scrollbar{height:4px}
-.sp-workspace-hosted .sp-primary-nav::-webkit-scrollbar-track{background:transparent}
-.sp-workspace-hosted .sp-primary-nav::-webkit-scrollbar-thumb{border-radius:99px;background:#aebfb66b}
+.sp-workspace-hosted .sp-primary-nav::-webkit-scrollbar-track{border-radius:99px;background:#ffffff0d}
+.sp-workspace-hosted .sp-primary-nav::-webkit-scrollbar-thumb{border-radius:99px;background:#a7ebc4a6}
 @media(max-width:620px){.sp-workspace-hosted .sp-primary-nav{width:max-content;max-width:calc(100vw - 14px);justify-content:flex-start;gap:4px;padding:6px 8px;border-radius:18px}.sp-workspace-hosted .sp-primary-nav button{flex:0 0 auto;min-width:max-content;min-height:42px;flex-direction:row;gap:6px;padding:0 11px;border-radius:13px;font-size:.59rem}.sp-workspace-hosted .sp-primary-nav button>span{font-size:.87rem}.sp-workspace-hosted .sp-primary-nav::-webkit-scrollbar{height:3px}}
+
+/* Demo-ready module browser and activity navigation. */
+.sp-workspace-hosted .sp-stage-title{position:relative}
+.sp-stage-tools{display:flex;align-items:center;gap:10px}
+.sp-workspace-hosted .sp-stage-title .sp-prototype-badge{display:inline-flex;padding:7px 10px;font-size:.56rem}
+.sp-module-menu-trigger{min-height:38px}
+.sp-module-scrim{position:fixed;inset:0;width:100%;height:100%;z-index:39;cursor:default}
+.sp-workspace-hosted .sp-module-drawer{z-index:40}
+.sp-workspace-hosted .sp-module-drawer .sp-module-switcher{display:block;min-height:0}
+.sp-workspace-hosted .sp-module-all-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:18px}
+.sp-workspace-hosted .sp-module-group{min-width:0;padding:8px;border:1px solid #ffffff15;border-radius:16px;background:#ffffff06}
+.sp-workspace-hosted .sp-module-group-heading{margin-bottom:10px;padding-bottom:9px}
+.sp-workspace-hosted .sp-module-card-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important}
+.sp-workspace-hosted .sp-module-card-grid>button{min-height:49px!important;grid-template-columns:27px minmax(0,1fr) 15px!important;padding:7px!important}
+.sp-workspace-hosted .sp-module-card-grid>button>span{width:26px!important;height:26px!important}
+.sp-agent-shortcuts{display:grid;gap:7px;margin:12px 0 0}
+.sp-agent-shortcuts button{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:40px;padding:8px 11px;border:1px solid #ffffff1b;border-radius:11px;background:#ffffff0a;color:#dcebe1;text-align:left;font:inherit;font-size:.68rem;cursor:pointer}
+.sp-agent-shortcuts button:hover{background:#ffffff16;border-color:#9fe6bd62}
+.sp-agent-shortcuts button span{color:#9fe6bd}
+.sp-demo-profile-switch{display:grid;gap:5px!important;padding:8px 0;border-top:1px solid #ffffff1a;border-bottom:1px solid #ffffff1a}.sp-demo-profile-switch>span{padding:0 2px;color:#c3d1c8;font-size:.6rem;font-weight:700}.sp-demo-profile-switch>button{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:32px;padding:6px 8px;border:1px solid transparent;border-radius:9px;background:transparent;color:#e6f0e9;text-align:left;font:500 .67rem var(--font-body,'DM Sans',sans-serif);cursor:pointer}.sp-demo-profile-switch>button:hover,.sp-demo-profile-switch>button.active{border-color:#a1e6bc3b;background:#9ce4b914}.sp-demo-profile-switch>button i{color:#a8e6be;font-size:.53rem;font-style:normal}
+@media(max-width:700px){.sp-stage-tools{gap:6px}.sp-workspace-hosted .sp-stage-title .sp-prototype-badge{padding:6px 7px;font-size:.48rem}.sp-module-menu-trigger{gap:5px;padding:8px 9px;font-size:.65rem}.sp-workspace-hosted .sp-module-drawer{top:7px;right:7px;bottom:7px;width:calc(100vw - 14px);padding:13px;border-radius:20px}.sp-workspace-hosted .sp-module-all-groups{grid-template-columns:1fr;gap:9px}.sp-workspace-hosted .sp-module-card-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@media(max-width:420px){.sp-workspace-hosted .sp-stage-title .sp-prototype-badge{display:none}}
 
 /* Account actions live in the operating-system layer, outside module surfaces. */
 .sp-account-control{position:fixed;z-index:35;top:clamp(12px,2vw,24px);right:clamp(14px,2vw,30px);display:flex;justify-content:flex-end}

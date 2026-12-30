@@ -18,3 +18,20 @@
 .sp-cash-accounts .data-table td{border-color:#ffffff18}
 .sp-cash-accounts :is(button,input,select,textarea):focus-visible{outline:2px solid #d1f4df;outline-offset:2px}
 @media(max-width:720px){.sp-cash-accounts .dashboard-grid{grid-template-columns:1fr}.sp-cash-accounts .table-surface{padding:13px}.sp-cash-accounts .table-toolbar{align-items:flex-start;gap:10px;flex-wrap:wrap}}
+
+.sp-cash-demo-cards{min-width:0;padding:16px 18px;border:1px solid #ffffff38;border-radius:18px;background:linear-gradient(145deg,#858d8972,#313936bb);box-shadow:0 20px 48px #090d0b38,inset 0 1px #ffffff22;backdrop-filter:blur(27px) saturate(138%);-webkit-backdrop-filter:blur(27px) saturate(138%)}
+.sp-cash-demo-cards>header{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:12px}
+.sp-cash-demo-cards>header h2{margin:0;color:#f2f7f4;font-size:1rem;font-weight:680}
+.sp-cash-demo-cards>header p{margin:4px 0 0;color:#c1d0c8;font-size:.71rem;line-height:1.45}
+.sp-cash-demo-badge{flex:0 0 auto;padding:5px 8px;border:1px solid #b5e8c976;border-radius:8px;background:#7dd49b17;color:#c9f1d5;font-size:.61rem;font-weight:800;letter-spacing:.08em}
+.sp-cash-demo-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px}
+.sp-cash-demo-card{min-width:0;padding:13px 14px;border:1px solid #ffffff2c;border-radius:14px;background:linear-gradient(145deg,#ffffff12,#ffffff07);box-shadow:inset 0 1px #ffffff13}
+.sp-cash-demo-card h3{margin:0 0 10px;color:#f1f7f3;font-size:.82rem;font-weight:680}
+.sp-cash-demo-card dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px;margin:0}
+.sp-cash-demo-card dl>div{min-width:0;display:grid;gap:4px}
+.sp-cash-demo-card dt{color:#bdccc3;font-size:.61rem}
+.sp-cash-demo-card dd{margin:0;color:#eaf4ed;font-size:.8rem;font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.sp-cash-demo-card dl>div:first-child dd{color:#c7f0d3}
+.sp-cash-demo-card time{font:inherit}
+.sp-cash-demo-empty{margin:0;color:#c1d0c8;font-size:.73rem}
+@media(max-width:720px){.sp-cash-demo-cards{padding:13px;border-radius:15px}.sp-cash-demo-grid{grid-template-columns:minmax(0,1fr)}.sp-cash-demo-card{padding:12px}.sp-cash-demo-card dl{gap:9px 12px}}

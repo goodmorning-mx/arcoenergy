@@ -32,7 +32,14 @@ case "$command" in
   up)
     "${COMPOSE[@]}" up -d --build --wait --wait-timeout 420
     "${COMPOSE[@]}" exec -T backend python -m app.seed_dev_mock_data --apply
-    printf '\nStack local listo:\n  CRM:       http://localhost:18081/crm/\n  PWA:       http://localhost:18081/app/\n  Sitio:     http://localhost:18081/\n  API:       http://localhost:18081/api/health\n\nCredenciales: ./dev credentials\n'
+    gateway_bind="$(sed -n 's/^GATEWAY_PORT=//p' "$ENV_FILE" | tail -n 1)"
+    gateway_bind="${gateway_bind:-18081}"
+    if [[ "$gateway_bind" == *:* ]]; then
+      local_base_url="http://${gateway_bind}"
+    else
+      local_base_url="http://localhost:${gateway_bind}"
+    fi
+    printf '\nStack local listo:\n  Workspace: %s/workspace\n  CRM:       %s/crm/\n  PWA:       %s/app/\n  Sitio:     %s/\n  API:       %s/api/health\n\nCredenciales: ./dev credentials\n' "$local_base_url" "$local_base_url" "$local_base_url" "$local_base_url" "$local_base_url"
     ;;
   down)
     "${COMPOSE[@]}" down

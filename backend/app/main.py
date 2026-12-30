@@ -10,6 +10,7 @@ from app.auth import auth_service, bootstrap_admin
 from app.product_api import router as product_router
 from app.reminders import followup_push_loop
 from app.drive_backup import business_snapshot_loop
+from app.session_auth import router as session_auth_router
 
 settings = get_settings()
 
@@ -33,12 +34,13 @@ app = FastAPI(title=settings.app_name, lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.allowed_origins,
-    allow_credentials=False,
+    allow_credentials=True,
     allow_methods=["GET", "POST", "PATCH", "OPTIONS"],
     allow_headers=["*"],
     expose_headers=["X-Drive-Status"],
 )
 app.include_router(create_auth_router(auth_service))
+app.include_router(session_auth_router)
 app.include_router(product_router)
 
 

@@ -1,0 +1,94 @@
+{
+  "moduleId": "cobranza",
+  "activities": [
+    {
+      "id": "collection-followup-draft",
+      "title": "Preparar seguimiento de cobro",
+      "version": 1,
+      "home": {
+        "label": "Preparar seguimiento de cobro",
+        "summary": "Ordenar contexto y siguiente contacto",
+        "icon": "$"
+      },
+      "slides": [
+        {
+          "id": "collection-context",
+          "title": "Contexto",
+          "prompt": "Reúne los datos disponibles del saldo antes de preparar el siguiente contacto.",
+          "fields": [
+            { "id": "collection-customer", "type": "text", "label": "Cliente", "required": true },
+            { "id": "collection-amount", "type": "number", "label": "Saldo por revisar", "min": 0, "step": 1, "required": true },
+            { "id": "collection-due-date", "type": "date", "label": "Fecha acordada", "required": false }
+          ],
+          "tasks": [
+            {
+              "id": "collection-confirm-context",
+              "title": "Identificar el saldo",
+              "description": "Captura el nombre, el importe y la fecha que se acordó revisar.",
+              "fieldIds": ["collection-customer", "collection-amount", "collection-due-date"]
+            }
+          ]
+        },
+        {
+          "id": "collection-next-contact",
+          "title": "Siguiente contacto",
+          "prompt": "Define cuándo y por qué medio conviene retomar la conversación.",
+          "fields": [
+            {
+              "id": "collection-channel",
+              "type": "select",
+              "label": "Canal sugerido",
+              "options": [
+                { "value": "Llamada", "label": "Llamada" },
+                { "value": "WhatsApp", "label": "WhatsApp" },
+                { "value": "Correo", "label": "Correo" }
+              ],
+              "required": true
+            },
+            { "id": "collection-contact-date", "type": "date", "label": "Fecha para retomar", "required": true },
+            { "id": "collection-notes", "type": "textarea", "label": "Nota para el equipo", "help": "Anota lo que falta confirmar; no se envía ningún mensaje.", "required": false }
+          ],
+          "tasks": [
+            {
+              "id": "collection-plan-contact",
+              "title": "Preparar el siguiente paso",
+              "description": "Elige un canal y deja el contexto necesario para el equipo.",
+              "fieldIds": ["collection-channel", "collection-contact-date", "collection-notes"]
+            }
+          ]
+        },
+        {
+          "id": "collection-review",
+          "title": "Revisión",
+          "prompt": "Revisa el borrador antes de guardarlo como actividad local.",
+          "fields": [],
+          "tasks": [
+            { "id": "collection-review-draft", "title": "Revisar seguimiento", "fieldIds": [] }
+          ]
+        }
+      ],
+      "output": {
+        "kind": "activity",
+        "title": "Borrador de seguimiento de cobro",
+        "templateId": "collection-followup-v1",
+        "fields": {
+          "customer": "collection-customer",
+          "amount": "collection-amount",
+          "dueDate": "collection-due-date",
+          "channel": "collection-channel",
+          "contactDate": "collection-contact-date",
+          "notes": "collection-notes"
+        }
+      }
+    }
+  ],
+  "suggestions": [
+    {
+      "id": "prepare-payment-followup",
+      "label": "Preparar seguimiento de cobro",
+      "detail": "Organiza el próximo contacto y los datos por confirmar",
+      "prompt": "Ayúdame a preparar el seguimiento de un cobro pendiente",
+      "icon": "$"
+    }
+  ]
+}

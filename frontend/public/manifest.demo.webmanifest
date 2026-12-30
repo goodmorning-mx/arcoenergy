@@ -1,0 +1,16 @@
+{
+  "name": "ArcoEnergy Campo",
+  "short_name": "ArcoEnergy",
+  "description": "ArcoEnergy Campo para recorridos de usabilidad.",
+  "id": "/app/",
+  "start_url": "/app/",
+  "scope": "/app/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "prefer_related_applications": false,
+  "background_color": "#f5f6f1",
+  "theme_color": "#173c30",
+  "icons": [
+    { "src": "/app/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
