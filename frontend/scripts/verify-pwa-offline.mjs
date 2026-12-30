@@ -95,7 +95,7 @@ async function main() {
     await send('Page.navigate', { url: baseUrl });
     await waitFor("document.readyState === 'complete' && document.body?.innerText.includes('Iniciar sesión')", 'online PWA login render');
     await waitFor("Boolean(navigator.serviceWorker?.controller)", 'active PWA service worker controller');
-    await waitFor("caches.open('arcoenergy-shell-v1').then(async cache => (await cache.keys()).some(request => new URL(request.url).pathname.startsWith('/app/assets/') && request.url.endsWith('.js')))", 'PWA JavaScript asset in the offline cache');
+    await waitFor("caches.keys().then(async keys => { const name = keys.find(key => key.startsWith('arcoenergy-shell-')); if (!name) return false; const cache = await caches.open(name); return (await cache.keys()).some(request => new URL(request.url).pathname.startsWith('/app/assets/') && request.url.endsWith('.js')); })", 'PWA JavaScript asset in the offline cache');
     const probeUrl = new URL(process.env.ARCOENERGY_NETWORK_PROBE_PATH || '/api/health', baseUrl).href;
     const probeLiteral = JSON.stringify(probeUrl);
     const onlineProbe = await evaluate(`fetch(${probeLiteral}, { cache: 'no-store' }).then(response => ({ ok: response.ok, status: response.status })).catch(error => ({ error: String(error) }))`);

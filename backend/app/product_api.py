@@ -16,7 +16,7 @@ import xml.etree.ElementTree as ET
 from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, Query, Request, Response
 from fastapi.responses import StreamingResponse
 from starlette.concurrency import run_in_threadpool
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from sqlalchemy import func, or_, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, aliased, sessionmaker
@@ -33,7 +33,7 @@ from app.config import get_settings
 from app.database import create_database_engine
 from app.drive_storage import download_private_file, folder_status, save_private_file, save_quote_pdf
 from app.drive_archive import archive_business_snapshot
-from app.models import AccountingAccount, AccountingEntry, AccountingLine, Activity, AdminFile, BusinessSnapshotRun, CashMovement, Customer, CustomerPayment, FinancialAccount, FollowUp, HistoryCard, HistoryCardReview, Installation, InstallationAssignment, InventoryCategory, InventoryItem, InventoryMovement, OfflineOperation, Project, ProjectExpense, ProfitabilityAdjustment, Purchase, PurchaseCorrection, PurchaseLine, PushSubscription, Quote, QuotePackage, QuotePriceCatalog, Receivable, Sale, SaleCorrection, Supplier, SupplierPayment, WorkOrderMaterial
+from app.models import AccountingAccount, AccountingEntry, AccountingLine, Activity, AdminFile, AgentWorkflowModuleActivity, BusinessSnapshotRun, CashMovement, Customer, CustomerPayment, FinancialAccount, FollowUp, HistoryCard, HistoryCardReview, Installation, InstallationAssignment, InventoryCategory, InventoryItem, InventoryMovement, OfflineOperation, Project, ProjectExpense, ProfitabilityAdjustment, Purchase, PurchaseCorrection, PurchaseLine, PushSubscription, Quote, QuotePackage, QuotePriceCatalog, Receivable, Sale, SaleCorrection, Supplier, SupplierPayment, WorkOrderMaterial
 from app.reminders import send_due_followup_pushes
 from app.roles import ROLE_LABELS, ROLE_PERMISSIONS, canonical_role
 from app.time_utils import BUSINESS_TIMEZONE, business_today
@@ -376,6 +376,161 @@ class AgentChatInput(BaseModel):
     prompt: str = Field(default="", max_length=4000)
     conversation_id: str | None = Field(default=None, max_length=80)
     confirmation: "AgentConfirmationInput | None" = None
+
+
+WorkflowModuleId = Literal[
+    "ventas", "obras", "gastos", "stock", "cobranza", "clientes", "proveedores"
+]
+
+
+class WorkflowDraftInput(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, extra="forbid")
+    prompt: str = Field(min_length=8, max_length=4000)
+    module_id: WorkflowModuleId = Field(alias="moduleId")
+
+
+class WorkflowAgentOption(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    value: str = Field(min_length=1, max_length=120)
+    label: str = Field(min_length=1, max_length=160)
+
+
+class WorkflowAgentField(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    id: str = Field(pattern=r"^[A-Za-z][A-Za-z0-9_-]{0,63}$")
+    type: Literal["text", "textarea", "date", "number", "select", "checkbox"]
+    label: str = Field(min_length=1, max_length=120)
+    help: str | None = Field(default=None, max_length=300)
+    required: bool = False
+    min: float | None = None
+    max: float | None = None
+    step: float | None = None
+    options: list[WorkflowAgentOption] = Field(default_factory=list, max_length=30)
+
+    @model_validator(mode="after")
+    def validate_field_shape(self):
+        if self.type != "select" and self.options:
+            raise ValueError("Only select workflow fields can define options.")
+        if self.type == "number":
+            if self.min is not None and self.max is not None and self.min > self.max:
+                raise ValueError("Workflow number minimum cannot exceed maximum.")
+            if self.step is not None and self.step <= 0:
+                raise ValueError("Workflow number step must be positive.")
+        elif any(value is not None for value in (self.min, self.max, self.step)):
+            raise ValueError("Only number workflow fields can define numeric bounds.")
+        return self
+
+
+class WorkflowAgentTask(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    id: str = Field(pattern=r"^[A-Za-z][A-Za-z0-9_-]{0,63}$")
+    title: str = Field(min_length=1, max_length=120)
+    description: str | None = Field(default=None, max_length=300)
+    fieldIds: list[str] = Field(max_length=30)
+
+
+class WorkflowAgentSlide(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    id: str = Field(pattern=r"^[A-Za-z][A-Za-z0-9_-]{0,63}$")
+    title: str = Field(min_length=1, max_length=120)
+    prompt: str = Field(min_length=1, max_length=500)
+    fields: list[WorkflowAgentField] = Field(max_length=30)
+    tasks: list[WorkflowAgentTask] = Field(min_length=1, max_length=10)
+
+
+class WorkflowAgentOutput(BaseModel):
+    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+    kind: Literal["quote", "document", "activity"]
+    title: str = Field(min_length=1, max_length=120)
+    template_id: str | None = Field(default=None, alias="templateId", pattern=r"^[A-Za-z0-9_-]{1,80}$")
+    fields: dict[str, str] = Field(min_length=1, max_length=30)
+
+
+class WorkflowAgentHome(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    label: str = Field(min_length=1, max_length=80)
+    summary: str = Field(min_length=1, max_length=180)
+    icon: str = Field(min_length=1, max_length=8)
+
+
+class WorkflowAgentDefinition(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    id: str = Field(pattern=r"^[A-Za-z][A-Za-z0-9_-]{0,63}$")
+    title: str = Field(min_length=1, max_length=120)
+    home: WorkflowAgentHome
+    version: int = Field(ge=1)
+    slides: list[WorkflowAgentSlide] = Field(min_length=1, max_length=12)
+    output: WorkflowAgentOutput
+
+    @model_validator(mode="after")
+    def validate_references(self):
+        slide_ids: set[str] = set()
+        field_ids: set[str] = set()
+        field_types: dict[str, str] = {}
+        for slide in self.slides:
+            if slide.id in slide_ids:
+                raise ValueError("Workflow slide IDs must be unique.")
+            slide_ids.add(slide.id)
+            current_fields = {field.id for field in slide.fields}
+            if len(current_fields) != len(slide.fields) or current_fields & field_ids:
+                raise ValueError("Workflow field IDs must be unique.")
+            field_ids.update(current_fields)
+            field_types.update({field.id: field.type for field in slide.fields})
+            task_ids: set[str] = set()
+            for task in slide.tasks:
+                if task.id in task_ids:
+                    raise ValueError("Workflow task IDs must be unique per slide.")
+                task_ids.add(task.id)
+                if not set(task.fieldIds) <= current_fields:
+                    raise ValueError("Workflow tasks can reference only fields in their slide.")
+        invalid_output_sources = {
+            key: source
+            for key, source in self.output.fields.items()
+            if source not in field_ids
+            and not (
+                self.output.kind == "quote"
+                and key == "total"
+                and source == "derived:quoteTotal"
+            )
+        }
+        if invalid_output_sources:
+            raise ValueError(
+                "Workflow output mappings must reference captured fields or a named derived value."
+            )
+        if self.output.kind == "quote":
+            required_quote_fields = {
+                "customerId",
+                "panelCount",
+                "inverter",
+                "paymentMethod",
+                "total",
+            }
+            if self.output.fields.keys() != required_quote_fields:
+                raise ValueError("Quote outputs must map exactly customerId, panelCount, inverter, paymentMethod, and total.")
+            if self.output.fields["total"] != "derived:quoteTotal":
+                raise ValueError("Quote total must use derived:quoteTotal.")
+            quote_source_types = {
+                "customerId": {"select"},
+                "panelCount": {"number"},
+                "inverter": {"select", "text"},
+                "paymentMethod": {"select", "text"},
+            }
+            invalid_quote_sources = {
+                key: self.output.fields[key]
+                for key, allowed_types in quote_source_types.items()
+                if field_types.get(self.output.fields[key]) not in allowed_types
+            }
+            if invalid_quote_sources:
+                raise ValueError("Quote output mappings must reference fields with the correct business data types.")
+        if sum(len(slide.fields) for slide in self.slides) > 80:
+            raise ValueError("Workflow contains too many fields.")
+        return self
+
+
+class WorkflowModuleActivityInput(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, extra="forbid")
+    module_id: WorkflowModuleId = Field(alias="moduleId")
+    activity: WorkflowAgentDefinition
 
 
 class AgentConfirmationInput(BaseModel):
@@ -1397,6 +1552,100 @@ async def internal_agent_chat(
     identity: AuthIdentity = Depends(require_permissions(auth_service, "customers:read")),
 ):
     return await _run_agent_chat(data, "internal", identity.user_id, identity)
+
+
+@router.post("/agent/workflows/draft")
+async def draft_agent_workflow(
+    data: WorkflowDraftInput,
+    identity: AuthIdentity = Depends(require_permissions(auth_service, "customers:read")),
+):
+    """Ask GM Agent for a data-only mobile workflow definition; never executes it."""
+    if not settings.openai_api_key:
+        raise HTTPException(503, "El asistente no está configurado en este entorno.")
+    if "internal" not in _agent_providers:
+        _agent_providers["internal"] = OpenAIProvider(AsyncOpenAI(api_key=settings.openai_api_key))
+    provider = _agent_providers["internal"]
+    system_prompt = (
+        "Eres el diseñador de actividades móviles de ArcoEnergy. Convierte la petición del usuario en un workflow JSON. "
+        "Devuelve solo un objeto JSON con id, title, home, version, slides y output. home contiene label, summary e icon para la tarjeta del Home. "
+        "Diseña la actividad para el módulo que aparece en el mensaje del usuario. "
+        "Cada slide contiene id, title, prompt, fields y tasks. "
+        "Los tipos de field permitidos son text, textarea, date, number, select y checkbox. "
+        "Cada task contiene id, title, description opcional y fieldIds. La salida puede ser kind quote, document o activity; "
+        "sus fields deben mapear nombres de resultado a IDs de fields capturados o a una referencia derivada con formato derived:nombre. "
+        "Si output.kind es quote, output.fields debe contener exactamente las claves de negocio customerId, panelCount, inverter, paymentMethod y total; "
+        "customerId debe mapear a un select, panelCount a un number, inverter y paymentMethod a un select o text, y total a derived:quoteTotal. "
+        "Usa derived:quoteTotal únicamente como total calculado de una cotización. No incluyas código, HTML, JavaScript, consultas, "
+        "llamadas a herramientas, mutaciones ni expresiones calculables. No pidas contraseñas, tokens ni datos bancarios. "
+        "Diseña entre 2 y 6 slides cortos, con una tarea clara por slide, incluye una última tarea de revisión y usa etiquetas en español. "
+        "Si la petición no describe un proceso de negocio razonable, crea un documento de resumen de visita con datos mínimos."
+    )
+    try:
+        response = await provider.client.chat.completions.create(
+            model="gpt-4o-mini",
+            messages=[
+                {"role": "system", "content": system_prompt},
+                {
+                    "role": "user",
+                    "content": f"Módulo destino: {data.module_id}. Petición: {data.prompt.strip()}",
+                },
+            ],
+            response_format={"type": "json_object"},
+        )
+        content = response.choices[0].message.content or ""
+        workflow = WorkflowAgentDefinition.model_validate(json.loads(content))
+    except Exception as exc:
+        # Provider content is untrusted and must never reach the renderer unless validated.
+        raise HTTPException(502, "GM Agent no pudo preparar un workflow válido.") from exc
+    return {
+        "moduleId": data.module_id,
+        "activity": workflow.model_dump(by_alias=True, exclude_defaults=True, exclude_none=True),
+    }
+
+
+@router.get("/agent/workflows")
+def list_agent_workflows(
+    module_id: WorkflowModuleId = Query(alias="moduleId"),
+    identity: AuthIdentity = Depends(require_permissions(auth_service, "customers:read")),
+    db: Session = Depends(get_db),
+):
+    rows = db.scalars(
+        select(AgentWorkflowModuleActivity)
+        .where(
+            AgentWorkflowModuleActivity.organization_id == identity.organization_id,
+            AgentWorkflowModuleActivity.module_id == module_id,
+        )
+        .order_by(AgentWorkflowModuleActivity.created_at.desc())
+    ).all()
+    return {
+        "moduleId": module_id,
+        "activities": [row.definition for row in rows],
+    }
+
+
+@router.post("/agent/workflows", status_code=201)
+def save_agent_workflow(
+    data: WorkflowModuleActivityInput,
+    identity: AuthIdentity = Depends(require_permissions(auth_service, "customers:read")),
+    db: Session = Depends(get_db),
+):
+    definition = data.activity.model_dump(by_alias=True, exclude_defaults=True, exclude_none=True)
+    row = AgentWorkflowModuleActivity(
+        organization_id=identity.organization_id,
+        module_id=data.module_id,
+        activity_id=data.activity.id,
+        title=data.activity.title,
+        definition=definition,
+        created_by=identity.email or "",
+    )
+    db.add(row)
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(409, "Ya existe una actividad con ese identificador en el módulo.") from exc
+    db.refresh(row)
+    return {"moduleId": row.module_id, "activity": row.definition}
 
 
 @router.post("/customers", status_code=201, dependencies=[Depends(require_permissions(auth_service, "customers:write"))])

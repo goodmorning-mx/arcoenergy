@@ -9,8 +9,8 @@ type Tab = 'inventario' | 'catalogo';
 const peso = (n: number) => new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: 0 }).format(Number(n) || 0);
 const movementDate = (value: string) => { const date = new Date(value); return Number.isNaN(date.getTime()) ? 'Fecha pendiente' : new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(date); };
 
-export function SpatialOperationsView({ items, movements, packages, promotions, canReadCosts = false, canManageInventory = false, canManageCatalog = false, onInventoryAction, onEditPackage, onEditPromotion }: {
-  items: OperationInventoryItem[]; movements: OperationMovement[]; packages: OperationPackage[]; promotions: OperationPromotion[]; canReadCosts?: boolean; canManageInventory?: boolean; canManageCatalog?: boolean;
+export function SpatialOperationsView({ items, movements, packages, promotions, canReadCosts = false, canManageInventory = false, canIssueInventory = false, canManageCatalog = false, onInventoryAction, onEditPackage, onEditPromotion }: {
+  items: OperationInventoryItem[]; movements: OperationMovement[]; packages: OperationPackage[]; promotions: OperationPromotion[]; canReadCosts?: boolean; canManageInventory?: boolean; canIssueInventory?: boolean; canManageCatalog?: boolean;
   onInventoryAction?: (action: 'product' | 'entry' | 'exit' | 'kardex' | 'reports' | 'settings') => void; onEditPackage?: (item: OperationPackage) => void; onEditPromotion?: (item: OperationPromotion) => void;
 }) {
   const [tab, setTab] = useState<Tab>('inventario');
@@ -24,7 +24,7 @@ export function SpatialOperationsView({ items, movements, packages, promotions, 
 
   return <section className="spatial-operations" aria-label="Inventario Arco Energy">
     <header className="sop-heading"><div><h1>Inventario</h1></div><div className="sop-actions">
-      {tab === 'inventario' && canManageInventory && <><button onClick={() => onInventoryAction?.('entry')}>＋ Entrada</button><button className="sop-primary" onClick={() => onInventoryAction?.('exit')}>＋ Salida</button></>}
+      {tab === 'inventario' && <>{canManageInventory&&<button onClick={() => onInventoryAction?.('entry')}>＋ Entrada</button>}{(canManageInventory||canIssueInventory)&&<button className="sop-primary" onClick={() => onInventoryAction?.('exit')}>＋ Salida</button>}</>}
       {tab === 'catalogo' && canManageCatalog && <button className="sop-primary" onClick={() => packages[0] && onEditPackage?.(packages[0])}>Editar catálogo</button>}
     </div></header>
     <div className="sop-tabs" role="tablist" aria-label="Vistas de operaciones">
@@ -51,7 +51,7 @@ export function SpatialOperationsView({ items, movements, packages, promotions, 
         </aside>
       </div>
       <section className="sop-panel sop-inventory-collection"><div className="sop-panel-heading"><div><span>EXISTENCIAS</span><h2>En el espacio de trabajo</h2></div><label><span className="sop-sr">Buscar productos</span><input value={query} onChange={event => setQuery(event.target.value)} placeholder="Buscar material" /></label></div>
-        {visible.length ? <div className="sop-inventory-grid">{visible.slice(0, 8).map(item => { const available = item.available_quantity ?? item.quantity; const needsRestock = available <= item.minimum_quantity; return <article className="sop-inventory-card" key={item.id}><div className="sop-inventory-card-top"><span>{item.category || 'Material'}</span><i className={needsRestock ? 'needs-restock' : 'in-stock'}>{needsRestock ? 'Reabastecer' : 'Disponible'}</i></div><h3>{item.name}</h3><small>{item.code || item.subcategory || 'Sin código'}</small><div className="sop-stock-level"><strong>{available.toLocaleString('es-MX')} <i>{item.unit}</i></strong><span>Mínimo {item.minimum_quantity} {item.unit}</span></div>{canReadCosts && <footer>Costo unitario <b>{peso(item.unit_cost || 0)}</b></footer>}</article>; })}</div> : <p className="sop-empty">No hay materiales que coincidan con la búsqueda.</p>}
+        {visible.length ? <div className="sop-inventory-grid">{visible.slice(0, 8).map(item => { const available = item.available_quantity ?? item.quantity; const needsRestock = available <= item.minimum_quantity; return <article className="sop-inventory-card" key={item.id}><div className="sop-inventory-card-top"><span>{item.category || 'Material'}</span><i className={needsRestock ? 'needs-restock' : 'in-stock'}>{available <= 0 ? 'Agotado' : needsRestock ? 'Reabastecer' : 'Disponible'}</i></div><h3>{item.name}</h3><small>{item.code || item.subcategory || 'Sin código'}</small><div className="sop-stock-level"><strong>{available.toLocaleString('es-MX')} <i>{item.unit}</i></strong><span>Mínimo {item.minimum_quantity} {item.unit}</span></div>{canReadCosts && <footer>Costo unitario DEMO <b>{peso(item.unit_cost || 0)}</b></footer>}</article>; })}</div> : <div className="sop-empty" role="status"><b>{items.length ? 'No hay resultados' : 'Aún no hay materiales'}</b><p>{items.length ? 'Prueba con otro nombre, código o categoría.' : 'Agrega los artículos de prueba que almacén usa en sus actividades.'}</p></div>}
         {visible.length > 8 && <button type="button" className="sop-collection-more" onClick={() => onInventoryAction?.('product')}>Ver los {visible.length} materiales en inventario ↗</button>}
         {!visible.length && items.length === 0 && canManageInventory && <button type="button" className="sop-collection-create" onClick={() => onInventoryAction?.('product')}>Agregar el primer material ↗</button>}
       </section>

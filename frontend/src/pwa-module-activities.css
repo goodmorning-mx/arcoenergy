@@ -1,0 +1,81 @@
+.pwa-module-activities {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  color: #f2f7f2;
+}
+
+.pwa-module-activity {
+  width: 100%;
+  min-width: 0;
+  min-height: 68px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid rgba(218, 244, 222, 0.14);
+  border-radius: 15px;
+  color: inherit;
+  text-align: left;
+  background: rgba(30, 43, 33, 0.62);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pwa-module-activity:focus-visible {
+  outline: 2px solid rgba(208, 244, 215, 0.92);
+  outline-offset: 2px;
+}
+
+.pwa-module-activity-copy {
+  display: grid;
+  flex: 1;
+  gap: 4px;
+  min-width: 0;
+}
+
+.pwa-module-activity-copy strong {
+  overflow: hidden;
+  color: #f3f7f2;
+  font-size: 14px;
+  font-weight: 720;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+}
+
+.pwa-module-activity-copy small {
+  overflow: hidden;
+  color: rgba(226, 237, 227, 0.72);
+  font-size: 11px;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+}
+
+.pwa-module-activity-copy .pwa-module-activity-progress {
+  color: #c7edcd;
+  font-size: 10px;
+}
+
+.pwa-module-activity-action {
+  flex: 0 0 27px;
+  width: 27px;
+  height: 27px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(212, 243, 216, 0.12);
+  border-radius: 9px;
+  color: #d9f1dc;
+  background: rgba(212, 243, 216, 0.08);
+  font-size: 16px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pwa-module-activity {
+    transition: background-color 140ms ease, border-color 140ms ease;
+  }
+
+  .pwa-module-activity:hover {
+    border-color: rgba(218, 244, 222, 0.25);
+    background: rgba(36, 51, 39, 0.78);
+  }
+}

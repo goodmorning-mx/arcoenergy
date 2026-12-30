@@ -12,5 +12,19 @@ export default defineConfig({
   },
   server: {
     port: 5173,
+    // Allow the current authenticated HTTPS tunnel for phone-based PWA testing.
+    // Set VITE_ALLOWED_HOSTS in .env.local rather than allowing arbitrary hosts.
+    allowedHosts: (process.env.VITE_ALLOWED_HOSTS ?? '').split(',').filter(Boolean),
+    ...(process.env.VITE_API_PROXY_TARGET
+      ? {
+          proxy: {
+            '/api': {
+              target: process.env.VITE_API_PROXY_TARGET,
+              changeOrigin: true,
+              rewrite: (path: string) => path.replace(/^\/api/, ''),
+            },
+          },
+        }
+      : {}),
   },
 });

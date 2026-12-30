@@ -8,3 +8,28 @@
 .sq-card{scroll-margin:20vh}.sq-card.is-resuming{animation:sq-resume-focus 2.5s ease both}@keyframes sq-resume-focus{0%,100%{border-color:#ffffff36;box-shadow:0 22px 55px #090d0b42,inset 0 1px #ffffff26}20%,75%{border-color:#a5edc3;box-shadow:0 0 0 3px #a5edc33b,0 22px 55px #090d0b42,inset 0 1px #ffffff26}}
 @media(prefers-reduced-motion:reduce){.sq-card.is-resuming{animation:none;border-color:#a5edc3;box-shadow:0 0 0 3px #a5edc33b}}
 .sq-card[role=button]{cursor:pointer}.sq-card[role=button]:focus-visible{outline:2px solid #b8efca;outline-offset:3px}
+
+/* Focus entry uses the shared Spatial workbench: agent alongside the live quote artifact. */
+.sq-card-open{display:grid;width:100%;gap:5px;margin:15px 0 0;padding:0;border:0;background:transparent;color:inherit;text-align:left;cursor:pointer}
+.sq-card-open h2{margin:0;font-size:1.02rem;letter-spacing:-.02em}
+.sq-card-open>span{margin-top:2px;color:#bce9ca;font-size:.65rem}
+.sq-card-open:hover>span{text-decoration:underline}
+.sq-card-open:focus-visible{outline:2px solid #b8efca;outline-offset:4px;border-radius:4px}
+.sq-agentic-workbench .sp-aw-agent,.sq-agentic-workbench .sp-aw-activity{min-width:0}
+.sq-agentic-workbench .sp-aw-agent{display:flex;overflow:hidden;padding:0}
+.sq-agentic-workbench .aq-chat-pane,.sq-agentic-workbench .aq-preview{width:100%;height:100%;min-height:0;border:0;border-radius:0;background:transparent;box-shadow:none;backdrop-filter:none}
+.sq-agentic-workbench .aq-message-list{min-height:150px}
+.sq-agentic-workbench .aq-preview{gap:14px;overflow:visible}
+.sq-agentic-workbench .aq-manual-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.sq-agentic-workbench .aq-manual-fields label{display:grid;gap:6px;color:#c8d8ce;font-size:.67rem}
+.sq-agentic-workbench .aq-manual-fields input{width:100%;min-width:0;padding:11px 12px;border:1px solid #ffffff26;border-radius:11px;background:#0d17128c;color:#eff7f1;font:inherit;font-size:.75rem;outline:none}
+.sq-agentic-workbench .aq-manual-fields input:focus-visible{border-color:#a4e8bc;box-shadow:0 0 0 3px #a4e8bc18}
+.sq-agentic-workbench .aq-quote-live-summary{padding:12px;border:1px solid #ffffff21;border-radius:13px;background:#ffffff08}
+.sq-agentic-workbench .aq-quote-live-summary h3{margin:0 0 10px;font-size:.77rem}
+.sq-agentic-workbench .aq-quote-live-summary dl{display:grid;gap:7px;margin:0}
+.sq-agentic-workbench .aq-quote-live-summary dl>div{display:flex;justify-content:space-between;gap:14px;font-size:.67rem}
+.sq-agentic-workbench .aq-quote-live-summary dt{color:#b7c8bd}.sq-agentic-workbench .aq-quote-live-summary dd{margin:0;color:#eff7f1;text-align:right}
+.sq-agentic-workbench .aq-attach-disabled{opacity:.55;cursor:help}
+.sq-agentic-workbench .aq-demo-note{margin:0;padding:0 13px 10px;color:#bac9bf;font-size:.59rem;line-height:1.45}
+@media(max-width:760px){.sq-agentic-workbench .sp-aw-agent{max-height:40%;}.sq-agentic-workbench .aq-chat-pane{min-height:0;}.sq-agentic-workbench .aq-message-list{min-height:90px;}.sq-agentic-workbench .aq-preview{height:auto;}.sq-agentic-workbench .aq-manual-fields{grid-template-columns:minmax(0,1fr)}.sq-agentic-workbench .aq-package-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){.sq-card-open,.sq-card{transition:none}}

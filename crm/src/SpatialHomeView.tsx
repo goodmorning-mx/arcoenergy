@@ -26,6 +26,7 @@ export type SpatialAgentActivity = {
   needsApproval?: boolean;
 };
 export type SpatialQuotePreview = { id:string; customerName:string; description:string; amount:number; status:string; folio?:string; city?:string; createdAt?:string };
+export type SpatialHomeMetric = { id:string; label:string; value:string; detail:string; icon:string };
 
 export type SpatialHomeProps = {
   name: string;
@@ -41,6 +42,8 @@ export type SpatialHomeProps = {
     loading?: boolean;
   };
   showOperations?: boolean;
+  financialSummary?: SpatialHomeMetric[];
+  onOpenFinancialSummary?: (id:string) => void;
   agentActivity?: SpatialAgentActivity[];
   agentActivityLoading?: boolean;
   agenticQuoteSlot?: ReactNode;
@@ -85,7 +88,7 @@ function OperationRow({ item, onSelect, dayLabel }: { item: SpatialInstallationP
 }
 
 export function SpatialHomeView({
-  name, quotes, operations, showOperations = false, agentActivity, agentActivityLoading = false,
+  name, quotes, operations, showOperations = false, financialSummary, onOpenFinancialSummary, agentActivity, agentActivityLoading = false,
   agenticQuoteSlot, agenticQuoteOpen = false, quoteActivity, onAgenticQuoteOpenChange, onStartAgenticQuote,
   onOpenAgenda, onOpenQuotes, onResumeQuote, onOpenInstallations, onOpenAgentActivity, onSelectInstallation, onAgentAction,
 }: SpatialHomeProps) {
@@ -139,6 +142,8 @@ export function SpatialHomeView({
       <button type="button" className="sp-home-shortcut" onClick={onOpenQuotes} disabled={!onOpenQuotes}><span aria-hidden="true">▤</span><b>Cotizaciones</b><small>{quotes?.loading ? '…' : `${quotes?.openCount ?? 0} abiertas · ${money(quotes?.openAmount)}`}</small></button>
       <button type="button" className="sp-home-shortcut" onClick={onOpenInstallations} disabled={!onOpenInstallations}><span aria-hidden="true">⌂</span><b>Operaciones</b><small>{operations?.loading ? '…' : `${operations?.activeInstallations ?? 0} instalaciones activas`}</small></button>
     </nav>
+
+    {financialSummary?.length ? <section className="sp-panel sp-home-financial" aria-label="Resumen financiero de demostración"><header><div><span>VISTA DEL DUEÑO</span><h2>Estado del negocio</h2></div><small>DEMO · cifras para revisión</small></header><div className="sp-home-financial-grid">{financialSummary.map(metric=><button type="button" key={metric.id} onClick={()=>onOpenFinancialSummary?.(metric.id)}><i aria-hidden="true">{metric.icon}</i><span><small>{metric.label}</small><strong>{metric.value}</strong><em>{metric.detail}</em></span><b aria-hidden="true">↗</b></button>)}</div><p>IVA trasladado e IVA acreditable: criterio contable por validar; no se presenta como cálculo fiscal.</p></section> : null}
 
     <section className="sp-panel sp-home-quotes">
       <div className="sp-operations-head"><div><h2>Cotizaciones</h2></div></div>

@@ -8,7 +8,18 @@
     "dev": "vite --host 0.0.0.0",
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
-    "preview": "vite preview --host 0.0.0.0"
+    "preview": "vite preview --host 0.0.0.0",
+    "verify:demo": "node scripts/verify-pwa-demo.mjs",
+    "verify:workspace-demo": "ARCOENERGY_AUTH_TEST_ROUTES=/workspace node scripts/verify-persistent-auth.mjs",
+    "verify:workspace-cash-demo": "node scripts/verify-cash-demo.mjs",
+    "verify:workspace-reminder-demo": "node scripts/verify-reminder-demo.mjs",
+    "verify:workspace-expense-correction-demo": "node scripts/verify-expense-correction-demo.mjs",
+    "verify:workspace-expense-demo": "node scripts/verify-expense-demo.mjs",
+    "verify:workspace-followups-demo": "node scripts/verify-followups-demo.mjs",
+    "verify:workspace-inventory-demo": "node scripts/verify-inventory-demo.mjs",
+    "explore:demo": "node scripts/verify-pwa-demo.mjs --screenshots",
+    "explore:demo:avd": "node scripts/verify-pwa-demo.mjs --screenshots",
+    "preview:pwa-local": "node scripts/serve-pwa-local.mjs"
   },
   "dependencies": {
     "@goodmorning/gm-auth": "https://github.com/goodmorning-mx/gm-auth/archive/138d66cb44a94781e0d38d8afd1be2dbf718c294.tar.gz",

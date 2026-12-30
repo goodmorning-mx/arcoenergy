@@ -1,0 +1,422 @@
+.pwa-quote-flow-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  justify-content: center;
+  background: rgba(7, 13, 9, 0.66);
+  backdrop-filter: blur(9px);
+  -webkit-backdrop-filter: blur(9px);
+}
+.pwa-quote-flow {
+  width: min(100%, 680px);
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  color: #f2f7f1;
+  background: linear-gradient(
+    180deg,
+    rgba(24, 37, 29, 0.99),
+    rgba(15, 27, 20, 0.995)
+  );
+  box-shadow: 0 18px 70px rgba(0, 0, 0, 0.38);
+}
+.pwa-quote-flow-header {
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: center;
+  gap: 10px;
+  padding: max(10px, env(safe-area-inset-top)) 16px 12px;
+  border-bottom: 1px solid rgba(232, 246, 234, 0.09);
+}
+.pwa-quote-flow-close {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(224, 241, 226, 0.15);
+  border-radius: 14px;
+  color: #e8f3e9;
+  background: rgba(255, 255, 255, 0.045);
+  font-size: 22px;
+}
+.pwa-quote-flow-brand {
+  color: #b7dfbf;
+  font-size: 9px;
+  font-weight: 850;
+  letter-spacing: 0.12em;
+  text-align: center;
+}
+.pwa-quote-flow-progress {
+  display: flex;
+  justify-content: flex-end;
+  gap: 5px;
+}
+.pwa-quote-flow-progress span {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(232, 246, 234, 0.22);
+  transition:
+    width 0.22s ease,
+    background 0.22s ease;
+}
+.pwa-quote-flow-progress span.is-active {
+  width: 18px;
+  background: #b7e6be;
+}
+.pwa-quote-flow-content {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 18px 19px calc(22px + env(safe-area-inset-bottom));
+  animation: pwa-quote-step-in 0.24s ease both;
+}
+.pwa-quote-flow-content.is-finished {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+}
+@keyframes pwa-quote-step-in {
+  from {
+    opacity: 0.3;
+    transform: translateX(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+.pwa-quote-flow-agent {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 4px 0 23px;
+}
+.pwa-quote-flow-agent-mark {
+  flex: 0 0 35px;
+  width: 35px;
+  height: 35px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(195, 234, 202, 0.2);
+  border-radius: 13px;
+  color: #c7ebcc;
+  background: rgba(170, 221, 179, 0.1);
+  font-size: 17px;
+}
+.pwa-quote-flow-agent p {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid rgba(230, 244, 231, 0.1);
+  border-radius: 4px 14px 14px;
+  color: rgba(236, 244, 236, 0.87);
+  background: rgba(255, 255, 255, 0.045);
+  font-size: 11px;
+  line-height: 1.5;
+}
+.pwa-quote-flow-slide {
+  display: grid;
+  gap: 12px;
+}
+.pwa-quote-flow-kicker {
+  color: #b8dfc0;
+  font-size: 9px;
+  font-weight: 850;
+  letter-spacing: 0.13em;
+}
+.pwa-quote-flow-slide h1,
+.pwa-quote-flow-content.is-finished h1 {
+  margin: 0;
+  color: #f3f7f2;
+  font-size: clamp(24px, 6vw, 32px);
+  line-height: 1.08;
+  letter-spacing: -0.045em;
+}
+.pwa-quote-flow-description,
+.pwa-quote-flow-content.is-finished > p {
+  margin: 0;
+  color: rgba(224, 234, 225, 0.7);
+  font-size: 11px;
+  line-height: 1.5;
+}
+.pwa-quote-file-picker {
+  min-height: 82px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 5px;
+  padding: 12px;
+  border: 1px dashed rgba(190, 229, 198, 0.35);
+  border-radius: 17px;
+  color: #ecf5ec;
+  background: rgba(183, 231, 193, 0.065);
+  cursor: pointer;
+}
+.pwa-quote-file-picker input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.pwa-quote-file-icon {
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(190, 229, 198, 0.19);
+  border-radius: 14px;
+  color: #d9f0dc;
+  background: rgba(180, 228, 188, 0.1);
+  font-size: 21px;
+}
+.pwa-quote-file-picker > span:last-child {
+  display: grid;
+  gap: 4px;
+}
+.pwa-quote-file-picker strong {
+  font-size: 11px;
+}
+.pwa-quote-file-picker small,
+.pwa-quote-file-selected small {
+  color: rgba(223, 234, 224, 0.63);
+  font-size: 9px;
+}
+.pwa-quote-file-picker:focus-within {
+  outline: 2px solid rgba(200, 239, 207, 0.55);
+  outline-offset: 3px;
+}
+.pwa-quote-file-selected {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px;
+  border: 1px solid rgba(190, 229, 198, 0.16);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.045);
+}
+.pwa-quote-file-selected > span:first-child {
+  color: #cce9d0;
+}
+.pwa-quote-file-selected > span:nth-child(2) {
+  display: grid;
+  gap: 3px;
+  flex: 1;
+  min-width: 0;
+}
+.pwa-quote-file-selected strong {
+  overflow: hidden;
+  font-size: 9px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pwa-quote-file-selected button {
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 10px;
+  color: #d9e8da;
+  background: rgba(255, 255, 255, 0.06);
+  font-size: 20px;
+}
+.pwa-quote-flow-local-note {
+  margin: 0;
+  color: rgba(224, 234, 225, 0.54);
+  font-size: 9px;
+  line-height: 1.5;
+}
+.pwa-quote-flow-file-chip {
+  width: fit-content;
+  max-width: 100%;
+  overflow: hidden;
+  padding: 6px 9px;
+  border: 1px solid rgba(190, 229, 198, 0.15);
+  border-radius: 999px;
+  color: #d6ead8;
+  font-size: 9px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pwa-quote-flow-field {
+  display: grid;
+  gap: 6px;
+  margin-top: 4px;
+  color: #d9e7da;
+  font-size: 10px;
+  font-weight: 750;
+}
+.pwa-quote-flow-field select {
+  width: 100%;
+  min-height: 46px;
+  padding: 9px 11px;
+  border: 1px solid rgba(233, 245, 234, 0.14);
+  border-radius: 12px;
+  color: #eff5ef;
+  background: rgba(255, 255, 255, 0.055);
+  font-size: 11px;
+}
+.pwa-quote-stepper {
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px;
+  border: 1px solid rgba(233, 245, 234, 0.14);
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.04);
+}
+.pwa-quote-stepper button {
+  width: 44px;
+  height: 44px;
+  border: 1px solid rgba(233, 245, 234, 0.12);
+  border-radius: 11px;
+  color: #eaf4eb;
+  background: rgba(255, 255, 255, 0.055);
+  font-size: 20px;
+}
+.pwa-quote-stepper button:disabled {
+  opacity: 0.38;
+}
+.pwa-quote-stepper strong {
+  font-size: 17px;
+}
+.pwa-quote-flow-review {
+  display: grid;
+  gap: 8px;
+  margin-top: 2px;
+}
+.pwa-quote-flow-review > div {
+  display: grid;
+  gap: 4px;
+  padding: 11px 12px;
+  border: 1px solid rgba(233, 245, 234, 0.1);
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.04);
+}
+.pwa-quote-flow-review span {
+  color: rgba(224, 234, 225, 0.61);
+  font-size: 9px;
+}
+.pwa-quote-flow-review strong {
+  font-size: 11px;
+}
+.pwa-quote-flow-review small {
+  color: rgba(224, 234, 225, 0.62);
+  font-size: 9px;
+  line-height: 1.4;
+}
+.pwa-quote-flow-review > div.is-total {
+  border-color: rgba(187, 230, 195, 0.22);
+  background: rgba(161, 218, 173, 0.08);
+}
+.pwa-quote-flow-review > div.is-total strong {
+  color: #d8f1dc;
+  font-size: 22px;
+}
+.pwa-quote-flow-edit {
+  justify-self: start;
+  min-height: 40px;
+  padding: 7px 11px;
+  border: 1px solid rgba(233, 245, 234, 0.13);
+  border-radius: 10px;
+  color: #deecdf;
+  background: transparent;
+  font-size: 10px;
+}
+.pwa-quote-flow-error {
+  margin: 10px 19px 0;
+  color: #ffcfb7;
+  font-size: 10px;
+}
+.pwa-quote-flow-footer {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 16px max(12px, env(safe-area-inset-bottom));
+  border-top: 1px solid rgba(232, 246, 234, 0.09);
+  background: rgba(14, 25, 18, 0.95);
+}
+.pwa-quote-flow-back,
+.pwa-quote-flow-primary {
+  min-height: 46px;
+  border-radius: 13px;
+  font-size: 10px;
+  font-weight: 800;
+}
+.pwa-quote-flow-back {
+  padding: 8px 13px;
+  border: 1px solid rgba(233, 245, 234, 0.12);
+  color: #e1ece2;
+  background: transparent;
+}
+.pwa-quote-flow-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 9px 15px;
+  border: 1px solid rgba(216, 247, 221, 0.4);
+  color: #163321;
+  background: linear-gradient(135deg, #c3edc7, #9bd7a9);
+}
+.pwa-quote-flow-primary:disabled {
+  opacity: 0.55;
+}
+.pwa-quote-flow-result {
+  width: 100%;
+  display: grid;
+  gap: 7px;
+  margin: 20px 0;
+  padding: 15px;
+  border: 1px solid rgba(187, 230, 195, 0.19);
+  border-radius: 16px;
+  background: rgba(161, 218, 173, 0.07);
+}
+.pwa-quote-flow-result > span {
+  color: rgba(229, 239, 230, 0.76);
+  font-size: 10px;
+}
+.pwa-quote-flow-result > strong {
+  color: #d8f1dc;
+  font-size: 24px;
+}
+.pwa-quote-flow-result > small {
+  color: rgba(224, 234, 225, 0.61);
+  font-size: 9px;
+  line-height: 1.4;
+}
+.pwa-quote-flow-success-mark {
+  width: 56px;
+  height: 56px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 20px;
+  border: 1px solid rgba(190, 229, 198, 0.2);
+  border-radius: 19px;
+  color: #d9f0dc;
+  background: rgba(180, 228, 188, 0.1);
+  font-size: 28px;
+}
+.pwa-quote-flow-content.is-finished > .pwa-quote-flow-primary {
+  width: 100%;
+}
+@media (min-width: 681px) {
+  .pwa-quote-flow {
+    height: min(820px, 100dvh);
+    align-self: center;
+    border: 1px solid rgba(220, 240, 222, 0.15);
+    border-radius: 22px;
+  }
+}

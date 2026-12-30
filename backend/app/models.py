@@ -124,6 +124,34 @@ class AgentActionIntent(Base):
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
+class AgentWorkflowModuleActivity(Base):
+    """Reusable, organization-scoped activity definitions created with GM Agent."""
+    __tablename__ = "ae_agent_workflow_module_activities"
+    __table_args__ = (
+        UniqueConstraint(
+            "organization_id",
+            "module_id",
+            "activity_id",
+            name="uq_ae_agent_workflow_module_activity",
+        ),
+        Index(
+            "ix_ae_agent_workflow_module_activities_org_module",
+            "organization_id",
+            "module_id",
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    organization_id: Mapped[str] = mapped_column(String(80), nullable=False)
+    module_id: Mapped[str] = mapped_column(String(40), nullable=False)
+    activity_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    title: Mapped[str] = mapped_column(String(120), nullable=False)
+    definition: Mapped[dict] = mapped_column(JSON, nullable=False)
+    created_by: Mapped[str] = mapped_column(String(180), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc, onupdate=now_utc)
+
+
 class Activity(Base):
     __tablename__ = "ae_activities"
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)

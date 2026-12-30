@@ -1,0 +1,17 @@
+{
+  "name": "ArcoEnergy Campo",
+  "short_name": "ArcoEnergy",
+  "description": "ArcoEnergy Campo · actividades agenticas de desarrollo.",
+  "id": "/app/?auth=1",
+  "start_url": "/app/?auth=1",
+  "scope": "/app/",
+  "display_override": ["window-controls-overlay", "standalone"],
+  "display": "standalone",
+  "orientation": "portrait",
+  "prefer_related_applications": false,
+  "background_color": "#f5f6f1",
+  "theme_color": "#173c30",
+  "icons": [
+    { "src": "/app/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

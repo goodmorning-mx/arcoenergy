@@ -1,0 +1,121 @@
+{
+  "activities": [
+    {
+      "id": "expense-draft",
+      "title": "Preparar captura de gasto",
+      "version": 1,
+      "home": {
+        "label": "Preparar gasto",
+        "summary": "Reunir los datos y revisar un borrador antes de registrarlo",
+        "icon": "$"
+      },
+      "slides": [
+        {
+          "id": "expense-context",
+          "title": "Contexto",
+          "prompt": "Identifiquemos el proyecto y la fecha para ordenar este gasto.",
+          "fields": [
+            {
+              "id": "expense-project",
+              "type": "text",
+              "label": "Proyecto o instalación",
+              "required": true
+            },
+            {
+              "id": "expense-date",
+              "type": "date",
+              "label": "Fecha del gasto",
+              "required": true
+            }
+          ],
+          "tasks": [
+            {
+              "id": "expense-identify",
+              "title": "Identificar el gasto",
+              "description": "Indica dónde y cuándo ocurrió.",
+              "fieldIds": ["expense-project", "expense-date"]
+            }
+          ]
+        },
+        {
+          "id": "expense-details",
+          "title": "Detalle",
+          "prompt": "Completa el importe y explica brevemente en qué se utilizó.",
+          "fields": [
+            {
+              "id": "expense-amount",
+              "type": "number",
+              "label": "Importe",
+              "help": "Captura el importe en pesos mexicanos.",
+              "min": 0.01,
+              "step": 0.01,
+              "required": true
+            },
+            {
+              "id": "expense-category",
+              "type": "select",
+              "label": "Categoría",
+              "options": [
+                {"value": "Combustible", "label": "Combustible"},
+                {"value": "Materiales", "label": "Materiales"},
+                {"value": "Transporte", "label": "Transporte"},
+                {"value": "Otro", "label": "Otro"}
+              ],
+              "required": true
+            },
+            {
+              "id": "expense-description",
+              "type": "textarea",
+              "label": "Descripción",
+              "help": "Agrega el motivo o contexto que debe revisar el equipo.",
+              "required": true
+            }
+          ],
+          "tasks": [
+            {
+              "id": "expense-capture-details",
+              "title": "Completar los datos",
+              "fieldIds": ["expense-amount", "expense-category", "expense-description"]
+            }
+          ]
+        },
+        {
+          "id": "expense-review",
+          "title": "Revisión",
+          "prompt": "Revisa el borrador antes de continuar con el registro en el módulo.",
+          "fields": [],
+          "tasks": [
+            {
+              "id": "expense-review-draft",
+              "title": "Revisar captura de gasto",
+              "description": "Confirma que el importe y el contexto sean correctos.",
+              "fieldIds": []
+            }
+          ]
+        }
+      ],
+      "output": {
+        "kind": "document",
+        "title": "Borrador de gasto",
+        "templateId": "expense-capture-v1",
+        "fields": {
+          "project": "expense-project",
+          "date": "expense-date",
+          "amount": "expense-amount",
+          "category": "expense-category",
+          "description": "expense-description"
+        }
+      }
+    }
+  ],
+  "moduleId": "gastos",
+  "suggestions": [
+    {
+      "id": "register-expense",
+      "label": "Registrar un gasto",
+      "detail": "Captura de campo ligada a un proyecto",
+      "prompt": "Quiero registrar un gasto de combustible de $850 para la instalación de Paola",
+      "icon": "↗"
+    }
+  ]
+}

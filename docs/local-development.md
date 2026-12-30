@@ -13,9 +13,14 @@ El primer inicio construye las imágenes y descarga dependencias; las siguientes
 | Experiencia | URL |
 | --- | --- |
 | Sitio público SEO/GEO | <http://localhost:18081/> |
+| Workspace | <http://localhost:18081/workspace> |
 | PWA | <http://localhost:18081/app/> |
 | CRM | <http://localhost:18081/crm/> |
 | API | <http://localhost:18081/api/health> |
+
+`./dev up` imprime las direcciones efectivas de este checkout. `.env.local` puede asignar un puerto o bind local distinto al predeterminado `18081`.
+
+En el servidor Vite de desarrollo, `/app/?demo=1` conserva el recorrido DEMO local. `/app/?auth=1` abre el mismo Home Agentical con sesión para probar GM Agent y el catálogo de actividades por organización; `/app/?auth=app` abre la aplicación autenticada estándar. La sesión local se inicia con las credenciales que imprime `./dev credentials`.
 
 Las credenciales locales se generan al primer inicio y se muestran con `./dev credentials`. El usuario es ficticio (`demo@arcoenergy.test`) y solo existe en la base de datos local. `.env.local` y `.local-credentials` tienen permisos privados y están ignorados por Git.
 
