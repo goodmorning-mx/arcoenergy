@@ -1,131 +1,37 @@
 {
   "activities": [
     {
-      "id": "stock-material-request",
-      "title": "Preparar solicitud de material",
+      "id": "register-stock-movement",
+      "title": "Registrar movimiento de inventario",
       "version": 1,
       "home": {
-        "label": "Preparar solicitud",
-        "summary": "Reunir materiales y cantidades para revisar el pedido",
+        "label": "Registrar movimiento",
+        "summary": "Actualizar existencias con un movimiento trazable",
         "icon": "▦"
       },
       "slides": [
         {
           "id": "step-1",
           "type": "input",
-          "title": "Proyecto o instalación",
-          "prompt": "Completa proyecto o instalación.",
-          "fields": [
-            {
-              "id": "stock-project",
-              "type": "text",
-              "label": "Proyecto o instalación",
-              "required": true
-            }
-          ],
-          "tasks": [
-            {
-              "id": "task-1",
-              "title": "Proyecto o instalación",
-              "fieldIds": [
-                "stock-project"
-              ]
-            }
-          ]
-        },
-        {
-          "id": "step-2",
-          "type": "input",
-          "title": "Fecha requerida",
-          "prompt": "Completa fecha requerida.",
-          "fields": [
-            {
-              "id": "stock-needed-date",
-              "type": "date",
-              "label": "Fecha requerida",
-              "required": true
-            }
-          ],
-          "tasks": [
-            {
-              "id": "task-2",
-              "title": "Fecha requerida",
-              "fieldIds": [
-                "stock-needed-date"
-              ]
-            }
-          ]
-        },
-        {
-          "id": "step-3",
-          "type": "input",
           "title": "Material",
-          "prompt": "Completa material.",
+          "prompt": "Selecciona el material relacionado con el movimiento.",
           "fields": [
             {
-              "id": "stock-material-name",
-              "type": "text",
-              "label": "Material",
-              "required": true
-            }
-          ],
-          "tasks": [
-            {
-              "id": "task-3",
-              "title": "Material",
-              "fieldIds": [
-                "stock-material-name"
-              ]
-            }
-          ]
-        },
-        {
-          "id": "step-4",
-          "type": "input",
-          "title": "Cantidad",
-          "prompt": "Completa cantidad.",
-          "fields": [
-            {
-              "id": "stock-quantity",
-              "type": "number",
-              "label": "Cantidad",
-              "min": 1,
-              "step": 1,
-              "required": true
-            }
-          ],
-          "tasks": [
-            {
-              "id": "task-4",
-              "title": "Cantidad",
-              "fieldIds": [
-                "stock-quantity"
-              ]
-            }
-          ]
-        },
-        {
-          "id": "step-5",
-          "type": "input",
-          "title": "Unidad",
-          "prompt": "Completa unidad.",
-          "fields": [
-            {
-              "id": "stock-unit",
+              "id": "materialId",
               "type": "select",
-              "label": "Unidad",
+              "label": "Material",
               "options": [
                 {
-                  "value": "Piezas",
-                  "label": "Piezas"
+                  "value": "material-demo-panel-550w",
+                  "label": "Panel solar 550 W"
                 },
                 {
-                  "value": "Metros",
-                  "label": "Metros"
+                  "value": "material-demo-inverter-8kw",
+                  "label": "Inversor residencial 8 kW"
                 },
                 {
-                  "value": "Juegos",
-                  "label": "Juegos"
+                  "value": "material-demo-mount-kit",
+                  "label": "Kit de montaje"
                 }
               ],
               "required": true
@@ -133,33 +39,124 @@
           ],
           "tasks": [
             {
-              "id": "task-5",
-              "title": "Unidad",
+              "id": "task-1",
+              "title": "Material",
               "fieldIds": [
-                "stock-unit"
+                "materialId"
               ]
             }
           ]
         },
         {
-          "id": "step-6",
+          "id": "step-2",
           "type": "input",
-          "title": "Contexto de la solicitud",
-          "prompt": "Anota especificaciones o detalles que ayuden a revisar el pedido.",
+          "title": "Tipo de movimiento",
+          "prompt": "Indica qué tipo de movimiento vas a registrar.",
           "fields": [
             {
-              "id": "stock-reason",
-              "type": "textarea",
-              "label": "Contexto de la solicitud",
+              "id": "movementType",
+              "type": "choice",
+              "label": "Tipo de movimiento",
+              "display": "cards",
+              "options": [
+                {
+                  "value": "entrada",
+                  "label": "Entrada",
+                  "description": "Aumenta existencia",
+                  "icon": "+"
+                },
+                {
+                  "value": "salida",
+                  "label": "Salida",
+                  "description": "Reduce existencia",
+                  "icon": "−"
+                },
+                {
+                  "value": "ajuste",
+                  "label": "Ajuste",
+                  "description": "Corrige una cantidad",
+                  "icon": "↻"
+                }
+              ]
+            }
+          ],
+          "tasks": [
+            {
+              "id": "task-2",
+              "title": "Tipo de movimiento",
+              "fieldIds": [
+                "movementType"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "step-3",
+          "type": "input",
+          "title": "Cantidad",
+          "prompt": "Captura la cantidad del movimiento.",
+          "fields": [
+            {
+              "id": "quantity",
+              "type": "number",
+              "label": "Cantidad",
+              "min": 0.01,
+              "step": 0.01,
               "required": true
             }
           ],
           "tasks": [
             {
-              "id": "task-6",
-              "title": "Contexto de la solicitud",
+              "id": "task-3",
+              "title": "Cantidad",
               "fieldIds": [
-                "stock-reason"
+                "quantity"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "step-4",
+          "type": "input",
+          "title": "Fecha",
+          "prompt": "Selecciona la fecha del movimiento.",
+          "fields": [
+            {
+              "id": "movementDate",
+              "type": "date",
+              "label": "Fecha",
+              "required": true
+            }
+          ],
+          "tasks": [
+            {
+              "id": "task-4",
+              "title": "Fecha",
+              "fieldIds": [
+                "movementDate"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "step-5",
+          "type": "input",
+          "title": "Motivo del movimiento",
+          "prompt": "Explica el motivo y agrega cualquier contexto útil.",
+          "fields": [
+            {
+              "id": "reason",
+              "type": "textarea",
+              "label": "Motivo del movimiento",
+              "required": true
+            }
+          ],
+          "tasks": [
+            {
+              "id": "task-5",
+              "title": "Motivo del movimiento",
+              "fieldIds": [
+                "reason"
               ]
             }
           ]
@@ -168,7 +165,7 @@
           "id": "review",
           "type": "review",
           "title": "Revisión",
-          "prompt": "Revisa el borrador antes de solicitar la disponibilidad al equipo.",
+          "prompt": "Revisa el registro propuesto antes de guardarlo en esta sesión de usabilidad.",
           "fields": [],
           "tasks": [
             {
@@ -180,16 +177,15 @@
         }
       ],
       "output": {
-        "kind": "document",
-        "title": "Borrador de solicitud de materiales",
-        "templateId": "stock-material-request-v1",
+        "kind": "activity",
+        "title": "Movimiento de inventario",
+        "templateId": "stock-movement-v1",
         "fields": {
-          "project": "stock-project",
-          "neededDate": "stock-needed-date",
-          "material": "stock-material-name",
-          "quantity": "stock-quantity",
-          "unit": "stock-unit",
-          "reason": "stock-reason"
+          "materialId": "materialId",
+          "type": "movementType",
+          "quantity": "quantity",
+          "date": "movementDate",
+          "reason": "reason"
         }
       }
     }
@@ -198,9 +194,9 @@
   "suggestions": [
     {
       "id": "check-materials",
-      "label": "Consultar materiales",
-      "detail": "Existencias y disponibilidad actual",
-      "prompt": "Consulta los materiales disponibles para mi instalación",
+      "label": "Revisar faltantes",
+      "detail": "Relaciona existencias con obras y próximas instalaciones",
+      "prompt": "Revisa el inventario y señala qué materiales necesitan atención para las próximas instalaciones",
       "icon": "▦"
     }
   ]

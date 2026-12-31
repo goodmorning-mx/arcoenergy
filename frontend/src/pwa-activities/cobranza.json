@@ -2,34 +2,34 @@
   "moduleId": "cobranza",
   "activities": [
     {
-      "id": "collection-followup-draft",
-      "title": "Preparar seguimiento de cobro",
+      "id": "register-payment",
+      "title": "Registrar pago",
       "version": 1,
       "home": {
-        "label": "Preparar seguimiento de cobro",
-        "summary": "Ordenar contexto y siguiente contacto",
+        "label": "Registrar pago",
+        "summary": "Capturar un pago y relacionarlo con su cliente",
         "icon": "$"
       },
       "slides": [
         {
           "id": "step-1",
           "type": "input",
-          "title": "Cliente",
-          "prompt": "Completa cliente.",
+          "title": "Cuenta por cobrar",
+          "prompt": "Selecciona la cuenta por cobrar a la que corresponde este pago.",
           "fields": [
             {
-              "id": "collection-customer",
-              "type": "text",
-              "label": "Cliente",
+              "id": "receivableId",
+              "type": "select",
+              "label": "Cuenta por cobrar",
               "required": true
             }
           ],
           "tasks": [
             {
               "id": "task-1",
-              "title": "Cliente",
+              "title": "Cuenta por cobrar",
               "fieldIds": [
-                "collection-customer"
+                "receivableId"
               ]
             }
           ]
@@ -37,24 +37,22 @@
         {
           "id": "step-2",
           "type": "input",
-          "title": "Saldo por revisar",
-          "prompt": "Completa saldo por revisar.",
+          "title": "Fecha del pago",
+          "prompt": "Selecciona la fecha en que se recibió el pago.",
           "fields": [
             {
-              "id": "collection-amount",
-              "type": "number",
-              "label": "Saldo por revisar",
-              "min": 0,
-              "step": 1,
+              "id": "paymentDate",
+              "type": "date",
+              "label": "Fecha del pago",
               "required": true
             }
           ],
           "tasks": [
             {
               "id": "task-2",
-              "title": "Saldo por revisar",
+              "title": "Fecha del pago",
               "fieldIds": [
-                "collection-amount"
+                "paymentDate"
               ]
             }
           ]
@@ -62,22 +60,25 @@
         {
           "id": "step-3",
           "type": "input",
-          "title": "Fecha acordada",
-          "prompt": "Completa fecha acordada.",
+          "title": "Monto recibido",
+          "prompt": "Captura el monto recibido.",
           "fields": [
             {
-              "id": "collection-due-date",
-              "type": "date",
-              "label": "Fecha acordada",
-              "required": false
+              "id": "amount",
+              "type": "currency",
+              "label": "Monto recibido",
+              "currency": "MXN",
+              "min": 0.01,
+              "step": 0.01,
+              "required": true
             }
           ],
           "tasks": [
             {
               "id": "task-3",
-              "title": "Fecha acordada",
+              "title": "Monto recibido",
               "fieldIds": [
-                "collection-due-date"
+                "amount"
               ]
             }
           ]
@@ -85,36 +86,44 @@
         {
           "id": "step-4",
           "type": "input",
-          "title": "Canal sugerido",
-          "prompt": "Completa canal sugerido.",
+          "title": "Medio de pago",
+          "prompt": "Selecciona el medio de pago.",
           "fields": [
             {
-              "id": "collection-channel",
-              "type": "select",
-              "label": "Canal sugerido",
+              "id": "paymentMethod",
+              "type": "choice",
+              "label": "Medio de pago",
+              "display": "cards",
               "options": [
                 {
-                  "value": "Llamada",
-                  "label": "Llamada"
+                  "value": "transferencia",
+                  "label": "Transferencia",
+                  "icon": "⇄"
                 },
                 {
-                  "value": "WhatsApp",
-                  "label": "WhatsApp"
+                  "value": "tarjeta",
+                  "label": "Tarjeta",
+                  "icon": "▰"
                 },
                 {
-                  "value": "Correo",
-                  "label": "Correo"
+                  "value": "efectivo",
+                  "label": "Efectivo",
+                  "icon": "$"
+                },
+                {
+                  "value": "cheque",
+                  "label": "Cheque",
+                  "icon": "▤"
                 }
-              ],
-              "required": true
+              ]
             }
           ],
           "tasks": [
             {
               "id": "task-4",
-              "title": "Canal sugerido",
+              "title": "Medio de pago",
               "fieldIds": [
-                "collection-channel"
+                "paymentMethod"
               ]
             }
           ]
@@ -122,22 +131,22 @@
         {
           "id": "step-5",
           "type": "input",
-          "title": "Fecha para retomar",
-          "prompt": "Completa fecha para retomar.",
+          "title": "Folio o referencia",
+          "prompt": "Agrega el folio o referencia para identificar el pago.",
           "fields": [
             {
-              "id": "collection-contact-date",
-              "type": "date",
-              "label": "Fecha para retomar",
-              "required": true
+              "id": "reference",
+              "type": "text",
+              "label": "Folio o referencia",
+              "required": false
             }
           ],
           "tasks": [
             {
               "id": "task-5",
-              "title": "Fecha para retomar",
+              "title": "Folio o referencia",
               "fieldIds": [
-                "collection-contact-date"
+                "reference"
               ]
             }
           ]
@@ -145,22 +154,22 @@
         {
           "id": "step-6",
           "type": "input",
-          "title": "Nota para el equipo",
-          "prompt": "Anota lo que falta confirmar; no se envía ningún mensaje.",
+          "title": "Nota para seguimiento",
+          "prompt": "Agrega una nota sobre el saldo o el acuerdo pendiente.",
           "fields": [
             {
-              "id": "collection-notes",
+              "id": "notes",
               "type": "textarea",
-              "label": "Nota para el equipo",
+              "label": "Nota para seguimiento",
               "required": false
             }
           ],
           "tasks": [
             {
               "id": "task-6",
-              "title": "Nota para el equipo",
+              "title": "Nota para seguimiento",
               "fieldIds": [
-                "collection-notes"
+                "notes"
               ]
             }
           ]
@@ -169,7 +178,7 @@
           "id": "review",
           "type": "review",
           "title": "Revisión",
-          "prompt": "Revisa el borrador antes de guardarlo como actividad local.",
+          "prompt": "Revisa el registro propuesto antes de guardarlo en esta sesión de usabilidad.",
           "fields": [],
           "tasks": [
             {
@@ -182,15 +191,15 @@
       ],
       "output": {
         "kind": "activity",
-        "title": "Borrador de seguimiento de cobro",
-        "templateId": "collection-followup-v1",
+        "title": "Registro de pago",
+        "templateId": "payment-register-v1",
         "fields": {
-          "customer": "collection-customer",
-          "amount": "collection-amount",
-          "dueDate": "collection-due-date",
-          "channel": "collection-channel",
-          "contactDate": "collection-contact-date",
-          "notes": "collection-notes"
+          "receivableId": "receivableId",
+          "date": "paymentDate",
+          "amount": "amount",
+          "method": "paymentMethod",
+          "reference": "reference",
+          "notes": "notes"
         }
       }
     }

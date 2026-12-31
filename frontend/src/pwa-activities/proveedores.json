@@ -2,34 +2,34 @@
   "moduleId": "proveedores",
   "activities": [
     {
-      "id": "supplier-review-draft",
-      "title": "Preparar revisión de proveedor",
+      "id": "register-supplier",
+      "title": "Registrar proveedor",
       "version": 1,
       "home": {
-        "label": "Preparar revisión de proveedor",
-        "summary": "Ordenar una propuesta y sus pendientes",
+        "label": "Registrar proveedor",
+        "summary": "Crear el registro y sus datos de contacto",
         "icon": "▤"
       },
       "slides": [
         {
           "id": "step-1",
           "type": "input",
-          "title": "Proveedor",
-          "prompt": "Completa proveedor.",
+          "title": "Nombre del proveedor",
+          "prompt": "Identifica al proveedor y su tipo.",
           "fields": [
             {
-              "id": "supplier-name",
+              "id": "supplierName",
               "type": "text",
-              "label": "Proveedor",
+              "label": "Nombre del proveedor",
               "required": true
             }
           ],
           "tasks": [
             {
               "id": "task-1",
-              "title": "Proveedor",
+              "title": "Nombre del proveedor",
               "fieldIds": [
-                "supplier-name"
+                "supplierName"
               ]
             }
           ]
@@ -37,22 +37,48 @@
         {
           "id": "step-2",
           "type": "input",
-          "title": "Producto o servicio",
-          "prompt": "Completa producto o servicio.",
+          "title": "Tipo de proveedor",
+          "prompt": "Elige el tipo de proveedor.",
           "fields": [
             {
-              "id": "supplier-item",
-              "type": "text",
-              "label": "Producto o servicio",
-              "required": true
+              "id": "supplierType",
+              "type": "choice",
+              "label": "Tipo de proveedor",
+              "display": "cards",
+              "options": [
+                {
+                  "value": "distribuidor",
+                  "label": "Distribuidor",
+                  "description": "Equipo y materiales",
+                  "icon": "▦"
+                },
+                {
+                  "value": "instalador",
+                  "label": "Instalador",
+                  "description": "Servicios de instalación",
+                  "icon": "⌂"
+                },
+                {
+                  "value": "logistica",
+                  "label": "Logística",
+                  "description": "Entrega y transporte",
+                  "icon": "↗"
+                },
+                {
+                  "value": "otro",
+                  "label": "Otro",
+                  "description": "Otro servicio",
+                  "icon": "•"
+                }
+              ]
             }
           ],
           "tasks": [
             {
               "id": "task-2",
-              "title": "Producto o servicio",
+              "title": "Tipo de proveedor",
               "fieldIds": [
-                "supplier-item"
+                "supplierType"
               ]
             }
           ]
@@ -60,24 +86,22 @@
         {
           "id": "step-3",
           "type": "input",
-          "title": "Importe cotizado",
-          "prompt": "Completa importe cotizado.",
+          "title": "Persona de contacto",
+          "prompt": "Agrega una persona de contacto.",
           "fields": [
             {
-              "id": "supplier-amount",
-              "type": "number",
-              "label": "Importe cotizado",
-              "min": 0,
-              "step": 1,
-              "required": false
+              "id": "contactName",
+              "type": "text",
+              "label": "Persona de contacto",
+              "required": true
             }
           ],
           "tasks": [
             {
               "id": "task-3",
-              "title": "Importe cotizado",
+              "title": "Persona de contacto",
               "fieldIds": [
-                "supplier-amount"
+                "contactName"
               ]
             }
           ]
@@ -85,22 +109,22 @@
         {
           "id": "step-4",
           "type": "input",
-          "title": "Vigencia de la propuesta",
-          "prompt": "Completa vigencia de la propuesta.",
+          "title": "Teléfono",
+          "prompt": "Completa el teléfono y correo de contacto.",
           "fields": [
             {
-              "id": "supplier-valid-until",
-              "type": "date",
-              "label": "Vigencia de la propuesta",
+              "id": "phone",
+              "type": "phone",
+              "label": "Teléfono",
               "required": false
             }
           ],
           "tasks": [
             {
               "id": "task-4",
-              "title": "Vigencia de la propuesta",
+              "title": "Teléfono",
               "fieldIds": [
-                "supplier-valid-until"
+                "phone"
               ]
             }
           ]
@@ -108,22 +132,22 @@
         {
           "id": "step-5",
           "type": "input",
-          "title": "Tiempo de entrega indicado",
-          "prompt": "Completa tiempo de entrega indicado.",
+          "title": "Correo electrónico",
+          "prompt": "Agrega el correo electrónico del proveedor.",
           "fields": [
             {
-              "id": "supplier-lead-time",
-              "type": "text",
-              "label": "Tiempo de entrega indicado",
+              "id": "email",
+              "type": "email",
+              "label": "Correo electrónico",
               "required": false
             }
           ],
           "tasks": [
             {
               "id": "task-5",
-              "title": "Tiempo de entrega indicado",
+              "title": "Correo electrónico",
               "fieldIds": [
-                "supplier-lead-time"
+                "email"
               ]
             }
           ]
@@ -131,22 +155,40 @@
         {
           "id": "step-6",
           "type": "input",
-          "title": "Preguntas pendientes",
-          "prompt": "Completa preguntas pendientes.",
+          "title": "Condiciones de pago",
+          "prompt": "Indica las condiciones de pago habituales.",
           "fields": [
             {
-              "id": "supplier-questions",
-              "type": "textarea",
-              "label": "Preguntas pendientes",
+              "id": "paymentTerms",
+              "type": "select",
+              "label": "Condiciones de pago",
+              "options": [
+                {
+                  "value": "contado",
+                  "label": "Contado"
+                },
+                {
+                  "value": "15 dias",
+                  "label": "15 días"
+                },
+                {
+                  "value": "30 dias",
+                  "label": "30 días"
+                },
+                {
+                  "value": "por_acordar",
+                  "label": "Por acordar"
+                }
+              ],
               "required": true
             }
           ],
           "tasks": [
             {
               "id": "task-6",
-              "title": "Preguntas pendientes",
+              "title": "Condiciones de pago",
               "fieldIds": [
-                "supplier-questions"
+                "paymentTerms"
               ]
             }
           ]
@@ -155,7 +197,7 @@
           "id": "review",
           "type": "review",
           "title": "Revisión",
-          "prompt": "Revisa el resumen antes de guardarlo como borrador local.",
+          "prompt": "Revisa el registro propuesto antes de guardarlo en esta sesión de usabilidad.",
           "fields": [],
           "tasks": [
             {
@@ -167,27 +209,27 @@
         }
       ],
       "output": {
-        "kind": "document",
-        "title": "Borrador de revisión de proveedor",
-        "templateId": "supplier-review-v1",
+        "kind": "activity",
+        "title": "Registro de proveedor",
+        "templateId": "supplier-register-v1",
         "fields": {
-          "supplier": "supplier-name",
-          "item": "supplier-item",
-          "amount": "supplier-amount",
-          "validUntil": "supplier-valid-until",
-          "leadTime": "supplier-lead-time",
-          "questions": "supplier-questions"
+          "name": "supplierName",
+          "type": "supplierType",
+          "contact": "contactName",
+          "phone": "phone",
+          "email": "email",
+          "paymentTerms": "paymentTerms"
         }
       }
     }
   ],
   "suggestions": [
     {
-      "id": "review-supplier",
-      "label": "Revisar proveedor",
-      "detail": "Prepara una revisión de información o seguimiento",
-      "prompt": "Ayúdame a preparar una revisión de un proveedor",
-      "icon": "▤"
+      "id": "compare-supplier-proposals",
+      "label": "Comparar propuestas",
+      "detail": "Ordena precios, vigencias y entregas para revisar",
+      "prompt": "Compara las propuestas recientes de proveedores y dime qué diferencias debo revisar",
+      "icon": "⇄"
     }
   ]
 }

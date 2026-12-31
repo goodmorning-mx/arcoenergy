@@ -1,34 +1,44 @@
 {
   "activities": [
     {
-      "id": "expense-draft",
-      "title": "Preparar captura de gasto",
+      "id": "register-expense",
+      "title": "Registrar gasto",
       "version": 1,
       "home": {
-        "label": "Preparar gasto",
-        "summary": "Reunir los datos y revisar un borrador antes de registrarlo",
+        "label": "Registrar gasto",
+        "summary": "Capturar importe, categoría y proyecto asociado",
         "icon": "$"
       },
       "slides": [
         {
           "id": "step-1",
           "type": "input",
-          "title": "Proyecto o instalación",
-          "prompt": "Completa proyecto o instalación.",
+          "title": "Proyecto",
+          "prompt": "Vincula el gasto con un proyecto.",
           "fields": [
             {
-              "id": "expense-project",
-              "type": "text",
-              "label": "Proyecto o instalación",
+              "id": "projectId",
+              "type": "select",
+              "label": "Proyecto",
+              "options": [
+                {
+                  "value": "project-demo-paola",
+                  "label": "Sistema solar · Paola Méndez"
+                },
+                {
+                  "value": "project-demo-ernesto",
+                  "label": "Sistema solar · Ernesto Castillo"
+                }
+              ],
               "required": true
             }
           ],
           "tasks": [
             {
               "id": "task-1",
-              "title": "Proyecto o instalación",
+              "title": "Proyecto",
               "fieldIds": [
-                "expense-project"
+                "projectId"
               ]
             }
           ]
@@ -37,10 +47,10 @@
           "id": "step-2",
           "type": "input",
           "title": "Fecha del gasto",
-          "prompt": "Completa fecha del gasto.",
+          "prompt": "Selecciona cuándo se realizó el gasto.",
           "fields": [
             {
-              "id": "expense-date",
+              "id": "expenseDate",
               "type": "date",
               "label": "Fecha del gasto",
               "required": true
@@ -51,7 +61,7 @@
               "id": "task-2",
               "title": "Fecha del gasto",
               "fieldIds": [
-                "expense-date"
+                "expenseDate"
               ]
             }
           ]
@@ -63,9 +73,10 @@
           "prompt": "Captura el importe en pesos mexicanos.",
           "fields": [
             {
-              "id": "expense-amount",
-              "type": "number",
+              "id": "amount",
+              "type": "currency",
               "label": "Importe",
+              "currency": "MXN",
               "min": 0.01,
               "step": 0.01,
               "required": true
@@ -76,7 +87,7 @@
               "id": "task-3",
               "title": "Importe",
               "fieldIds": [
-                "expense-amount"
+                "amount"
               ]
             }
           ]
@@ -85,31 +96,35 @@
           "id": "step-4",
           "type": "input",
           "title": "Categoría",
-          "prompt": "Completa categoría.",
+          "prompt": "Clasifica el movimiento.",
           "fields": [
             {
-              "id": "expense-category",
-              "type": "select",
+              "id": "category",
+              "type": "choice",
               "label": "Categoría",
+              "display": "cards",
               "options": [
                 {
-                  "value": "Combustible",
-                  "label": "Combustible"
+                  "value": "combustible",
+                  "label": "Combustible",
+                  "icon": "↗"
                 },
                 {
-                  "value": "Materiales",
-                  "label": "Materiales"
+                  "value": "materiales",
+                  "label": "Materiales",
+                  "icon": "▦"
                 },
                 {
-                  "value": "Transporte",
-                  "label": "Transporte"
+                  "value": "transporte",
+                  "label": "Transporte",
+                  "icon": "⌁"
                 },
                 {
-                  "value": "Otro",
-                  "label": "Otro"
+                  "value": "otro",
+                  "label": "Otro",
+                  "icon": "•"
                 }
-              ],
-              "required": true
+              ]
             }
           ],
           "tasks": [
@@ -117,7 +132,7 @@
               "id": "task-4",
               "title": "Categoría",
               "fieldIds": [
-                "expense-category"
+                "category"
               ]
             }
           ]
@@ -126,13 +141,20 @@
           "id": "step-5",
           "type": "input",
           "title": "Descripción",
-          "prompt": "Agrega el motivo o contexto que debe revisar el equipo.",
+          "prompt": "Describe el motivo y agrega una referencia del comprobante si la tienes.",
           "fields": [
             {
-              "id": "expense-description",
+              "id": "description",
               "type": "textarea",
               "label": "Descripción",
               "required": true
+            },
+            {
+              "id": "receipt",
+              "type": "attachment",
+              "label": "Comprobante o documento",
+              "required": false,
+              "accept": ".pdf,.jpg,.jpeg,.png,.webp"
             }
           ],
           "tasks": [
@@ -140,7 +162,8 @@
               "id": "task-5",
               "title": "Descripción",
               "fieldIds": [
-                "expense-description"
+                "description",
+                "receipt"
               ]
             }
           ]
@@ -149,7 +172,7 @@
           "id": "review",
           "type": "review",
           "title": "Revisión",
-          "prompt": "Revisa el borrador antes de continuar con el registro en el módulo.",
+          "prompt": "Revisa el registro propuesto antes de guardarlo en esta sesión de usabilidad.",
           "fields": [],
           "tasks": [
             {
@@ -161,15 +184,16 @@
         }
       ],
       "output": {
-        "kind": "document",
-        "title": "Borrador de gasto",
-        "templateId": "expense-capture-v1",
+        "kind": "activity",
+        "title": "Registro de gasto",
+        "templateId": "expense-register-v1",
         "fields": {
-          "project": "expense-project",
-          "date": "expense-date",
-          "amount": "expense-amount",
-          "category": "expense-category",
-          "description": "expense-description"
+          "projectId": "projectId",
+          "date": "expenseDate",
+          "amount": "amount",
+          "category": "category",
+          "description": "description",
+          "receipt": "receipt"
         }
       }
     }
@@ -177,11 +201,11 @@
   "moduleId": "gastos",
   "suggestions": [
     {
-      "id": "register-expense",
-      "label": "Registrar un gasto",
-      "detail": "Captura de campo ligada a un proyecto",
-      "prompt": "Quiero registrar un gasto de combustible de $850 para la instalación de Paola",
-      "icon": "↗"
+      "id": "review-expense-patterns",
+      "label": "Revisar gastos",
+      "detail": "Agrupa movimientos y señala datos pendientes de revisión",
+      "prompt": "Revisa los gastos recientes y agrúpalos por proyecto y categoría",
+      "icon": "▤"
     }
   ]
 }

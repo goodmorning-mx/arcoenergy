@@ -45,6 +45,14 @@ export type DemoCustomer = {
   label: "DEMO";
 };
 
+export type PwaDemoCustomerInput = {
+  name: string;
+  city?: string;
+  address?: string;
+  phone?: string;
+  email?: string;
+};
+
 export type DemoProject = {
   id: string;
   customerId: string;
@@ -77,6 +85,8 @@ export type DemoInstallation = {
   scheduledAt: string;
   assignedTo: string;
   status: "scheduled" | "in_progress" | "waiting" | "complete";
+  progress?: number;
+  reportedAt?: string;
   systemSummary: string;
   checklist: DemoChecklistItem[];
   materials: DemoInstallationMaterial[];
@@ -106,6 +116,45 @@ export type DemoQuote = {
   total: number;
   status: "draft" | "ready" | "cancelled";
   createdAt: string;
+  label: "DEMO";
+};
+
+export type DemoSupplier = {
+  id: string;
+  name: string;
+  category: string;
+  contactName: string;
+  city: string;
+  phone: string;
+  email: string;
+  paymentTerms?: string;
+  status: "active" | "pending" | "inactive";
+  label: "DEMO";
+};
+
+export type DemoReceivable = {
+  id: string;
+  customerId: string;
+  projectId?: string;
+  amount: number;
+  paidAmount: number;
+  dueDate: string;
+  status: "pending" | "partial" | "paid" | "overdue";
+  label: "DEMO";
+};
+
+export type DemoAgendaEvent = {
+  id: string;
+  type: "seguimiento" | "instalacion" | "cobranza" | "visita" | "reunion";
+  title: string;
+  date: string;
+  time?: string;
+  durationMinutes?: number;
+  detail: string;
+  assignedTo?: string;
+  status: string;
+  customerId?: string;
+  projectId?: string;
   label: "DEMO";
 };
 
@@ -176,6 +225,9 @@ export type PwaDemoState = {
   installations: DemoInstallation[];
   materials: DemoMaterial[];
   quotes: DemoQuote[];
+  suppliers: DemoSupplier[];
+  receivables: DemoReceivable[];
+  agendaEvents: DemoAgendaEvent[];
   expenses: DemoExpense[];
   activities: DemoActivity[];
   operations: DemoOperationRecord[];
@@ -242,11 +294,271 @@ export type PwaDemoOperationInput =
     };
 
 const now = () => new Date().toISOString();
+const customerIds = [
+  "customer-demo-paola",
+  "customer-demo-ernesto",
+  "customer-demo-lucia",
+  ...Array.from({ length: 97 }, (_, index) => `customer-demo-usability-${String(index + 4).padStart(3, "0")}`),
+];
+const seededCustomerNames = ["Paola Méndez", "Ernesto Castillo", "Lucía Torres"];
+const firstNames = ["Andrea", "Bruno", "Camila", "Diego", "Elena", "Fabio", "Gabriela", "Hugo", "Inés", "Javier", "Karla", "Leo", "Mariana", "Nicolás", "Olivia", "Pablo", "Renata", "Santiago", "Valeria", "Ximena"];
+const surnames = ["Aguilar", "Benítez", "Cárdenas", "Delgado", "Escobar", "Flores", "García", "Herrera", "Ibarra", "Juárez", "Luna", "Mendoza", "Navarro", "Ortega", "Paredes", "Quintero", "Ramos", "Santos", "Treviño", "Vargas"];
+const cities = ["Tampico", "Ciudad Madero", "Altamira", "Pueblo Viejo", "Ébano", "Pánuco", "Tuxpan", "Aldama", "González", "El Higo"];
+const categories = ["Paneles", "Inversores", "Estructura", "Cableado", "Protección", "Herramientas", "Transporte", "Servicios"];
+const eventTypes: DemoAgendaEvent["type"][] = ["seguimiento", "instalacion", "cobranza", "visita", "reunion"];
+const syncStates: DemoSyncState[] = ["synced", "synced", "synced", "pending", "local", "conflict", "failed"];
+const demoDateAtOffset = (offsetDays: number, hour = 10) => {
+  const date = new Date();
+  date.setUTCHours(hour, 0, 0, 0);
+  date.setUTCDate(date.getUTCDate() + offsetDays);
+  return date.toISOString();
+};
+const demoDateOnlyAtOffset = (offsetDays: number) => demoDateAtOffset(offsetDays).slice(0, 10);
+const customerNameAt = (index: number) => seededCustomerNames[index] || `${firstNames[index % firstNames.length]} ${surnames[Math.floor(index / firstNames.length) % surnames.length]}`;
+
+const usabilityCustomers: DemoCustomer[] = Array.from({ length: 97 }, (_, index) => {
+  const number = index + 4;
+  const city = cities[index % cities.length];
+  return {
+    id: customerIds[number - 1],
+    name: customerNameAt(number - 1),
+    city,
+    address: `Calle Demo ${100 + number}, ${city}`,
+    phone: `833 555 ${String(1000 + number).slice(-4)}`,
+    email: `cliente.${String(number).padStart(3, "0")}@example.test`,
+    label: "DEMO",
+  };
+});
+const usabilityProjects: DemoProject[] = Array.from({ length: 98 }, (_, index) => {
+  const number = index + 3;
+  const customerIndex = number - 1;
+  const customerName = customerNameAt(customerIndex);
+  const city = cities[customerIndex % cities.length];
+  const statuses: DemoProject["status"][] = ["scheduled", "in_progress", "waiting", "complete"];
+  return {
+    id: `project-demo-usability-${String(number).padStart(3, "0")}`,
+    customerId: customerIds[customerIndex],
+    name: `Sistema solar ${String(number).padStart(3, "0")} · ${customerName}`,
+    address: `Calle Demo ${100 + number}, ${city}`,
+    status: statuses[index % statuses.length],
+    label: "DEMO",
+  };
+});
+const projectIds = ["project-demo-paola", "project-demo-ernesto", ...usabilityProjects.map((project) => project.id)];
+const usabilityInstallations: DemoInstallation[] = Array.from({ length: 98 }, (_, index) => {
+  const number = index + 3;
+  const customerIndex = number - 1;
+  const panelCount = 8 + (index % 17);
+  const status: DemoInstallation["status"][] = ["scheduled", "in_progress", "waiting", "complete"];
+  const currentStatus = status[index % status.length];
+  return {
+    id: `installation-demo-usability-${String(number).padStart(3, "0")}`,
+    projectId: projectIds[number - 1],
+    customerId: customerIds[customerIndex],
+    folio: `DEMO-ORD-${String(100 + number).padStart(3, "0")}`,
+    scheduledAt: demoDateAtOffset((index % 45) - 14, 8 + (index % 9)),
+    assignedTo: ["Equipo Norte DEMO", "Equipo Centro DEMO", "Equipo Sur DEMO"][index % 3],
+    status: currentStatus,
+    systemSummary: `${panelCount} paneles · sistema ${index % 4 === 0 ? "comercial" : "residencial"}`,
+    checklist: [
+      { id: "access", label: "Confirmar acceso y área de trabajo", done: currentStatus === "complete" || index % 2 === 0 },
+      { id: "materials", label: "Verificar materiales", done: currentStatus === "complete" || index % 3 === 0 },
+      { id: "mounting", label: "Instalar estructura y paneles", done: currentStatus === "complete" || index % 5 === 0 },
+      { id: "handoff", label: "Registrar revisión y cierre", done: currentStatus === "complete" },
+    ],
+    materials: [
+      { materialId: "material-demo-panel-550w", requiredQuantity: panelCount, consumedQuantity: 0, returnedQuantity: 0 },
+      { materialId: "material-demo-inverter-8kw", requiredQuantity: 1, consumedQuantity: 0, returnedQuantity: 0 },
+    ],
+    label: "DEMO",
+  };
+});
+const usabilityMaterials: DemoMaterial[] = Array.from({ length: 97 }, (_, index) => {
+  const number = index + 4;
+  const category = categories[index % categories.length];
+  return {
+    id: `material-demo-usability-${String(number).padStart(3, "0")}`,
+    name: `${category} solar DEMO ${String(number).padStart(3, "0")}`,
+    unit: index % 4 === 0 ? "rollos" : index % 5 === 0 ? "kits" : "pzas",
+    availableQuantity: (index * 7) % 64,
+    reservedQuantity: (index * 3) % 28,
+    minimumQuantity: 4 + (index % 9),
+    label: "DEMO",
+  };
+});
+const usabilityQuotes: DemoQuote[] = Array.from({ length: 98 }, (_, index) => {
+  const number = index + 3;
+  const customerIndex = number - 1;
+  const panelCount = 6 + (index % 19);
+  const inverter = panelCount >= 16 ? "Inversor residencial 8 kW" : "Inversor residencial 5 kW";
+  return {
+    id: `quote-demo-usability-${String(number).padStart(3, "0")}`,
+    customerId: customerIds[customerIndex],
+    projectId: projectIds[number - 1],
+    customerName: customerNameAt(customerIndex),
+    city: cities[customerIndex % cities.length],
+    panelCount,
+    panelWatts: index % 3 === 0 ? 600 : 550,
+    inverter,
+    paymentMethod: index % 3 === 0 ? "Crédito" : "Contado",
+    total: panelCount * (index % 3 === 0 ? 6100 : 5550) + (panelCount >= 16 ? 25500 : 21500),
+    status: (["draft", "ready", "cancelled"] as const)[index % 3],
+    createdAt: demoDateAtOffset(-index, 12),
+    label: "DEMO",
+  };
+});
+const usabilitySuppliers: DemoSupplier[] = Array.from({ length: 100 }, (_, index) => {
+  const number = index + 1;
+  const category = categories[index % categories.length];
+  return {
+    id: `supplier-demo-usability-${String(number).padStart(3, "0")}`,
+    name: `${category} del Golfo ${String(number).padStart(3, "0")}`,
+    category,
+    contactName: `${firstNames[index % firstNames.length]} ${surnames[Math.floor(index / firstNames.length) % surnames.length]}`,
+    city: cities[index % cities.length],
+    phone: `833 556 ${String(1000 + number).slice(-4)}`,
+    email: `proveedor.${String(number).padStart(3, "0")}@example.test`,
+    status: (["active", "pending", "inactive"] as const)[index % 3],
+    label: "DEMO",
+  };
+});
+const usabilityReceivables: DemoReceivable[] = Array.from({ length: 100 }, (_, index) => {
+  const number = index + 1;
+  const customerIndex = (number + 2) % customerIds.length;
+  const amount = 18000 + (index % 23) * 3250;
+  const status: DemoReceivable["status"][] = ["pending", "partial", "paid", "overdue"];
+  const currentStatus = status[index % status.length];
+  return {
+    id: `receivable-demo-usability-${String(number).padStart(3, "0")}`,
+    customerId: customerIds[customerIndex],
+    projectId: projectIds[customerIndex] || projectIds[0],
+    amount,
+    paidAmount: currentStatus === "paid" ? amount : currentStatus === "partial" ? Math.round(amount * 0.4) : 0,
+    dueDate: demoDateOnlyAtOffset(currentStatus === "overdue" ? -(index % 30) - 1 : (index % 35) + 1),
+    status: currentStatus,
+    label: "DEMO",
+  };
+});
+const usabilityAgendaEvents: DemoAgendaEvent[] = Array.from({ length: 100 }, (_, index) => {
+  const number = index + 1;
+  const customerIndex = (number + 1) % customerIds.length;
+  const type = eventTypes[index % eventTypes.length];
+  const titleByType: Record<DemoAgendaEvent["type"], string> = {
+    seguimiento: "Seguimiento de propuesta",
+    instalacion: "Visita de instalación",
+    cobranza: "Revisar pago pendiente",
+    visita: "Visita técnica",
+    reunion: "Reunión de coordinación",
+  };
+  const statuses = ["Programada", "Confirmada", "Pendiente", "En curso", "Completada"];
+  const status = type === "cobranza" && index % 3 === 0 ? "Vencida" : statuses[index % statuses.length];
+  return {
+    id: `agenda-event-demo-usability-${String(number).padStart(3, "0")}`,
+    type,
+    title: `${titleByType[type]} · ${customerNameAt(customerIndex)}`,
+    date: demoDateOnlyAtOffset((index % 60) - 14),
+    time: `${String(8 + (index % 9)).padStart(2, "0")}:${index % 2 ? "30" : "00"}`,
+    detail: `${customerNameAt(customerIndex)} · ${cities[customerIndex % cities.length]} · actividad DEMO ${String(number).padStart(3, "0")}`,
+    status,
+    customerId: customerIds[customerIndex],
+    projectId: projectIds[customerIndex] || projectIds[0],
+    label: "DEMO",
+  };
+});
+const usabilityExpenses: DemoExpense[] = Array.from({ length: 100 }, (_, index) => {
+  const number = index + 1;
+  const installationNumber = (index % 98) + 3;
+  const projectIndex = installationNumber - 1;
+  return {
+    id: `expense-demo-usability-${String(number).padStart(3, "0")}`,
+    operationId: `usability-expense-${String(number).padStart(3, "0")}`,
+    projectId: projectIds[projectIndex],
+    installationId: `installation-demo-usability-${String(installationNumber).padStart(3, "0")}`,
+    amount: 250 + (index % 29) * 137,
+    category: ["Combustible", "Materiales", "Alimentos", "Herramientas", "Traslado"][index % 5],
+    description: `Gasto DEMO de ${categories[index % categories.length].toLocaleLowerCase()} · folio ${String(number).padStart(3, "0")}`,
+    receiptName: `comprobante-demo-${String(number).padStart(3, "0")}.pdf`,
+    createdAt: demoDateAtOffset(-index, 15),
+    syncState: syncStates[index % syncStates.length],
+    label: "DEMO",
+  };
+});
+const usabilityActivities: DemoActivity[] = Array.from({ length: 100 }, (_, index) => {
+  const number = index + 1;
+  const installationNumber = (index % 98) + 3;
+  const projectIndex = installationNumber - 1;
+  const customerIndex = projectIndex;
+  const kinds: DemoOperationKind[] = ["checklist", "consumption", "return", "expense", "quote", "document"];
+  const kind = kinds[index % kinds.length];
+  return {
+    id: `activity-demo-usability-${String(number).padStart(3, "0")}`,
+    operationId: `usability-activity-${String(number).padStart(3, "0")}`,
+    kind,
+    title: ["Revisar instalación", "Validar materiales", "Preparar propuesta", "Registrar gasto", "Confirmar visita"][index % 5],
+    summary: `Actividad ${String(number).padStart(3, "0")} de prueba · ${customerNameAt(customerIndex)} · ${categories[index % categories.length]}.`,
+    projectId: projectIds[projectIndex],
+    installationId: `installation-demo-usability-${String((projectIndex % 98) + 3).padStart(3, "0")}`,
+    customerId: customerIds[customerIndex],
+    createdAt: demoDateAtOffset(-index, 14),
+    actor: ["Ventas DEMO", "Coordinación DEMO", "Equipo Norte DEMO"][index % 3],
+    syncState: syncStates[index % syncStates.length],
+    label: "DEMO",
+  };
+});
+const usabilityExpenseActivities: DemoActivity[] = usabilityExpenses.map((expense, index) => ({
+  id: `activity-${expense.operationId}`,
+  operationId: expense.operationId,
+  kind: "expense",
+  title: "Gasto de campo",
+  summary: `${expense.category} · $${expense.amount.toFixed(0)} MXN · actividad DEMO ${String(index + 1).padStart(3, "0")}.`,
+  projectId: expense.projectId,
+  installationId: expense.installationId,
+  customerId: customerIds[(index % 98) + 2],
+  createdAt: expense.createdAt,
+  actor: "Coordinación DEMO",
+  syncState: expense.syncState,
+  label: "DEMO",
+}));
+const usabilityDocuments: DemoDocument[] = Array.from({ length: 100 }, (_, index) => {
+  const number = index + 1;
+  const customerIndex = (number + 4) % customerIds.length;
+  const projectIndex = customerIndex;
+  return {
+    id: `document-demo-usability-${String(number).padStart(3, "0")}`,
+    operationId: `usability-document-${String(number).padStart(3, "0")}`,
+    workflowId: ["register-sale", "register-expense", "register-visit", "quote"][index % 4],
+    templateId: ["sale-summary", "expense-receipt", "visit-record"][index % 3],
+    outputKind: index % 4 === 0 ? "activity" : "document",
+    title: ["Resumen de venta", "Comprobante de gasto", "Registro de visita", "Ficha de seguimiento"][index % 4],
+    values: {
+      customerName: customerNameAt(customerIndex),
+      amount: 12500 + (index % 25) * 1750,
+      date: demoDateOnlyAtOffset(-index),
+      folio: `DEMO-${String(number).padStart(4, "0")}`,
+    },
+    fieldLabels: { customerName: "Cliente", amount: "Importe", date: "Fecha", folio: "Folio" },
+    projectId: projectIds[projectIndex],
+    customerId: customerIds[customerIndex],
+    createdAt: demoDateAtOffset(-index, 16),
+    actor: "Administración DEMO",
+    label: "DEMO",
+  };
+});
+const usabilityOperationActivities = [...usabilityActivities, ...usabilityExpenseActivities];
+const usabilityOperations: DemoOperationRecord[] = usabilityOperationActivities.map((activity) => ({
+  id: activity.operationId,
+  kind: activity.kind,
+  status: activity.syncState,
+  createdAt: activity.createdAt,
+  updatedAt: activity.createdAt,
+  activityId: activity.id,
+}));
+
 const makeSeed = (): PwaDemoState => ({
   schemaVersion: 1,
   revision: 0,
   updatedAt: "2026-12-28T09:00:00.000Z",
-  profile: "instalador",
+  profile: "admin",
   customers: [
     {
       id: "customer-demo-paola",
@@ -275,6 +587,7 @@ const makeSeed = (): PwaDemoState => ({
       email: "lucia.demo@example.test",
       label: "DEMO",
     },
+    ...usabilityCustomers,
   ],
   projects: [
     {
@@ -293,6 +606,7 @@ const makeSeed = (): PwaDemoState => ({
       status: "scheduled",
       label: "DEMO",
     },
+    ...usabilityProjects,
   ],
   installations: [
     {
@@ -384,6 +698,7 @@ const makeSeed = (): PwaDemoState => ({
       ],
       label: "DEMO",
     },
+    ...usabilityInstallations,
   ],
   materials: [
     {
@@ -413,6 +728,7 @@ const makeSeed = (): PwaDemoState => ({
       minimumQuantity: 6,
       label: "DEMO",
     },
+    ...usabilityMaterials,
   ],
   quotes: [
     {
@@ -444,8 +760,12 @@ const makeSeed = (): PwaDemoState => ({
       createdAt: "2026-12-24T16:30:00.000Z",
       label: "DEMO",
     },
+    ...usabilityQuotes,
   ],
-  expenses: [],
+  suppliers: usabilitySuppliers,
+  receivables: usabilityReceivables,
+  agendaEvents: usabilityAgendaEvents,
+  expenses: usabilityExpenses,
   activities: [
     {
       id: "activity-demo-install-paola",
@@ -474,9 +794,11 @@ const makeSeed = (): PwaDemoState => ({
       syncState: "synced",
       label: "DEMO",
     },
+    ...usabilityActivities,
+    ...usabilityExpenseActivities,
   ],
-  operations: [],
-  documents: [],
+  operations: usabilityOperations,
+  documents: usabilityDocuments,
 });
 const serverSnapshot = makeSeed();
 
@@ -526,6 +848,43 @@ function persistAndNotify(next: PwaDemoState, shouldBroadcast = true): void {
   listeners.forEach((listener) => listener());
 }
 
+function mergeSeedRows<T extends { id: string }>(
+  existing: T[] | undefined,
+  fixtures: T[],
+): { rows: T[]; added: number } {
+  const rows = existing || [];
+  const knownIds = new Set(rows.map((row) => row.id));
+  const missing = fixtures.filter((row) => !knownIds.has(row.id));
+  return { rows: missing.length ? [...rows, ...missing] : rows, added: missing.length };
+}
+
+function migrateUsabilitySeed(state: PwaDemoState): { state: PwaDemoState; added: number } {
+  const seed = makeSeed();
+  const collections = {
+    customers: mergeSeedRows(state.customers, seed.customers),
+    projects: mergeSeedRows(state.projects, seed.projects),
+    installations: mergeSeedRows(state.installations, seed.installations),
+    materials: mergeSeedRows(state.materials, seed.materials),
+    quotes: mergeSeedRows(state.quotes, seed.quotes),
+    suppliers: mergeSeedRows(state.suppliers, seed.suppliers),
+    receivables: mergeSeedRows(state.receivables, seed.receivables),
+    agendaEvents: mergeSeedRows(state.agendaEvents, seed.agendaEvents),
+    expenses: mergeSeedRows(state.expenses, seed.expenses),
+    activities: mergeSeedRows(state.activities, seed.activities),
+    operations: mergeSeedRows(state.operations, seed.operations),
+    documents: mergeSeedRows(state.documents, seed.documents || []),
+  };
+  const added = Object.values(collections).reduce((total, collection) => total + collection.added, 0);
+  return {
+    state: {
+      ...state,
+      ...Object.fromEntries(Object.entries(collections).map(([key, value]) => [key, value.rows])),
+      ...(added > 0 ? { revision: state.revision + 1, updatedAt: now() } : {}),
+    } as PwaDemoState,
+    added,
+  };
+}
+
 function bindBrowserEvents(): void {
   if (browserEventsBound || typeof window === "undefined") return;
   browserEventsBound = true;
@@ -537,8 +896,10 @@ function bindBrowserEvents(): void {
         isPwaDemoState(incoming) &&
         incoming.revision >= (snapshot?.revision ?? -1)
       ) {
-        snapshot = incoming;
-        listeners.forEach((listener) => listener());
+        const migrated = migrateUsabilitySeed(incoming);
+        snapshot = migrated.state;
+        if (migrated.added > 0) persistAndNotify(migrated.state);
+        else listeners.forEach((listener) => listener());
       }
     } catch {
       // Ignore malformed data and retain the last valid snapshot.
@@ -552,8 +913,10 @@ function bindBrowserEvents(): void {
           isPwaDemoState(event.data) &&
           event.data.revision >= (snapshot?.revision ?? -1)
         ) {
-          snapshot = event.data;
-          listeners.forEach((listener) => listener());
+          const migrated = migrateUsabilitySeed(event.data);
+          snapshot = migrated.state;
+          if (migrated.added > 0) persistAndNotify(migrated.state);
+          else listeners.forEach((listener) => listener());
         }
       });
     } catch {
@@ -571,8 +934,10 @@ function loadSnapshot(): PwaDemoState {
       if (stored) {
         const parsed: unknown = JSON.parse(stored);
         if (isPwaDemoState(parsed)) {
-          snapshot = parsed;
-          return parsed;
+          const migrated = migrateUsabilitySeed(parsed);
+          snapshot = migrated.state;
+          if (migrated.added > 0) persistAndNotify(migrated.state);
+          return migrated.state;
         }
       }
     } catch {
@@ -594,6 +959,174 @@ function loadSnapshot(): PwaDemoState {
 
 export function getPwaDemoSnapshot(): PwaDemoState {
   return loadSnapshot();
+}
+
+const normalizeCustomerText = (value: string | undefined) =>
+  (value || "").trim().replace(/\s+/g, " ");
+
+export function addPwaDemoCustomer(input: PwaDemoCustomerInput): DemoCustomer {
+  const name = normalizeCustomerText(input.name);
+  if (!name) throw new Error("Escribe el nombre del cliente para guardarlo en DEMO.");
+
+  const current = loadSnapshot();
+  const timestamp = Date.now().toString(36);
+  let id = "";
+  do {
+    const randomPart = typeof crypto !== "undefined" && "randomUUID" in crypto
+      ? crypto.randomUUID().replace(/-/g, "").slice(0, 12)
+      : Math.random().toString(36).slice(2, 14);
+    id = `customer-demo-${timestamp}-${randomPart}`;
+  } while (current.customers.some((customer) => customer.id === id));
+
+  const customer: DemoCustomer = {
+    id,
+    name,
+    city: normalizeCustomerText(input.city),
+    address: normalizeCustomerText(input.address),
+    phone: normalizeCustomerText(input.phone),
+    email: normalizeCustomerText(input.email).toLocaleLowerCase(),
+    label: "DEMO",
+  };
+  const next: PwaDemoState = {
+    ...current,
+    customers: [...current.customers, customer],
+    revision: current.revision + 1,
+    updatedAt: now(),
+  };
+  persistAndNotify(next);
+  return customer;
+}
+
+/** Apply a completed JSON-defined CRUD workflow to its local demo entity. */
+export function applyPwaDemoWorkflow(
+  workflowId: string,
+  values: Record<string, string | number | boolean | null>,
+): void {
+  const current = loadSnapshot();
+  const timestamp = now();
+  const id = `demo-${workflowId}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+  const text = (key: string) => String(values[key] ?? "").trim();
+  const number = (key: string) => Number(values[key] ?? 0);
+  let next: PwaDemoState = current;
+
+  if (workflowId === "register-supplier") {
+    const name = text("supplierName");
+    if (!name) throw new Error("Escribe el nombre del proveedor.");
+    next = {
+      ...current,
+      suppliers: [{
+        id,
+        name,
+        category: text("supplierType") || "otro",
+        contactName: text("contactName"),
+        city: text("city"),
+        phone: text("phone"),
+        email: text("email"),
+        paymentTerms: text("paymentTerms"),
+        status: "pending",
+        label: "DEMO",
+      }, ...current.suppliers],
+    };
+  } else if (workflowId === "register-expense") {
+    const projectId = text("projectId");
+    const project = current.projects.find((item) => item.id === projectId);
+    if (!project) throw new Error("Selecciona un proyecto para relacionar el gasto.");
+    const installationId = current.installations.find((item) => item.projectId === projectId)?.id || "";
+    const receiptValue = text("receipt");
+    let receiptName = receiptValue;
+    try {
+      const metadata = JSON.parse(receiptValue) as { name?: unknown };
+      if (typeof metadata.name === "string") receiptName = metadata.name;
+    } catch {
+      // Keep an older plain-text reference if present.
+    }
+    next = {
+      ...current,
+      expenses: [{
+        id,
+        operationId: id,
+        projectId,
+        installationId,
+        amount: Math.max(0, number("amount")),
+        category: text("category") || "otro",
+        description: text("description"),
+        receiptName: receiptName || undefined,
+        createdAt: text("expenseDate") || timestamp,
+        syncState: "local",
+        label: "DEMO",
+      }, ...current.expenses],
+    };
+  } else if (workflowId === "register-payment") {
+    const receivableId = text("receivableId");
+    const receivable = current.receivables.find((item) => item.id === receivableId);
+    if (!receivable) throw new Error("Selecciona una cuenta por cobrar.");
+    const paidAmount = Math.min(receivable.amount, receivable.paidAmount + Math.max(0, number("amount")));
+    next = {
+      ...current,
+      receivables: current.receivables.map((item) => item.id !== receivableId ? item : {
+        ...item,
+        paidAmount,
+        status: paidAmount >= item.amount ? "paid" : paidAmount > 0 ? "partial" : item.status,
+      }),
+    };
+  } else if (workflowId === "register-site-update") {
+    const installationId = text("installationId");
+    const status = text("status") as DemoInstallation["status"];
+    if (!current.installations.some((item) => item.id === installationId)) throw new Error("Selecciona una instalación.");
+    next = {
+      ...current,
+      installations: current.installations.map((item) => item.id !== installationId ? item : {
+        ...item,
+        status: ["scheduled", "in_progress", "waiting", "complete"].includes(status) ? status : item.status,
+        systemSummary: text("summary") || item.systemSummary,
+        progress: Math.min(100, Math.max(0, number("progress"))),
+        reportedAt: text("reportedAt") || timestamp,
+      }),
+    };
+  } else if (workflowId === "register-stock-movement") {
+    const materialId = text("materialId");
+    const movementType = text("movementType");
+    const quantity = Math.max(0, number("quantity"));
+    const material = current.materials.find((item) => item.id === materialId);
+    if (!material) throw new Error("Selecciona un material.");
+    next = {
+      ...current,
+      materials: current.materials.map((item) => item.id !== materialId ? item : {
+        ...item,
+        availableQuantity: movementType === "entrada"
+          ? item.availableQuantity + quantity
+          : movementType === "ajuste"
+            ? quantity
+            : Math.max(0, item.availableQuantity - quantity),
+      }),
+    };
+  } else if (workflowId === "create-agenda-event") {
+    const eventType = text("eventType") as DemoAgendaEvent["type"];
+    const date = text("date");
+    const title = text("title");
+    if (!date || !title) throw new Error("Agrega el nombre y la fecha de la actividad.");
+    next = {
+      ...current,
+      agendaEvents: [{
+        id,
+        type: ["seguimiento", "instalacion", "cobranza", "visita", "reunion"].includes(eventType) ? eventType : "seguimiento",
+        title,
+        date,
+        time: text("time"),
+        durationMinutes: number("durationMinutes") || undefined,
+        detail: text("notes"),
+        assignedTo: text("assignedTo"),
+        status: "programada",
+        customerId: text("customerId") || undefined,
+        projectId: text("projectId") || undefined,
+        label: "DEMO",
+      }, ...current.agendaEvents],
+    };
+  } else {
+    return;
+  }
+
+  persistAndNotify({ ...next, revision: current.revision + 1, updatedAt: timestamp });
 }
 
 export function subscribePwaDemo(listener: () => void): () => void {

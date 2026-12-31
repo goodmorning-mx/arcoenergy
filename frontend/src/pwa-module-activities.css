@@ -13,11 +13,11 @@
   align-items: center;
   gap: 12px;
   padding: 12px 14px;
-  border: 1px solid rgba(218, 244, 222, 0.14);
+  border: 1px solid rgba(181, 236, 190, 0.34);
   border-radius: 15px;
   color: inherit;
   text-align: left;
-  background: rgba(30, 43, 33, 0.62);
+  background: linear-gradient(135deg, rgba(43, 103, 56, 0.92), rgba(25, 70, 39, 0.9));
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
@@ -75,7 +75,7 @@
   }
 
   .pwa-module-activity:hover {
-    border-color: rgba(218, 244, 222, 0.25);
-    background: rgba(36, 51, 39, 0.78);
+    border-color: rgba(200, 245, 207, 0.52);
+    background: linear-gradient(135deg, rgba(53, 119, 66, 0.96), rgba(31, 82, 47, 0.94));
   }
 }

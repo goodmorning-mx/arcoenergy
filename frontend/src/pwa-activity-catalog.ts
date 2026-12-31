@@ -5,6 +5,7 @@ import ventasManifest from "./pwa-activities/ventas.json";
 import cobranzaManifest from "./pwa-activities/cobranza.json";
 import clientesManifest from "./pwa-activities/clientes.json";
 import proveedoresManifest from "./pwa-activities/proveedores.json";
+import agendaManifest from "./pwa-activities/agenda.json";
 import {
   isWorkflowDefinition,
   normalizeWorkflowDefinition,
@@ -18,9 +19,10 @@ export type PwaActivityModuleId =
   | "stock"
   | "cobranza"
   | "clientes"
-  | "proveedores";
+  | "proveedores"
+  | "agenda";
 export const PWA_ACTIVITY_MODULE_IDS: readonly PwaActivityModuleId[] = [
-  "ventas", "obras", "gastos", "stock", "cobranza", "clientes", "proveedores",
+  "ventas", "obras", "gastos", "stock", "cobranza", "clientes", "proveedores", "agenda",
 ];
 
 export type PwaActivityManifest = {
@@ -71,6 +73,7 @@ const manifests: unknown[] = [
   cobranzaManifest,
   clientesManifest,
   proveedoresManifest,
+  agendaManifest,
 ];
 const modules = new Map<PwaActivityModuleId, PwaActivityManifest>();
 const workflows = new Map<string, WorkflowDefinition>();
@@ -243,7 +246,8 @@ function isModuleId(value: unknown): value is PwaActivityModuleId {
     value === "stock" ||
     value === "cobranza" ||
     value === "clientes" ||
-    value === "proveedores"
+    value === "proveedores" ||
+    value === "agenda"
   );
 }
 

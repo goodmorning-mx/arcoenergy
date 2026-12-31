@@ -19,6 +19,7 @@ const moduleLabels: Record<PwaActivityModuleId, string> = {
   cobranza: "Cobranza",
   clientes: "Clientes",
   proveedores: "Proveedores",
+  agenda: "Agenda",
 };
 
 export default function PwaWorkflowProposal({

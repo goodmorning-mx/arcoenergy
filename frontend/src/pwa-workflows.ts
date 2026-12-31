@@ -5,19 +5,23 @@ export type WorkflowFieldBase = {
   label: string;
   help?: string;
   required?: boolean;
+  visibleWhen?: { fieldId: string; equals: string };
 };
 
 export type WorkflowFieldDefinition =
-  | (WorkflowFieldBase & { type: "text" | "textarea" | "date" })
+  | (WorkflowFieldBase & { type: "text" | "email" | "phone" | "textarea" | "date" })
+  | (WorkflowFieldBase & { type: "attachment" | "image"; accept?: string })
   | (WorkflowFieldBase & {
-      type: "number";
+      type: "number" | "currency" | "range";
       min?: number;
       max?: number;
       step?: number;
+      currency?: string;
     })
   | (WorkflowFieldBase & {
-      type: "select";
-      options?: Array<{ value: string; label: string }>;
+      type: "select" | "choice";
+      display?: "cards" | "segmented";
+      options?: Array<{ value: string; label: string; description?: string; icon?: string }>;
     })
   | (WorkflowFieldBase & { type: "checkbox" });
 
@@ -35,6 +39,11 @@ export type WorkflowSlideDefinition = {
   prompt: string;
   fields: WorkflowFieldDefinition[];
   tasks: WorkflowTaskDefinition[];
+  subworkflow?: {
+    workflowId: string;
+    prompt: string;
+    label: string;
+  };
 };
 
 export type WorkflowOutputDefinition = {
@@ -43,6 +52,8 @@ export type WorkflowOutputDefinition = {
   templateId?: string;
   /** Maps output property names to captured field IDs or derived expressions. */
   fields: Record<string, string>;
+  /** Optional list of output keys to include in review and completion screens. */
+  reviewFields?: string[];
 };
 
 export type WorkflowDefinition = {
@@ -74,16 +85,31 @@ export function resolveWorkflowOutputValue(
 
 const fieldTypes = new Set([
   "text",
+  "email",
+  "phone",
   "textarea",
   "date",
+  "attachment",
+  "image",
   "number",
+  "currency",
+  "range",
   "select",
+  "choice",
   "checkbox",
 ]);
 const identifierPattern = /^[A-Za-z][A-Za-z0-9_-]{0,63}$/;
 
 function hasOnlyKeys(value: Record<string, unknown>, keys: readonly string[]): boolean {
   return Object.keys(value).every((key) => keys.includes(key));
+}
+
+function isWorkflowHome(value: unknown): boolean {
+  return isRecord(value) &&
+    hasOnlyKeys(value, ["label", "summary", "icon"]) &&
+    isBoundedString(value.label, 1, 80) &&
+    isBoundedString(value.summary, 1, 180) &&
+    isBoundedString(value.icon, 1, 8);
 }
 
 /** Runtime guard for workflow definitions received from an agent or storage. */
@@ -93,11 +119,7 @@ export function isWorkflowDefinition(value: unknown): value is WorkflowDefinitio
     !hasOnlyKeys(value, ["id", "title", "home", "version", "slides", "output"]) ||
     !isIdentifier(value.id) ||
     !isBoundedString(value.title, 1, 120) ||
-    !isRecord(value.home) ||
-    !hasOnlyKeys(value.home, ["label", "summary", "icon"]) ||
-    !isBoundedString(value.home.label, 1, 80) ||
-    !isBoundedString(value.home.summary, 1, 180) ||
-    !isBoundedString(value.home.icon, 1, 8) ||
+    (value.home !== undefined && !isWorkflowHome(value.home)) ||
     typeof value.version !== "number" ||
     !Number.isInteger(value.version) ||
     value.version < 1 ||
@@ -105,7 +127,7 @@ export function isWorkflowDefinition(value: unknown): value is WorkflowDefinitio
     value.slides.length === 0 ||
     value.slides.length > 12 ||
     !isRecord(value.output) ||
-    !hasOnlyKeys(value.output, ["kind", "title", "templateId", "fields"]) ||
+    !hasOnlyKeys(value.output, ["kind", "title", "templateId", "fields", "reviewFields"]) ||
     !["quote", "document", "activity"].includes(String(value.output.kind)) ||
     !isBoundedString(value.output.title, 1, 120) ||
     (value.output.templateId !== undefined &&
@@ -115,6 +137,12 @@ export function isWorkflowDefinition(value: unknown): value is WorkflowDefinitio
     Object.keys(value.output.fields).length < 1 ||
     Object.keys(value.output.fields).length > 30 ||
     !Object.values(value.output.fields).every((source) => typeof source === "string")
+    || (value.output.reviewFields !== undefined && (
+      !Array.isArray(value.output.reviewFields) ||
+      value.output.reviewFields.length > 30 ||
+      !value.output.reviewFields.every((key) => typeof key === "string" && Object.prototype.hasOwnProperty.call(value.output.fields, key)) ||
+      new Set(value.output.reviewFields).size !== value.output.reviewFields.length
+    ))
   ) {
     return false;
   }
@@ -127,23 +155,31 @@ export function isWorkflowDefinition(value: unknown): value is WorkflowDefinitio
   for (const [slideIndex, slide] of value.slides.entries()) {
     if (
       !isRecord(slide) ||
-      !hasOnlyKeys(slide, ["id", "type", "title", "prompt", "fields", "tasks"]) ||
+      !hasOnlyKeys(slide, ["id", "type", "title", "prompt", "fields", "tasks", "subworkflow"]) ||
       !isIdentifier(slide.id) ||
       !["input", "review"].includes(String(slide.type)) ||
       slideIds.has(slide.id) ||
       !isBoundedString(slide.title, 1, 120) ||
       !isBoundedString(slide.prompt, 1, 500) ||
       !Array.isArray(slide.fields) ||
-      slide.fields.length > 1 ||
+      slide.fields.length > 8 ||
       !Array.isArray(slide.tasks) ||
-      slide.tasks.length !== 1
+      slide.tasks.length !== 1 ||
+      (slide.subworkflow !== undefined && (
+        !isRecord(slide.subworkflow) ||
+        !hasOnlyKeys(slide.subworkflow, ["workflowId", "prompt", "label"]) ||
+        !isIdentifier(slide.subworkflow.workflowId) ||
+        !isBoundedString(slide.subworkflow.prompt, 1, 120) ||
+        !isBoundedString(slide.subworkflow.label, 1, 80) ||
+        slide.type !== "input"
+      ))
     ) {
       return false;
     }
     slideIds.add(slide.id);
 
     if (
-      (slide.type === "input" && slide.fields.length !== 1) ||
+      (slide.type === "input" && (slide.fields.length < 1 || slide.fields.length > 8)) ||
       (slide.type === "review" && (slide.fields.length !== 0 || slideIndex !== value.slides.length - 1))
     ) return false;
     if (slide.type === "review") reviewCount += 1;
@@ -152,7 +188,7 @@ export function isWorkflowDefinition(value: unknown): value is WorkflowDefinitio
     for (const field of slide.fields) {
       if (
         !isRecord(field) ||
-        !hasOnlyKeys(field, ["id", "type", "label", "help", "required", "min", "max", "step", "options"]) ||
+        !hasOnlyKeys(field, ["id", "type", "label", "help", "required", "visibleWhen", "min", "max", "step", "currency", "display", "options", "accept"]) ||
         !isIdentifier(field.id) ||
         fieldIds.has(field.id) ||
         !isBoundedString(field.label, 1, 120) ||
@@ -163,17 +199,37 @@ export function isWorkflowDefinition(value: unknown): value is WorkflowDefinitio
       ) {
         return false;
       }
-      if (field.type === "number") {
+      if (field.visibleWhen !== undefined && (
+        !isRecord(field.visibleWhen) ||
+        !hasOnlyKeys(field.visibleWhen, ["fieldId", "equals"]) ||
+        !isIdentifier(field.visibleWhen.fieldId) ||
+        !isBoundedString(field.visibleWhen.equals, 1, 120)
+      )) return false;
+      if (["number", "currency", "range"].includes(field.type)) {
         if ([field.min, field.max, field.step].some((bound) => bound !== undefined && (typeof bound !== "number" || !Number.isFinite(bound)))) return false;
         if (typeof field.min === "number" && typeof field.max === "number" && field.min > field.max) return false;
         if (typeof field.step === "number" && field.step <= 0) return false;
-      } else if (field.min !== undefined || field.max !== undefined || field.step !== undefined) return false;
-      if (field.type === "select") {
+        if (field.type === "currency" && field.currency !== undefined && (typeof field.currency !== "string" || !/^[A-Z]{3}$/.test(field.currency))) return false;
+        if (field.type !== "currency" && field.currency !== undefined) return false;
+      } else if (field.min !== undefined || field.max !== undefined || field.step !== undefined || field.currency !== undefined) return false;
+      if (field.type === "attachment" || field.type === "image") {
+        if (field.accept !== undefined && (
+          typeof field.accept !== "string" ||
+          field.accept.length > 200 ||
+          !/^(?:\.[A-Za-z0-9]+|[A-Za-z0-9.+-]+\/(?:\*|[A-Za-z0-9.+-]+))(?:\s*,\s*(?:\.[A-Za-z0-9]+|[A-Za-z0-9.+-]+\/(?:\*|[A-Za-z0-9.+-]+)))*$/.test(field.accept)
+        )) return false;
+      } else if (field.accept !== undefined) return false;
+      if (field.type === "select" || field.type === "choice") {
         if (field.options !== undefined && (!Array.isArray(field.options) || field.options.length > 30 || !field.options.every((option) =>
-          isRecord(option) && hasOnlyKeys(option, ["value", "label"]) &&
-          isBoundedString(option.value, 1, 120) && isBoundedString(option.label, 1, 160),
+          isRecord(option) && hasOnlyKeys(option, ["value", "label", "description", "icon"]) &&
+          isBoundedString(option.value, 1, 120) && isBoundedString(option.label, 1, 160) &&
+          (option.description === undefined || isBoundedString(option.description, 0, 240)) &&
+          (option.icon === undefined || isBoundedString(option.icon, 1, 12)),
         ))) return false;
-      } else if (field.options !== undefined && (!Array.isArray(field.options) || field.options.length > 0)) return false;
+        if (field.display !== undefined && (field.type !== "choice" || !["cards", "segmented"].includes(field.display))) return false;
+        if (field.type === "choice" && (!Array.isArray(field.options) || field.options.length < 2)) return false;
+      } else if (field.options !== undefined || field.display !== undefined) return false;
+      if (field.type === "range" && (typeof field.min !== "number" || typeof field.max !== "number" || field.min === field.max)) return false;
       fieldIds.add(field.id);
       fieldTypesById.set(field.id, field.type as WorkflowFieldDefinition["type"]);
       currentFieldIds.add(field.id);
@@ -197,17 +253,29 @@ export function isWorkflowDefinition(value: unknown): value is WorkflowDefinitio
     }
     const taskFieldIds = slide.tasks[0].fieldIds;
     if (
-      (slide.type === "input" && (taskFieldIds.length !== 1 || taskFieldIds[0] !== slide.fields[0].id)) ||
+      (slide.type === "input" && (taskFieldIds.length !== slide.fields.length || !slide.fields.every((field) => taskFieldIds.includes(field.id)))) ||
       (slide.type === "review" && taskFieldIds.length !== 0)
     ) return false;
   }
   if (totalFieldCount > 80 || reviewCount !== 1) return false;
+  for (const slide of value.slides as WorkflowSlideDefinition[]) {
+    for (const field of slide.fields) {
+      if (field.visibleWhen && (
+        !fieldIds.has(field.visibleWhen.fieldId) ||
+        field.visibleWhen.fieldId === field.id ||
+        !["select", "choice"].includes(fieldTypesById.get(field.visibleWhen.fieldId) || "")
+      )) return false;
+    }
+  }
 
   const outputMappingsValid = Object.entries(value.output.fields).every(([key, source]) =>
     fieldIds.has(source as string) ||
     (value.output.kind === "quote" && key === "total" && source === "derived:quoteTotal"),
   );
-  if (!outputMappingsValid || ![...fieldIds].every((fieldId) => Object.values(value.output.fields as Record<string, string>).includes(fieldId))) return false;
+  const conditionalControllerIds = new Set(
+    (value.slides as WorkflowSlideDefinition[]).flatMap((slide) => slide.fields.flatMap((field) => field.visibleWhen ? [field.visibleWhen.fieldId] : [])),
+  );
+  if (!outputMappingsValid || ![...fieldIds].filter((fieldId) => !conditionalControllerIds.has(fieldId)).every((fieldId) => Object.values(value.output.fields as Record<string, string>).includes(fieldId))) return false;
   if (value.output.kind === "quote") {
     const mappings = value.output.fields as Record<string, string>;
     const requiredKeys = ["customerId", "panelCount", "inverter", "paymentMethod", "total"];
@@ -216,7 +284,7 @@ export function isWorkflowDefinition(value: unknown): value is WorkflowDefinitio
       !requiredKeys.every((key) => typeof mappings[key] === "string") ||
       mappings.total !== "derived:quoteTotal" ||
       fieldTypesById.get(mappings.customerId) !== "select" ||
-      fieldTypesById.get(mappings.panelCount) !== "number" ||
+      !["number", "range"].includes(fieldTypesById.get(mappings.panelCount) || "") ||
       !["select", "text"].includes(fieldTypesById.get(mappings.inverter) || "") ||
       !["select", "text"].includes(fieldTypesById.get(mappings.paymentMethod) || "")
     ) return false;

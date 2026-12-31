@@ -37,6 +37,7 @@ import PwaAgenticWelcome from "./PwaAgenticWelcome";
 import PwaAdminHome from "./PwaAdminHome";
 import PwaAdminBusinessModules from "./PwaAdminBusinessModules";
 import PwaSalesModule from "./PwaSalesModule";
+import PwaAgendaModule from "./PwaAgendaModule";
 import PwaModuleActivities from "./PwaModuleActivities";
 import { canOpenPwaModule, type PwaModuleId } from "./pwa-permissions";
 import {
@@ -46,6 +47,8 @@ import {
 } from "./pwa-agentic-script";
 import {
   DEMO_ROLES,
+  addPwaDemoCustomer,
+  applyPwaDemoWorkflow,
   applyPwaDemoOperation,
   resetPwaDemoStore,
   setPwaDemoProfile,
@@ -60,6 +63,7 @@ import "./pwa-demo.css";
 type View = PwaModuleId;
 const activityModuleForView: Partial<Record<View, PwaActivityModuleId>> = {
   ventas: "ventas",
+  agenda: "agenda",
   cotizador: "ventas",
   cobranza: "cobranza",
   clientes: "clientes",
@@ -95,6 +99,7 @@ type DemoDraft = {
   id: string;
   kind: FlowKind;
   entityId?: string;
+  returnView?: View;
   state: PwaWorkbenchState;
   messages: PwaWorkbenchMessage[];
   confirmation?: PwaAgentConfirmation;
@@ -114,6 +119,13 @@ type DemoDraft = {
   paymentMethod: "Contado" | "Crédito";
   updatedAt?: string;
   attachments?: string[];
+};
+
+type NestedWorkflowContext = {
+  workflowId: string;
+  parentWorkflowId: string;
+  parentSlideIndex: number;
+  parentValues: PwaWorkflowValues;
 };
 
 const DRAFTS_KEY = "arcoenergy-pwa-demo-drafts-v1";
@@ -237,6 +249,7 @@ export default function PwaDemoApp() {
   const [chatHistoryOpen, setChatHistoryOpen] = useState(false);
   const [chatHistoryQuery, setChatHistoryQuery] = useState("");
   const [activeWorkflow, setActiveWorkflow] = useState<WorkflowDefinition | null>(null);
+  const [nestedWorkflowContext, setNestedWorkflowContext] = useState<NestedWorkflowContext | null>(null);
   const [workflowInitialValues, setWorkflowInitialValues] = useState<PwaWorkflowValues>({});
   const [workflowProposal, setWorkflowProposal] = useState<{
     moduleId: PwaActivityModuleId;
@@ -286,6 +299,29 @@ export default function PwaDemoApp() {
     if (!activeWorkflow) return;
     setWorkflowProgress(savePwaWorkflowProgress(activeWorkflow, slideIndex, values, catalogScope, fileNeedsReselection));
   }, [activeWorkflow, catalogScope]);
+
+  const startWorkflowSubprocess = (workflowId: string, parentSlideIndex: number, parentValues: PwaWorkflowValues) => {
+    if (!activeWorkflow || !isWorkflowAccessible(workflowId)) {
+      setNotice("Tu perfil no tiene acceso a este proceso.");
+      return;
+    }
+    try {
+      const parent = activeWorkflow;
+      const child = getPwaWorkflow(workflowId, catalogScope);
+      removePwaWorkflowProgress(child.id, catalogScope);
+      setWorkflowProgress(savePwaWorkflowProgress(parent, parentSlideIndex, parentValues, catalogScope, false));
+      setNestedWorkflowContext({
+        workflowId: child.id,
+        parentWorkflowId: parent.id,
+        parentSlideIndex,
+        parentValues,
+      });
+      setWorkflowInitialValues({});
+      setActiveWorkflow(child);
+    } catch {
+      setNotice("No se pudo abrir el proceso de alta de cliente.");
+    }
+  };
 
   const openWorkflow = (workflowId: string) => {
     if (!isWorkflowAccessible(workflowId)) {
@@ -474,12 +510,11 @@ export default function PwaDemoApp() {
       );
       return;
     }
-    setView("ventas");
     setHomeComposer("");
-    setHomeImmersive(false);
-    setActiveWorkflow(getPwaWorkflow("quote", catalogScope));
+    openFlow("quote");
   };
   const openFlow = (kind: FlowKind, entityId?: string) => {
+    const returnView = view;
     const previous = Object.values(drafts).find(
       (item) =>
         item.kind === kind &&
@@ -487,7 +522,7 @@ export default function PwaDemoApp() {
         item.state !== "completed" &&
         item.state !== "cancelled",
     );
-    const draft = previous || initialDraft(kind, entityId);
+    const draft = { ...(previous || initialDraft(kind, entityId)), returnView };
     if (kind === "quote" && !draft.customerId && store.customers[0])
       draft.customerId = store.customers[0].id;
     if (kind === "installation" && entityId && !draft.materialId)
@@ -783,10 +818,8 @@ export default function PwaDemoApp() {
       return;
     }
     if (kind === "quote") {
-      setView("ventas");
       setHomeComposer("");
-      setHomeImmersive(false);
-      setActiveWorkflow(getPwaWorkflow("quote", catalogScope));
+      openFlow("quote");
       return;
     }
     const entityId =
@@ -842,8 +875,16 @@ export default function PwaDemoApp() {
       void sendAuthenticatedAgentTurn(started, normalized, true);
     }
   };
+  const selectAgentPrompt = (prompt: string) => {
+    const normalized = prompt.trim();
+    if (!normalized) return;
+    setHomeComposer(normalized);
+    setHomeImmersive(true);
+  };
   const closeFlow = () => {
+    const returnView = activeDraft?.returnView || "hoy";
     setActiveDraft(null);
+    setView(returnView);
     setHomeComposer("");
     setHomeAttachment(null);
     setComposerMenuOpen(false);
@@ -929,6 +970,7 @@ export default function PwaDemoApp() {
       return;
     }
     if (workflow.output.kind === "document" || workflow.output.kind === "activity") {
+      applyPwaDemoWorkflow(workflow.id, values);
       const normalizedValues = Object.fromEntries(
         Object.entries(mappedOutput).filter(([, value]) =>
           typeof value === "string" || typeof value === "number" || typeof value === "boolean",
@@ -1392,12 +1434,14 @@ export default function PwaDemoApp() {
   };
 
   const moduleItems: PwaTopNavigationItem[] = [
-    { id: "hoy", label: "Home" },
+    { id: "hoy", label: "Home", icon: "⌂" },
+    { id: "agenda", label: "Agenda", icon: "◷" },
     { id: "ventas", label: "Ventas" },
     { id: "cobranza", label: "Cobranza" },
     { id: "clientes", label: "Clientes" },
     { id: "proveedores", label: "Proveedores" },
     { id: "obras", label: "Operación" },
+    { id: "stock", label: "Materiales" },
     { id: "gastos", label: "Gastos" },
   ];
 
@@ -1406,6 +1450,8 @@ export default function PwaDemoApp() {
       ? "Home"
       : view === "cobranza"
         ? "Cobranza"
+        : view === "agenda"
+          ? "Agenda"
         : view === "clientes"
           ? "Clientes"
           : view === "proveedores"
@@ -1429,6 +1475,7 @@ export default function PwaDemoApp() {
   const currentModuleActivities = currentActivityModuleId
     ? getPwaActivityModule(currentActivityModuleId, catalogScope).activities
     : [];
+  const primaryModuleWorkflow = currentModuleActivities[0];
   const workbenchSuggestions = currentActivityModuleId
     ? getPwaActivityModule(currentActivityModuleId, catalogScope).suggestions
     : getPwaHomeSuggestions();
@@ -1482,6 +1529,19 @@ export default function PwaDemoApp() {
           </header>
         )}
 
+        {currentActivityModuleId && view !== "ventas" && primaryModuleWorkflow && (
+          <button
+            className="pwa-demo-module-primary-action"
+            type="button"
+            onClick={() => openWorkflow(primaryModuleWorkflow.id)}
+          >
+            <span className="pwa-demo-module-primary-icon" aria-hidden="true">+</span>
+            <span className="pwa-demo-module-primary-copy">
+              <strong>{primaryModuleWorkflow.home?.label || primaryModuleWorkflow.title}</strong>
+            </span>
+          </button>
+        )}
+
         {notice && (
           <div className="pwa-demo-toast" role="status">
             <span aria-hidden="true">ⓘ</span>
@@ -1522,7 +1582,7 @@ export default function PwaDemoApp() {
             suggestions={getPwaHomeSuggestions()}
             onStartActivity={openWorkflow}
             onResumeWorkflow={resumeWorkflow}
-            onSelectPrompt={startAgentFlow}
+            onSelectPrompt={selectAgentPrompt}
           />
         )}
 
@@ -1551,10 +1611,7 @@ export default function PwaDemoApp() {
             </div>
             <PwaAgenticWelcome
               suggestions={getPwaHomeSuggestions()}
-              onSelectPrompt={(prompt) => {
-                setHomeComposer(prompt);
-                setHomeImmersive(true);
-              }}
+              onSelectPrompt={selectAgentPrompt}
             />
             {accessibleWorkflowProgress.length > 0 && (
               <section className="pwa-admin-home-pending" aria-labelledby="pwa-demo-home-pending-title">
@@ -1626,7 +1683,18 @@ export default function PwaDemoApp() {
         )}
 
         {view === "ventas" && (
-          <PwaSalesModule state={store} />
+          <PwaSalesModule
+            state={store}
+            onRegisterSale={() => openWorkflow("register-sale")}
+          />
+        )}
+
+        {view === "agenda" && (
+          <PwaAgendaModule
+            events={store.agendaEvents}
+            customers={store.customers}
+            projects={store.projects}
+          />
         )}
 
         {(view === "cobranza" ||
@@ -1765,6 +1833,7 @@ export default function PwaDemoApp() {
                               .length
                           }
                           /{installation.checklist.length} pasos ·{" "}
+                          {installation.progress !== undefined && `${installation.progress}% avance · `}
                           {shortage
                             ? "Material insuficiente"
                             : "Materiales por revisar"}
@@ -1864,12 +1933,6 @@ export default function PwaDemoApp() {
         {view === "gastos" &&
           stateContent(
             <section className="pwa-demo-list-view">
-              <button
-                className="pwa-demo-button"
-                onClick={() => openFlow("expense", store.installations[0]?.id)}
-              >
-                Registrar gasto
-              </button>
               {store.expenses.filter(
                 (expense) =>
                   store.profile !== "instalador" ||
@@ -1914,18 +1977,7 @@ export default function PwaDemoApp() {
                 <div className="pwa-demo-empty-state">
                   <span aria-hidden="true">＋</span>
                   <h3>Aún no hay gastos </h3>
-                  <p>
-                    Abre una instalación y registra un viático ligado al
-                    proyecto.
-                  </p>
-                  <button
-                    className="pwa-demo-button"
-                    onClick={() =>
-                      openFlow("expense", store.installations[0]?.id)
-                    }
-                  >
-                    Iniciar desde instalación
-                  </button>
+                  <p>Usa Registrar gasto para iniciar la captura por campos.</p>
                 </div>
               )}
             </section>,
@@ -2148,56 +2200,15 @@ export default function PwaDemoApp() {
             )}
           </section>
         )}
-        {currentActivityModuleId && (
+        {currentActivityModuleId && view !== "ventas" && (
           <PwaModuleActivities
             moduleTitle={title}
-            activities={currentModuleActivities}
+            activities={currentModuleActivities.slice(1)}
             pendingWorkflows={accessibleWorkflowProgress}
             onRun={openWorkflow}
           />
         )}
       </main>
-
-      {homeImmersive && !activeDraft && homeComposer.trim() && (
-        <aside className="pwa-demo-agent-preview" aria-live="polite">
-          <span className="pwa-demo-kicker">✦ VISTA PREVIA DEL AGENTE</span>
-          <strong>
-            {/cotiz|propuesta|precio|paneles/i.test(homeComposer)
-              ? "Cotizador AI"
-              : /gasto|vi[aá]tico|combustible|ticket/i.test(homeComposer)
-                ? "Registro de gasto"
-                : "Actividad de instalación"}
-          </strong>
-          <p>
-            {/cotiz|propuesta|precio|paneles/i.test(homeComposer)
-              ? "Prepararé un borrador editable con cliente, sistema e importe para que lo revises."
-              : /gasto|vi[aá]tico|combustible|ticket/i.test(homeComposer)
-                ? "Abriré una captura ligada a la instalación y al proyecto."
-                : "Revisaremos el trabajo, materiales y avances antes de guardar cambios."}
-          </p>
-          {homeAttachment && (
-            <span className="pwa-demo-agent-preview-attachment">
-              ▤ {homeAttachment.name} · archivo local
-            </span>
-          )}
-          <button
-            type="button"
-            onClick={() =>
-              /cotiz|propuesta|precio|paneles/i.test(homeComposer) &&
-              store.profile === "instalador"
-                ? (setView("mas"), setHomeImmersive(false))
-                : startAgentFlow()
-            }
-          >
-            {/cotiz|propuesta|precio|paneles/i.test(homeComposer) &&
-            store.profile === "instalador"
-              ? "Cambiar perfil"
-              : /cotiz|propuesta|precio|paneles/i.test(homeComposer)
-                ? "Abrir Cotizador AI"
-                : "Continuar con el agente"}
-          </button>
-        </aside>
-      )}
 
       <section
         className="pwa-demo-home-agent"
@@ -2302,7 +2313,7 @@ export default function PwaDemoApp() {
           key={activeDraft?.id || `new-${view}`}
           messages={activeDraft?.messages || []}
           suggestions={activeDraft ? [] : workbenchSuggestions}
-          onSelectPrompt={(prompt) => setHomeComposer(prompt)}
+          onSelectPrompt={selectAgentPrompt}
           confirmation={activeDraft?.confirmation}
           onConfirm={activeDraft?.confirmation ? confirmAgentAction : undefined}
           onEditConfirmation={activeDraft?.confirmation ? editAgentAction : undefined}
@@ -2786,35 +2797,80 @@ export default function PwaDemoApp() {
           initialSlideIndex={activeWorkflowProgress?.slideIndex || 0}
           needsFileReselection={activeWorkflowProgress?.needsFileReselection || false}
           onProgressChange={handleRunnerProgress}
-          fieldOptions={activeWorkflow.id === "quote" ? {
+          onStartSubworkflow={startWorkflowSubprocess}
+          isSubprocess={nestedWorkflowContext?.workflowId === activeWorkflow.id}
+          fieldOptions={{
             customerId: store.customers.map(({ id, name, city }) => ({
               value: id,
               label: `${name} · ${city}`,
             })),
-          } : undefined}
-          formatOutputValue={(key, value) => {
-            if (key === "customerId") return store.customers.find((item) => item.id === value)?.name || "Selecciona un cliente";
-            if (key === "total") return money(Number(value) || 0);
+            projectId: store.projects.map(({ id, name, customerId }) => ({
+              value: id,
+              label: `${name} · ${store.customers.find((customer) => customer.id === customerId)?.name || "Cliente"}`,
+            })),
+            installationId: store.installations.map(({ id, folio, customerId, scheduledAt }) => ({
+              value: id,
+              label: `${folio} · ${store.customers.find((customer) => customer.id === customerId)?.name || "Cliente"} · ${dateLabel(scheduledAt)}`,
+            })),
+            materialId: store.materials.map(({ id, name, availableQuantity, unit }) => ({
+              value: id,
+              label: `${name} · ${availableQuantity} ${unit} disponibles`,
+            })),
+            receivableId: store.receivables.map((item) => ({
+              value: item.id,
+              label: `${store.customers.find((customer) => customer.id === item.customerId)?.name || "Cliente"} · saldo ${money(Math.max(0, item.amount - item.paidAmount))} · vence ${dateLabel(item.dueDate)}`,
+            })),
+          }}
+          formatOutputValue={(key, value, values) => {
+            if (key === "customerId") return value === "__new__" ? String(values.customerName || "Nuevo cliente") : store.customers.find((item) => item.id === value)?.name || "Selecciona un cliente";
+            const source = activeWorkflow.output.fields[key];
+            const field = activeWorkflow.slides.flatMap((slide) => slide.fields).find((item) => item.id === source);
+            if (key === "total" || field?.type === "currency") return money(Number(value) || 0);
+            if (field?.type === "date" && value) {
+              const parsed = new Date(`${String(value)}T12:00:00`);
+              return Number.isNaN(parsed.getTime()) ? String(value) : new Intl.DateTimeFormat("es-MX", { day: "2-digit", month: "long", year: "numeric" }).format(parsed);
+            }
             return String(value ?? "Sin completar");
           }}
           onClose={() => {
+            if (nestedWorkflowContext?.workflowId === activeWorkflow.id) {
+              setWorkflowProgress(removePwaWorkflowProgress(activeWorkflow.id, catalogScope));
+              setWorkflowInitialValues({});
+              setActiveWorkflow(getPwaWorkflow(nestedWorkflowContext.parentWorkflowId, catalogScope));
+              setNestedWorkflowContext(null);
+              return;
+            }
             setWorkflowProgress(removePwaWorkflowProgress(activeWorkflow.id, catalogScope));
             setWorkflowInitialValues({});
             setActiveWorkflow(null);
           }}
           onComplete={(values) => {
-            if (activeWorkflow.id === "register-customer") {
-              if (!auth?.accessToken) throw new Error("Inicia sesión para solicitar la confirmación de GM Agent.");
-              const chatDraft = activeDraft?.kind === "chat" ? activeDraft : initialDraft("chat");
-              const editedValues = Object.entries(values).map(([key, value]) => `${key}: ${String(value ?? "")}`).join("; ");
-              setActiveWorkflow(null);
+            if (nestedWorkflowContext?.workflowId === activeWorkflow.id) {
+              const customer = addPwaDemoCustomer({
+                name: String(values.name || ""),
+                city: String(values.city || ""),
+                phone: String(values.phone || ""),
+                email: String(values.email || ""),
+                address: String(values.address || ""),
+              });
+              completeWorkflow(activeWorkflow, values);
+              const parent = getPwaWorkflow(nestedWorkflowContext.parentWorkflowId, catalogScope);
+              const parentValues = { ...nestedWorkflowContext.parentValues, customerId: customer.id };
+              removePwaWorkflowProgress(activeWorkflow.id, catalogScope);
+              setWorkflowProgress(savePwaWorkflowProgress(parent, nestedWorkflowContext.parentSlideIndex, parentValues, catalogScope, false));
               setWorkflowInitialValues({});
-              setView("hoy");
-              setHomeImmersive(true);
-              setActiveDraft(chatDraft);
-              saveDraft(chatDraft);
-              void sendAuthenticatedAgentTurn(chatDraft, `Quiero registrar un cliente con estos datos: ${editedValues}`);
+              setActiveWorkflow(parent);
+              setNestedWorkflowContext(null);
               return;
+            }
+            if (activeWorkflow.id === "register-customer") {
+              addPwaDemoCustomer({
+                name: String(values.name || ""),
+                city: String(values.city || ""),
+                phone: String(values.phone || ""),
+                email: String(values.email || ""),
+                address: String(values.address || ""),
+              });
             }
             completeWorkflow(activeWorkflow, values);
             setWorkflowProgress(removePwaWorkflowProgress(activeWorkflow.id, catalogScope));

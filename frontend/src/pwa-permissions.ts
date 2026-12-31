@@ -2,6 +2,7 @@ import type { DemoRole } from "./pwa-demo-store";
 
 export type PwaModuleId =
   | "hoy"
+  | "agenda"
   | "cobranza"
   | "clientes"
   | "proveedores"
@@ -17,6 +18,7 @@ export type PwaModuleId =
 
 export type PwaCapability =
   | "dashboard.view"
+  | "agenda.view"
   | "collections.view"
   | "customers.view"
   | "suppliers.view"
@@ -34,6 +36,7 @@ export type PwaCapability =
 
 const ALL_CAPABILITIES: readonly PwaCapability[] = [
   "dashboard.view",
+  "agenda.view",
   "collections.view",
   "customers.view",
   "suppliers.view",
@@ -54,6 +57,7 @@ const ROLE_CAPABILITIES: Record<DemoRole, ReadonlySet<PwaCapability>> = {
   admin: new Set(ALL_CAPABILITIES),
   contador: new Set([
     "dashboard.view",
+    "agenda.view",
     "collections.view",
     "customers.view",
     "suppliers.view",
@@ -65,6 +69,7 @@ const ROLE_CAPABILITIES: Record<DemoRole, ReadonlySet<PwaCapability>> = {
   ]),
   instalador: new Set([
     "dashboard.view",
+    "agenda.view",
     "operations.view",
     "inventory.view",
     "expenses.create",
@@ -73,6 +78,7 @@ const ROLE_CAPABILITIES: Record<DemoRole, ReadonlySet<PwaCapability>> = {
   ]),
   ventas: new Set([
     "dashboard.view",
+    "agenda.view",
     "customers.view",
     "marketing.view",
     "operations.view",
@@ -84,6 +90,7 @@ const ROLE_CAPABILITIES: Record<DemoRole, ReadonlySet<PwaCapability>> = {
   ]),
   coordinacion: new Set([
     "dashboard.view",
+    "agenda.view",
     "customers.view",
     "suppliers.view",
     "marketing.view",
@@ -100,6 +107,7 @@ const ROLE_CAPABILITIES: Record<DemoRole, ReadonlySet<PwaCapability>> = {
 
 const MODULE_CAPABILITY: Record<PwaModuleId, PwaCapability> = {
   hoy: "dashboard.view",
+  agenda: "agenda.view",
   cobranza: "collections.view",
   clientes: "customers.view",
   proveedores: "suppliers.view",

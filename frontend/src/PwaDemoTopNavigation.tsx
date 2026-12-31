@@ -4,6 +4,7 @@ import type { PwaModuleId } from "./pwa-permissions";
 export type PwaTopNavigationItem = {
   id: PwaModuleId;
   label: string;
+  icon?: string;
 };
 
 type Props = {
@@ -46,11 +47,11 @@ export default function PwaDemoTopNavigation({
           <button
             key={item.id}
             type="button"
-            className={view === item.id ? "is-active" : ""}
+            className={`${view === item.id ? "is-active" : ""}${item.id === "hoy" ? " is-home" : ""}`}
             aria-current={view === item.id ? "page" : undefined}
             onClick={() => onSelectModule(item.id)}
           >
-            {item.label}
+            {item.icon && <span aria-hidden="true">{item.icon}</span>}{item.icon ? " " : ""}{item.label}
           </button>
         ))}
       </div>

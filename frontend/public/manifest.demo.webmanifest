@@ -3,7 +3,7 @@
   "short_name": "ArcoEnergy",
   "description": "ArcoEnergy Campo para recorridos de usabilidad.",
   "id": "/app/",
-  "start_url": "/app/",
+  "start_url": "/app/?demo=1&profile=admin",
   "scope": "/app/",
   "display": "standalone",
   "orientation": "portrait",

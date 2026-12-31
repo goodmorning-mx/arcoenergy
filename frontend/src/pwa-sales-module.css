@@ -6,6 +6,60 @@
   color: #f3f7f2;
 }
 
+.pwa-sales-primary-action {
+  width: 100%;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 9px;
+  border: 1px solid rgba(205, 252, 213, 0.46);
+  border-radius: 13px;
+  color: #10321d;
+  background: linear-gradient(120deg, #a8edb2, #77d792);
+  box-shadow: 0 5px 16px rgba(52, 131, 72, 0.2);
+  text-align: left;
+  cursor: pointer;
+}
+
+.pwa-sales-primary-icon {
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  color: #0d301b;
+  background: rgba(14, 63, 32, 0.12);
+  font-size: 23px;
+  font-weight: 500;
+}
+
+.pwa-sales-primary-copy {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+}
+
+.pwa-sales-primary-copy strong {
+  color: #10321d;
+  font-size: 14px;
+  font-weight: 820;
+  letter-spacing: -0.02em;
+}
+
+.pwa-sales-records {
+  display: grid;
+  gap: 8px;
+}
+
+.pwa-sales-records h2 {
+  margin: 4px 2px 0;
+  color: rgba(238, 245, 238, 0.85);
+  font-size: 10px;
+  font-weight: 700;
+}
+
 .pwa-sales-summary {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

@@ -37,7 +37,7 @@
           "fields": [
             {
               "id": "panelCount",
-              "type": "number",
+              "type": "range",
               "label": "Cantidad de paneles",
               "min": 4,
               "max": 20,
@@ -147,11 +147,227 @@
           "paymentMethod": "paymentMethod",
           "total": "derived:quoteTotal"
         }
-      },
-      "home": {
-        "label": "Crear cotización",
-        "summary": "Preparar propuesta para revisar",
-        "icon": "✦"
+      }
+    },
+    {
+      "id": "register-sale",
+      "title": "Registrar Venta",
+      "version": 1,
+      "slides": [
+        {
+          "id": "sale-customer",
+          "type": "input",
+          "title": "Cliente",
+          "prompt": "Elige un cliente.",
+          "fields": [
+            {
+              "id": "customerId",
+              "type": "select",
+              "label": "Cliente",
+              "options": [],
+              "required": true
+            }
+          ],
+          "subworkflow": {
+            "workflowId": "add-sale-customer",
+            "prompt": "O agrega uno nuevo",
+            "label": "Agregar cliente"
+          },
+          "tasks": [
+            {
+              "id": "sale-customer-task",
+              "title": "Cliente",
+              "fieldIds": ["customerId"]
+            }
+          ]
+        },
+        {
+          "id": "sale-amount",
+          "type": "input",
+          "title": "Importe de venta",
+          "prompt": "Indica el importe final acordado con el cliente.",
+          "fields": [
+            {
+              "id": "amount",
+              "type": "currency",
+              "label": "Importe de venta",
+              "currency": "MXN",
+              "min": 1,
+              "step": 1,
+              "required": true
+            }
+          ],
+          "tasks": [
+            {
+              "id": "sale-amount-task",
+              "title": "Importe de venta",
+              "fieldIds": ["amount"]
+            }
+          ]
+        },
+        {
+          "id": "sale-date",
+          "type": "input",
+          "title": "Fecha de venta",
+          "prompt": "Indica cuándo se cerró la venta.",
+          "fields": [
+            {
+              "id": "saleDate",
+              "type": "date",
+              "label": "Fecha de venta",
+              "required": true
+            }
+          ],
+          "tasks": [
+            {
+              "id": "sale-date-task",
+              "title": "Fecha de venta",
+              "fieldIds": ["saleDate"]
+            }
+          ]
+        },
+        {
+          "id": "sale-payment",
+          "type": "input",
+          "title": "Forma de pago",
+          "prompt": "Selecciona la forma de pago acordada.",
+          "fields": [
+            {
+              "id": "paymentMethod",
+              "type": "select",
+              "label": "Forma de pago",
+              "options": [
+                {"value": "Contado", "label": "Contado"},
+                {"value": "Crédito", "label": "Crédito"}
+              ],
+              "required": true
+            }
+          ],
+          "tasks": [
+            {
+              "id": "sale-payment-task",
+              "title": "Forma de pago",
+              "fieldIds": ["paymentMethod"]
+            }
+          ]
+        },
+        {
+          "id": "sale-notes",
+          "type": "input",
+          "title": "Notas de venta",
+          "prompt": "Agrega referencias necesarias para dar seguimiento a esta venta.",
+          "fields": [
+            {
+              "id": "notes",
+              "type": "textarea",
+              "label": "Notas de venta",
+              "required": false
+            }
+          ],
+          "tasks": [
+            {
+              "id": "sale-notes-task",
+              "title": "Notas de venta",
+              "fieldIds": ["notes"]
+            }
+          ]
+        },
+        {
+          "id": "sale-review",
+          "type": "review",
+          "title": "Revisión",
+          "prompt": "Revisa cliente, importe, fecha y forma de pago antes de guardar la venta.",
+          "fields": [],
+          "tasks": [
+            {
+              "id": "sale-review-task",
+              "title": "Revisar venta",
+              "fieldIds": []
+            }
+          ]
+        }
+      ],
+      "output": {
+        "kind": "activity",
+        "title": "Venta registrada",
+        "templateId": "sale-record-v1",
+        "reviewFields": ["customerId", "amount", "saleDate", "paymentMethod", "notes"],
+        "fields": {
+          "customerId": "customerId",
+          "amount": "amount",
+          "saleDate": "saleDate",
+          "paymentMethod": "paymentMethod",
+          "notes": "notes"
+        }
+      }
+    },
+    {
+      "id": "add-sale-customer",
+      "title": "Agregar cliente",
+      "version": 1,
+      "slides": [
+        {
+          "id": "new-customer-name",
+          "type": "input",
+          "title": "Nombre",
+          "prompt": "¿Cómo se llama el cliente?",
+          "fields": [
+            {"id": "name", "type": "text", "label": "Nombre del cliente", "required": true}
+          ],
+          "tasks": [{"id": "new-customer-name-task", "title": "Nombre", "fieldIds": ["name"]}]
+        },
+        {
+          "id": "new-customer-city",
+          "type": "input",
+          "title": "Ubicación",
+          "prompt": "¿En qué ciudad se encuentra?",
+          "fields": [
+            {"id": "city", "type": "text", "label": "Ciudad", "required": true}
+          ],
+          "tasks": [{"id": "new-customer-city-task", "title": "Ciudad", "fieldIds": ["city"]}]
+        },
+        {
+          "id": "new-customer-contact",
+          "type": "input",
+          "title": "Contacto",
+          "prompt": "Agrega sus datos de contacto.",
+          "fields": [
+            {"id": "phone", "type": "phone", "label": "Teléfono", "required": false},
+            {"id": "email", "type": "email", "label": "Correo electrónico", "required": false}
+          ],
+          "tasks": [{"id": "new-customer-contact-task", "title": "Contacto", "fieldIds": ["phone", "email"]}]
+        },
+        {
+          "id": "new-customer-address",
+          "type": "input",
+          "title": "Dirección",
+          "prompt": "Agrega la dirección del cliente si ya la tienes.",
+          "fields": [
+            {"id": "address", "type": "textarea", "label": "Dirección", "required": false}
+          ],
+          "tasks": [{"id": "new-customer-address-task", "title": "Dirección", "fieldIds": ["address"]}]
+        },
+        {
+          "id": "new-customer-review",
+          "type": "review",
+          "title": "Revisión",
+          "prompt": "Revisa los datos del cliente antes de agregarlo a la lista de prueba.",
+          "fields": [],
+          "tasks": [{"id": "new-customer-review-task", "title": "Revisar cliente", "fieldIds": []}]
+        }
+      ],
+      "output": {
+        "kind": "activity",
+        "title": "Cliente agregado",
+        "templateId": "demo-customer-v1",
+        "reviewFields": ["name", "city", "phone", "email", "address"],
+        "fields": {
+          "name": "name",
+          "city": "city",
+          "phone": "phone",
+          "email": "email",
+          "address": "address"
+        }
       }
     }
   ],

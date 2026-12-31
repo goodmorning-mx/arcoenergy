@@ -1,0 +1,141 @@
+{
+  "moduleId": "agenda",
+  "activities": [
+    {
+      "id": "create-agenda-event",
+      "title": "Agendar actividad",
+      "version": 1,
+      "slides": [
+        {
+          "id": "agenda-kind",
+          "type": "input",
+          "title": "Tipo de actividad",
+          "prompt": "Define qué actividad quieres programar.",
+          "fields": [
+            {
+              "id": "eventType",
+              "type": "choice",
+              "display": "cards",
+              "label": "Actividad",
+              "required": true,
+              "options": [
+                { "value": "seguimiento", "label": "Seguimiento", "description": "Retomar contacto con un cliente", "icon": "↗" },
+                { "value": "visita", "label": "Visita", "description": "Reunión o inspección en sitio", "icon": "⌖" },
+                { "value": "instalacion", "label": "Instalación", "description": "Coordinar trabajo de campo", "icon": "⌂" },
+                { "value": "cobranza", "label": "Cobranza", "description": "Revisar o recibir un pago", "icon": "$" }
+              ]
+            },
+            { "id": "title", "type": "text", "label": "Nombre", "required": true }
+          ],
+          "tasks": [
+            { "id": "choose-kind", "title": "Actividad y nombre", "fieldIds": ["eventType", "title"] }
+          ]
+        },
+        {
+          "id": "agenda-date",
+          "type": "input",
+          "title": "Fecha y duración",
+          "prompt": "Elige cuándo debe ocurrir y cuánto tiempo reservar.",
+          "fields": [
+            { "id": "date", "type": "date", "label": "Fecha", "required": true },
+            {
+              "id": "time",
+              "type": "select",
+              "label": "Hora de inicio",
+              "required": true,
+              "options": [
+                { "value": "08:00", "label": "08:00" },
+                { "value": "09:00", "label": "09:00" },
+                { "value": "10:00", "label": "10:00" },
+                { "value": "11:00", "label": "11:00" },
+                { "value": "12:00", "label": "12:00" },
+                { "value": "13:00", "label": "13:00" },
+                { "value": "14:00", "label": "14:00" },
+                { "value": "15:00", "label": "15:00" },
+                { "value": "16:00", "label": "16:00" },
+                { "value": "17:00", "label": "17:00" }
+              ]
+            },
+            { "id": "durationMinutes", "type": "range", "label": "Duración en minutos", "min": 30, "max": 240, "step": 30, "required": true }
+          ],
+          "tasks": [
+            { "id": "choose-time", "title": "Fecha, hora y duración", "fieldIds": ["date", "time", "durationMinutes"] }
+          ]
+        },
+        {
+          "id": "agenda-relations",
+          "type": "input",
+          "title": "Relacionar actividad",
+          "prompt": "Vincula la actividad con un cliente o proyecto cuando aplique.",
+          "fields": [
+            { "id": "customerId", "type": "select", "label": "Cliente", "options": [] },
+            { "id": "projectId", "type": "select", "label": "Proyecto", "options": [] }
+          ],
+          "tasks": [
+            { "id": "link-records", "title": "Cliente y proyecto", "fieldIds": ["customerId", "projectId"] }
+          ],
+          "subworkflow": {
+            "workflowId": "register-customer",
+            "prompt": "O agrega un cliente",
+            "label": "Agregar cliente"
+          }
+        },
+        {
+          "id": "agenda-details",
+          "type": "input",
+          "title": "Responsable y detalles",
+          "prompt": "Añade quién atenderá la actividad y cualquier nota útil.",
+          "fields": [
+            { "id": "assignedTo", "type": "text", "label": "Responsable", "required": true },
+            { "id": "notes", "type": "textarea", "label": "Notas", "required": false }
+          ],
+          "tasks": [
+            { "id": "add-context", "title": "Responsable y notas", "fieldIds": ["assignedTo", "notes"] }
+          ]
+        },
+        {
+          "id": "agenda-review",
+          "type": "review",
+          "title": "Revisar actividad",
+          "prompt": "Confirma que los datos estén correctos.",
+          "fields": [],
+          "tasks": [
+            { "id": "review-event", "title": "Revisar y agendar", "fieldIds": [] }
+          ]
+        }
+      ],
+      "output": {
+        "kind": "activity",
+        "title": "Actividad agendada",
+        "fields": {
+          "eventType": "eventType",
+          "title": "title",
+          "date": "date",
+          "time": "time",
+          "durationMinutes": "durationMinutes",
+          "customerId": "customerId",
+          "projectId": "projectId",
+          "assignedTo": "assignedTo",
+          "notes": "notes"
+        },
+        "reviewFields": ["eventType", "title", "date", "time", "durationMinutes", "customerId", "projectId", "assignedTo", "notes"]
+      }
+    }
+  ],
+  "suggestions": [
+    {
+      "id": "agenda-week-summary",
+      "label": "Revisar la semana",
+      "detail": "Ordena pendientes y próximos eventos",
+      "prompt": "Resume la agenda de esta semana por tipo de actividad, responsable y prioridad. Señala conflictos de horario y próximos vencimientos.",
+      "icon": "◷"
+    },
+    {
+      "id": "agenda-conflict-check",
+      "label": "Buscar conflictos",
+      "detail": "Detecta responsables o horarios saturados",
+      "prompt": "Revisa los eventos próximos de la agenda y señala horarios duplicados, responsables con actividades traslapadas y registros que necesitan contexto.",
+      "icon": "◇"
+    }
+  ]
+}
