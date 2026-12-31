@@ -107,8 +107,18 @@ export default function PwaDemoConversationDrawer({
             <strong>{profileName}</strong>
             <small>{profileDetail}</small>
           </span>
-          <button type="button" className="pwa-demo-chat-history-logout" onClick={onLogout}>
-            Salir
+          <button
+            type="button"
+            className="pwa-demo-chat-history-logout"
+            aria-label="Cerrar sesión"
+            title="Cerrar sesión"
+            onClick={onLogout}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M10 17l5-5-5-5" />
+              <path d="M15 12H3" />
+              <path d="M11 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7" />
+            </svg>
           </button>
         </footer>
       </aside>
