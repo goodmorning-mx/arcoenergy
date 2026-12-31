@@ -143,3 +143,67 @@
 @media (prefers-reduced-motion: reduce) {
   .pwa-agenda-day { transition: none; }
 }
+
+[data-pwa-theme="solar-light"] .pwa-agenda { color: var(--pd-ink); }
+[data-pwa-theme="solar-light"] .pwa-agenda-calendar-surface,
+[data-pwa-theme="solar-light"] .pwa-agenda-day-panel {
+  border-color: var(--pd-line);
+  background: var(--pd-surface);
+  box-shadow: var(--pd-shadow);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+[data-pwa-theme="solar-light"] .pwa-agenda-month-nav strong,
+[data-pwa-theme="solar-light"] .pwa-agenda-day-heading h2,
+[data-pwa-theme="solar-light"] .pwa-agenda-event h3,
+[data-pwa-theme="solar-light"] .pwa-agenda-day-counts button b,
+[data-pwa-theme="solar-light"] .pwa-agenda-empty strong { color: var(--pd-ink); }
+[data-pwa-theme="solar-light"] .pwa-agenda-month-nav button,
+[data-pwa-theme="solar-light"] .pwa-agenda-today {
+  border-color: var(--pd-line);
+  color: var(--pd-green-ink);
+  background: var(--pd-surface-raised);
+}
+[data-pwa-theme="solar-light"] .pwa-agenda-filters button {
+  border-color: var(--pd-line);
+  color: var(--pd-muted);
+  background: var(--pd-surface-raised);
+}
+[data-pwa-theme="solar-light"] .pwa-agenda-filters button.is-active {
+  border-color: color-mix(in srgb, var(--pd-green) 42%, var(--pd-line));
+  color: var(--pd-green-ink);
+  background: var(--pd-deep);
+}
+[data-pwa-theme="solar-light"] .pwa-agenda-weekday,
+[data-pwa-theme="solar-light"] .pwa-agenda-legend,
+[data-pwa-theme="solar-light"] .pwa-agenda-day>span,
+[data-pwa-theme="solar-light"] .pwa-agenda-event>div>header,
+[data-pwa-theme="solar-light"] .pwa-agenda-event p,
+[data-pwa-theme="solar-light"] .pwa-agenda-empty p { color: var(--pd-muted); }
+[data-pwa-theme="solar-light"] .pwa-agenda-day {
+  border-color: color-mix(in srgb, var(--pd-line) 78%, transparent);
+  color: var(--pd-ink);
+  background: rgba(255, 255, 255, 0.66);
+}
+[data-pwa-theme="solar-light"] .pwa-agenda-day:hover { border-color: var(--pd-green); background: var(--pd-deep); }
+[data-pwa-theme="solar-light"] .pwa-agenda-day.is-today { border-color: var(--pd-green); background: #eaf8ed; }
+[data-pwa-theme="solar-light"] .pwa-agenda-day.is-selected { outline-color: var(--pd-focus); }
+[data-pwa-theme="solar-light"] .pwa-agenda-day>b { color: var(--pd-green-ink); background: #d4f1da; }
+[data-pwa-theme="solar-light"] .pwa-agenda-day-heading,
+[data-pwa-theme="solar-light"] .pwa-agenda-day-counts { border-color: var(--pd-line); }
+[data-pwa-theme="solar-light"] .pwa-agenda-day-heading>span { color: #176534; background: #e4f5e8; }
+[data-pwa-theme="solar-light"] .pwa-agenda-day-counts button,
+[data-pwa-theme="solar-light"] .pwa-agenda-event {
+  border-color: var(--pd-line);
+  color: var(--pd-ink);
+  background: var(--pd-surface-raised);
+}
+[data-pwa-theme="solar-light"] .pwa-agenda-event>div>header time { color: var(--pd-secondary); }
+[data-pwa-theme="solar-light"] .pwa-agenda-event small { color: var(--pd-muted); }
+[data-pwa-theme="solar-light"] .pwa-agenda-event>div>footer>span { color: var(--pd-secondary); background: var(--pd-deep); }
+[data-pwa-theme="solar-light"] .pwa-agenda-event>div>footer button {
+  border-color: var(--pd-line);
+  color: var(--pd-green-ink);
+  background: var(--pd-deep);
+}
+[data-pwa-theme="solar-light"] .pwa-agenda button:focus-visible { outline-color: var(--pd-focus); }

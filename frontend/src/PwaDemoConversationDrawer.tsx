@@ -12,20 +12,26 @@ type Props = {
   query: string;
   items: PwaConversationDrawerItem[];
   activeId?: string;
+  profileName: string;
+  profileDetail: string;
   onQueryChange: (query: string) => void;
   onClose: () => void;
   onNew: () => void;
   onSelect: (id: string) => void;
+  onLogout: () => void;
 };
 
 export default function PwaDemoConversationDrawer({
   query,
   items,
   activeId,
+  profileName,
+  profileDetail,
   onQueryChange,
   onClose,
   onNew,
   onSelect,
+  onLogout,
 }: Props) {
   return (
     <div
@@ -93,6 +99,18 @@ export default function PwaDemoConversationDrawer({
             </div>
           )}
         </div>
+        <footer className="pwa-demo-chat-history-footer">
+          <span className="pwa-demo-chat-history-avatar" aria-hidden="true">
+            {profileName.trim().charAt(0).toLocaleUpperCase() || "A"}
+          </span>
+          <span className="pwa-demo-chat-history-profile">
+            <strong>{profileName}</strong>
+            <small>{profileDetail}</small>
+          </span>
+          <button type="button" className="pwa-demo-chat-history-logout" onClick={onLogout}>
+            Salir
+          </button>
+        </footer>
       </aside>
     </div>
   );

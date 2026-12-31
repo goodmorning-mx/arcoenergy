@@ -10,3 +10,17 @@
 .pwa-workflow-login button{cursor:pointer}.pwa-workflow-login button:focus-visible{outline:2px solid #b7e6be;outline-offset:3px}
 @media(min-width:600px){.pwa-workflow-login-backdrop{align-items:center;padding:24px}.pwa-workflow-login{align-self:center;min-height:auto;border:1px solid rgba(232,246,234,.12);border-radius:22px}.pwa-workflow-login-form{padding:24px}}
 @media(prefers-reduced-motion:reduce){.pwa-workflow-login *{scroll-behavior:auto!important;transition:none!important}}
+
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-workflow-login-backdrop{background:rgba(24,49,36,.27);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-workflow-login{border-color:var(--pd-line);color:var(--pd-ink);background:linear-gradient(180deg,#fff 0%,var(--pd-background) 100%);box-shadow:0 24px 72px rgba(24,49,36,.18)}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-workflow-login-header{border-color:var(--pd-line)}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-workflow-login-mark{border-color:rgba(22,138,66,.16);color:var(--pd-secondary);background:#eaf6ec}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-workflow-login-header h1{color:var(--pd-ink)}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-workflow-login-header p{color:var(--pd-muted)}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-workflow-login-close,:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-workflow-login-cancel{border-color:var(--pd-line);color:var(--pd-ink);background:var(--pd-surface)}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-workflow-login-form label{color:var(--pd-ink)}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-workflow-login-form input{border-color:var(--pd-line);color:var(--pd-ink);background:var(--pd-surface-raised)}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-workflow-login-form input:focus{border-color:var(--pd-focus);box-shadow:0 0 0 3px rgba(22,138,66,.12)}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-workflow-login-error{border-color:rgba(170,61,37,.2);color:#812d1e;background:#fff1ec}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-workflow-login-submit{color:var(--pd-green-ink);background:var(--pd-green)}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-workflow-login button:focus-visible{outline-color:var(--pd-focus)}

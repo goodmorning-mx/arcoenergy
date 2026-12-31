@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import PwaDemoWorkbench, {
   type PwaWorkbenchMessage,
   type PwaWorkbenchState,
@@ -61,6 +61,14 @@ import {
 import "./pwa-demo.css";
 
 type View = PwaModuleId;
+type PwaTheme = "field-dark" | "solar-light";
+const PWA_THEME_STORAGE_KEY = "arcoenergy-pwa-theme";
+const getPwaTheme = (): PwaTheme => {
+  if (typeof window === "undefined") return "field-dark";
+  return window.localStorage.getItem(PWA_THEME_STORAGE_KEY) === "solar-light"
+    ? "solar-light"
+    : "field-dark";
+};
 const activityModuleForView: Partial<Record<View, PwaActivityModuleId>> = {
   ventas: "ventas",
   agenda: "agenda",
@@ -239,6 +247,7 @@ export default function PwaDemoApp() {
   const requestedDemoProfile = new URLSearchParams(window.location.search).get(
     "profile",
   );
+  const [theme, setTheme] = useState<PwaTheme>(getPwaTheme);
   const [view, setView] = useState<View>("hoy");
   const [activeDraft, setActiveDraft] = useState<DemoDraft | null>(null);
   const [homeComposer, setHomeComposer] = useState("");
@@ -282,6 +291,74 @@ export default function PwaDemoApp() {
   >("normal");
   const [notice, setNotice] = useState("");
   const [showReset, setShowReset] = useState(false);
+  const [pullDistance, setPullDistance] = useState(0);
+  const [refreshing, setRefreshing] = useState(false);
+  const pullStart = useRef<{ x: number; y: number } | null>(null);
+  const pullDistanceRef = useRef(0);
+  const refreshingRef = useRef(false);
+  const canPullToRefresh = !homeImmersive && !activeDraft && !activeWorkflow &&
+    !nestedWorkflowContext && !workflowProposal && !workflowProposalSaving &&
+    !workflowDesigning && !workflowLoginRequest && !workflowLoginSubmitting &&
+    !chatHistoryOpen && !showReset;
+
+  const toggleTheme = () => {
+    const nextTheme: PwaTheme = theme === "field-dark" ? "solar-light" : "field-dark";
+    window.localStorage.setItem(PWA_THEME_STORAGE_KEY, nextTheme);
+    setTheme(nextTheme);
+  };
+
+  useEffect(() => {
+    const onTouchStart = (event: TouchEvent) => {
+      if (!canPullToRefresh || refreshingRef.current || event.touches.length !== 1) return;
+      const target = event.target;
+      if (target instanceof Element && target.closest(
+        "button, input, textarea, select, [role='dialog'], [data-no-pull-refresh], .pwa-demo-chat-history-list",
+      )) return;
+      if (window.scrollY > 1 || document.documentElement.scrollTop > 1) return;
+      const touch = event.touches[0];
+      pullStart.current = { x: touch.clientX, y: touch.clientY };
+      pullDistanceRef.current = 0;
+    };
+    const onTouchMove = (event: TouchEvent) => {
+      const start = pullStart.current;
+      if (!start || !canPullToRefresh || refreshingRef.current || event.touches.length !== 1) return;
+      const touch = event.touches[0];
+      const deltaY = touch.clientY - start.y;
+      const deltaX = touch.clientX - start.x;
+      if (deltaY <= 0 || deltaY <= Math.abs(deltaX) * 1.15) return;
+      if (window.scrollY > 1 || document.documentElement.scrollTop > 1) return;
+      if (deltaY > 8) event.preventDefault();
+      const distance = Math.min(70, deltaY * 0.72);
+      pullDistanceRef.current = distance;
+      setPullDistance(distance);
+    };
+    const resetPull = () => {
+      pullStart.current = null;
+      pullDistanceRef.current = 0;
+      if (!refreshingRef.current) setPullDistance(0);
+    };
+    const onTouchEnd = () => {
+      if (pullDistanceRef.current >= 59) {
+        refreshingRef.current = true;
+        setRefreshing(true);
+        setPullDistance(64);
+        window.setTimeout(() => window.location.reload(), 420);
+      } else {
+        resetPull();
+      }
+      pullStart.current = null;
+    };
+    document.addEventListener("touchstart", onTouchStart, { passive: true });
+    document.addEventListener("touchmove", onTouchMove, { passive: false });
+    document.addEventListener("touchend", onTouchEnd, { passive: true });
+    document.addEventListener("touchcancel", resetPull, { passive: true });
+    return () => {
+      document.removeEventListener("touchstart", onTouchStart);
+      document.removeEventListener("touchmove", onTouchMove);
+      document.removeEventListener("touchend", onTouchEnd);
+      document.removeEventListener("touchcancel", resetPull);
+    };
+  }, [canPullToRefresh]);
 
   const isWorkflowAccessible = (workflowId: string) => {
     const moduleId = PWA_ACTIVITY_MODULE_IDS.find((candidate) =>
@@ -1357,6 +1434,11 @@ export default function PwaDemoApp() {
       setHomeAttachment(null);
     }
   };
+  const logoutFromDrawer = async () => {
+    closeChatHistory();
+    if (auth) await auth.logout();
+    window.location.replace(import.meta.env.DEV ? "/app/?auth=app" : "/app/");
+  };
   const resumeChat = (draft: DemoDraft) => {
     setView("hoy");
     setHomeComposer("");
@@ -1441,9 +1523,16 @@ export default function PwaDemoApp() {
     { id: "clientes", label: "Clientes" },
     { id: "proveedores", label: "Proveedores" },
     { id: "obras", label: "Operación" },
-    { id: "stock", label: "Materiales" },
+    { id: "stock", label: "Inventario" },
     { id: "gastos", label: "Gastos" },
   ];
+  const demoProfileLabels: Record<DemoRole, string> = {
+    admin: "Admin · Dueño",
+    contador: "Contador",
+    instalador: "Instalador",
+    ventas: "Ventas",
+    coordinacion: "Coordinación",
+  };
 
   const title =
     view === "hoy"
@@ -1465,7 +1554,7 @@ export default function PwaDemoApp() {
                 : view === "cotizador"
                   ? "Cotizador"
                   : view === "stock"
-                    ? "Materiales"
+                    ? "Inventario"
                     : view === "gastos"
                       ? "Gastos"
                       : view === "historial"
@@ -1482,12 +1571,15 @@ export default function PwaDemoApp() {
 
   return (
     <div
+      data-pwa-theme={theme}
       className={`pwa-demo-app${view !== "hoy" ? " is-module-view" : ""}${homeImmersive ? " is-agent-immersive" : ""}`}
     >
       <PwaDemoTopNavigation
         view={view}
         items={moduleItems.filter((item) => canOpenPwaModule(store.profile, item.id))}
         immersive={homeImmersive}
+        theme={theme}
+        onToggleTheme={toggleTheme}
         conversationTitle={activeDraft ? chatTitle(activeDraft) : homeImmersive ? title : undefined}
         onOpenHistory={() => {
           setChatHistoryQuery("");
@@ -1510,6 +1602,20 @@ export default function PwaDemoApp() {
             document.activeElement.blur();
         }}
       />
+      {(pullDistance > 0 || refreshing) && (
+        <div
+          className={`pwa-demo-pull-indicator${refreshing ? " is-refreshing" : ""}`}
+          role="status"
+          aria-live="polite"
+          style={{
+            "--pull-distance": `${pullDistance}px`,
+            "--pull-progress": Math.min(1, pullDistance / 64),
+          } as CSSProperties}
+        >
+          <span aria-hidden="true">↻</span>
+          {refreshing ? "Actualizando" : pullDistance >= 59 ? "Suelta para actualizar" : "Desliza para actualizar"}
+        </div>
+      )}
 
       <main className="pwa-demo-main" id="pwa-demo-main">
         {view !== "hoy" && (
@@ -2909,9 +3015,12 @@ export default function PwaDemoApp() {
             subtitle: chatSubtitle(draft),
           }))}
           activeId={activeDraft?.id}
+          profileName={auth?.identity?.name || demoProfileLabels[store.profile]}
+          profileDetail={auth?.identity?.email || `${demoProfileLabels[store.profile]} · perfil DEMO`}
           onQueryChange={setChatHistoryQuery}
           onClose={closeChatHistory}
           onNew={startNewChat}
+          onLogout={() => void logoutFromDrawer()}
           onSelect={(id) => {
             const draft = visibleChats.find((item) => item.id === id);
             if (draft) resumeChat(draft);

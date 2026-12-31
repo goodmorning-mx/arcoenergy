@@ -189,3 +189,15 @@
     transition: none;
   }
 }
+
+/* Solar Claro — suggestions remain calm, bright, and legible. */
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-agentic-welcome{border-color:var(--pd-line);color:var(--pd-ink);background:rgba(255,255,255,.78);box-shadow:var(--pd-shadow);backdrop-filter:blur(16px) saturate(110%);-webkit-backdrop-filter:blur(16px) saturate(110%)}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-agentic-welcome-mark{border-color:rgba(22,138,66,.16);color:var(--pd-secondary);background:#eaf6ec}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-agentic-welcome-eyebrow{color:var(--pd-secondary)}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-agentic-welcome-heading h2,:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-agentic-welcome-suggestion,:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-agentic-welcome-copy strong{color:var(--pd-ink)}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-agentic-welcome-heading p{color:var(--pd-muted)}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-agentic-welcome-suggestion{border-color:var(--pd-line);background:rgba(255,255,255,.86);box-shadow:0 2px 8px rgba(24,49,36,.035)}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-agentic-welcome-suggestion:hover,:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-agentic-welcome-suggestion:focus-visible{border-color:rgba(22,138,66,.38);background:#f4faf5}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-agentic-welcome-suggestion:focus-visible{outline-color:var(--pd-focus)}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-agentic-welcome-icon{color:var(--pd-secondary);background:#eaf6ec}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-agentic-welcome-copy small,:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-agentic-welcome-arrow{color:var(--pd-muted)}

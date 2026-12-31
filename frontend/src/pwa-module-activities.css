@@ -79,3 +79,12 @@
     background: linear-gradient(135deg, rgba(53, 119, 66, 0.96), rgba(31, 82, 47, 0.94));
   }
 }
+
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-module-activities{color:var(--pd-ink)}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-module-activity{border-color:var(--pd-line);color:var(--pd-ink);background:var(--pd-surface);box-shadow:0 2px 10px rgba(24,49,36,.035)}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-module-activity:hover{border-color:rgba(22,138,66,.4);background:#f3faf4}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-module-activity:focus-visible{outline-color:var(--pd-focus)}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-module-activity-copy strong{color:var(--pd-ink)}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-module-activity-copy small{color:var(--pd-muted)}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-module-activity-copy .pwa-module-activity-progress{color:var(--pd-secondary)}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-module-activity-action{border-color:rgba(22,138,66,.14);color:var(--pd-secondary);background:#eaf6ec}

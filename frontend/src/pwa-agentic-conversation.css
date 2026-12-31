@@ -15,3 +15,27 @@
 .pwa-agentic-conversation-suggestions button strong{font-size:13px;font-weight:760}
 .pwa-agentic-conversation-suggestions button small{color:#c3d4c5;font-size:10px}
 @media(max-width:540px){.pwa-agentic-conversation-empty{padding:18px 0 12px}.pwa-agentic-conversation-suggestions{grid-template-columns:1fr;gap:7px}.pwa-agentic-conversation-suggestions button{min-height:56px;padding:9px 11px}.pwa-agentic-confirmation{padding:12px}.pwa-agentic-confirmation-actions{display:grid;grid-template-columns:1fr 1fr}.pwa-agentic-confirmation-actions button{padding-inline:8px;font-size:10px}}
+
+/* Solar Claro — readable agent chat and prompt preview. */
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-agentic-conversation{color:var(--pd-ink)}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-agentic-message{border-color:var(--pd-line);color:var(--pd-ink);background:rgba(255,255,255,.94);box-shadow:0 4px 16px rgba(24,49,36,.06)}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-agentic-message.is-person{border-color:rgba(22,138,66,.2);background:#e8f6eb}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-agentic-message p{color:var(--pd-ink)}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-agentic-conversation-empty{border-color:var(--pd-line);background:rgba(255,255,255,.94);box-shadow:var(--pd-shadow)}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-agentic-conversation-empty>p{color:var(--pd-ink)}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-agentic-conversation-suggestions button{border-color:var(--pd-line);color:var(--pd-ink);background:var(--pd-surface-raised);box-shadow:0 2px 8px rgba(24,49,36,.04)}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-agentic-conversation-suggestions button:hover,:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-agentic-conversation-suggestions button:focus-visible{border-color:rgba(22,138,66,.42);background:#f2faf3;box-shadow:0 4px 12px rgba(24,49,36,.07)}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-agentic-conversation-suggestions button:focus-visible{outline-color:var(--pd-focus)}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-agentic-conversation-suggestions button>span{color:var(--pd-secondary);text-shadow:none}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-agentic-conversation-suggestions button strong{color:var(--pd-ink)}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-agentic-conversation-suggestions button small{color:var(--pd-muted)}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-agentic-confirmation{border-color:var(--pd-line);background:#f4faf5;box-shadow:var(--pd-shadow)}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-agentic-confirmation-heading>span{color:var(--pd-secondary)}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-agentic-confirmation-heading strong{color:var(--pd-ink)}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-agentic-confirmation-heading small,:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-agentic-confirmation>ul{color:var(--pd-muted)}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-agentic-confirmation-fields label{color:var(--pd-muted)}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-agentic-confirmation-fields input:not([type=checkbox]){border-color:var(--pd-line);color:var(--pd-ink);background:var(--pd-surface)}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-agentic-confirmation-fields input[type=checkbox]{accent-color:var(--pd-green)}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-agentic-confirmation-actions button{border-color:var(--pd-line);color:var(--pd-ink);background:var(--pd-surface)}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-agentic-confirmation-actions button:last-child{border-color:var(--pd-green);color:var(--pd-green-ink);background:var(--pd-green)}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-agentic-confirmation button:focus-visible{outline-color:var(--pd-focus)}

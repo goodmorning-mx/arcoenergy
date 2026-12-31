@@ -1,10 +1,18 @@
 .pwa-demo-app {
+  --pd-background: #151d17;
+  --pd-surface: rgba(29, 39, 31, 0.68);
+  --pd-surface-raised: rgba(47, 55, 49, 0.7);
   --pd-ink: #f4f7f2;
   --pd-muted: #c2cbc2;
+  --pd-subtle: rgba(223, 234, 223, 0.7);
   --pd-line: rgba(245, 250, 244, 0.2);
   --pd-glass: rgba(47, 55, 49, 0.7);
   --pd-deep: rgba(28, 37, 32, 0.84);
   --pd-green: #b6e8c1;
+  --pd-green-ink: #153b20;
+  --pd-secondary: #8ed1a0;
+  --pd-focus: #d8f7df;
+  --pd-shadow: 0 14px 35px rgba(5, 13, 8, 0.16);
   min-height: 100dvh;
   color: var(--pd-ink);
   padding-bottom: calc(24px + env(safe-area-inset-bottom));
@@ -15,8 +23,30 @@
       rgba(25, 31, 26, 0.51) 48%,
       rgba(14, 22, 18, 0.72)
     ),
-    url("./assets/spatial-office.webp") center / cover fixed;
+    url("./assets/solar-energy-dark-background.webp") center / cover fixed;
   isolation: isolate;
+}
+.pwa-demo-app[data-pwa-theme="solar-light"] {
+  --pd-background: #f5faf6;
+  --pd-surface: #ffffff;
+  --pd-surface-raised: #ffffff;
+  --pd-ink: #183124;
+  --pd-muted: #53675a;
+  --pd-subtle: #6c7d71;
+  --pd-line: rgba(31, 67, 44, 0.13);
+  --pd-glass: rgba(255, 255, 255, 0.8);
+  --pd-deep: #e8f3ea;
+  --pd-green: #a7eab3;
+  --pd-green-ink: #123b23;
+  --pd-secondary: #367b62;
+  --pd-focus: #138a4e;
+  --pd-shadow: 0 8px 28px rgba(20, 50, 31, 0.07);
+  color-scheme: light;
+  color: var(--pd-ink);
+  background:
+    linear-gradient(180deg, rgba(247, 251, 247, 0.34), rgba(245, 250, 246, 0.2) 52%, rgba(248, 251, 248, 0.56)),
+    radial-gradient(ellipse at 8% 0%, rgba(186, 235, 197, 0.34), transparent 36%),
+    url("./assets/solar-energy-light-background.webp") center / cover fixed;
 }
 .pwa-demo-app::before {
   content: "";
@@ -29,6 +59,9 @@
     rgba(221, 214, 175, 0.13),
     transparent 54%
   );
+}
+.pwa-demo-app[data-pwa-theme="solar-light"]::before {
+  background: radial-gradient(ellipse at 50% 0%, rgba(255, 255, 255, 0.66), transparent 52%);
 }
 .pwa-demo-app *,
 .pwa-demo-app *::before,
@@ -50,7 +83,7 @@
 .pwa-demo-app select:focus-visible,
 .pwa-demo-app input:focus-visible,
 .pwa-demo-app textarea:focus-visible {
-  outline: 2px solid #d8f7df;
+  outline: 2px solid var(--pd-focus);
   outline-offset: 3px;
 }
 .pwa-demo-topbar {
@@ -1642,9 +1675,63 @@
   background: linear-gradient(135deg, #c7f4ce, #a8e4b2);
   box-shadow: 0 2px 0 rgba(19, 67, 31, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.45);
 }
+.pwa-demo-theme-toggle {
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(221, 244, 224, 0.16);
+  border-radius: 12px;
+  color: #e3f4e6;
+  background: rgba(255, 255, 255, 0.07);
+  font-size: 18px;
+}
+.pwa-demo-theme-toggle:active { transform: scale(0.96); }
 .pwa-demo-main {
   min-height: calc(100svh - 54px - env(safe-area-inset-top));
   padding: 18px 14px calc(128px + env(safe-area-inset-bottom));
+}
+.pwa-demo-pull-indicator {
+  position: fixed;
+  top: calc(env(safe-area-inset-top) + 54px);
+  left: 50%;
+  z-index: 49;
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 12px;
+  border: 1px solid rgba(230, 245, 231, 0.13);
+  border-radius: 999px;
+  color: #f1fff3;
+  background: rgba(22, 34, 26, 0.88);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2), inset 0 1px rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(14px) saturate(130%);
+  -webkit-backdrop-filter: blur(14px) saturate(130%);
+  font-size: 10px;
+  font-weight: 720;
+  white-space: nowrap;
+  transform: translate(-50%, calc(var(--pull-distance, 0px) - 48px));
+  pointer-events: none;
+}
+.pwa-demo-pull-indicator > span {
+  display: inline-grid;
+  place-items: center;
+  width: 19px;
+  height: 19px;
+  border: 1.5px solid rgba(211, 244, 216, 0.55);
+  border-radius: 50%;
+  color: #d3f4d8;
+  font-size: 13px;
+  line-height: 1;
+  transform: rotate(calc(var(--pull-progress, 0) * 270deg));
+}
+.pwa-demo-pull-indicator.is-refreshing > span {
+  animation: pwa-demo-pull-spin 0.8s linear infinite;
+}
+@keyframes pwa-demo-pull-spin {
+  to { transform: rotate(360deg); }
 }
 .pwa-demo-module-heading {
   display: flex;
@@ -2243,6 +2330,59 @@
   overscroll-behavior: contain;
   padding: 3px 0 8px;
 }
+.pwa-demo-chat-history-footer {
+  flex: 0 0 auto;
+  min-height: 60px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 3px max(5px, env(safe-area-inset-bottom));
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+.pwa-demo-chat-history-avatar {
+  flex: 0 0 35px;
+  width: 35px;
+  height: 35px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(199, 244, 206, 0.22);
+  border-radius: 12px;
+  color: #d9f5dd;
+  background: rgba(199, 244, 206, 0.1);
+  font-size: 14px;
+  font-weight: 800;
+}
+.pwa-demo-chat-history-profile {
+  min-width: 0;
+  display: grid;
+  flex: 1;
+  gap: 3px;
+}
+.pwa-demo-chat-history-profile strong,
+.pwa-demo-chat-history-profile small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pwa-demo-chat-history-profile strong {
+  color: #fff;
+  font-size: 10px;
+}
+.pwa-demo-chat-history-profile small {
+  color: rgba(255, 255, 255, 0.64);
+  font-size: 8px;
+}
+.pwa-demo-chat-history-logout {
+  min-height: 34px;
+  flex: 0 0 auto;
+  padding: 0 9px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  color: rgba(255, 255, 255, 0.88);
+  background: rgba(255, 255, 255, 0.045);
+  font-size: 9px;
+  font-weight: 740;
+}
 .pwa-demo-chat-history-label {
   padding: 8px 5px 3px;
   color: rgba(255, 255, 255, 0.76);
@@ -2322,6 +2462,266 @@
   color: rgba(255, 255, 255, 0.72);
   font-size: 9px;
   line-height: 1.45;
+}
+
+/* Solar Claro: light surfaces and readable ink for the shared PWA shell. */
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-topbar,
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-module-nav {
+  border-color: var(--pd-line);
+  background: rgba(250, 253, 250, 0.78);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(18px) saturate(135%);
+  -webkit-backdrop-filter: blur(18px) saturate(135%);
+}
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-brand,
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-brand > span:last-child > span,
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-profile select,
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-page-heading h1,
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-module-heading h1,
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-home-welcome h1,
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-home-agent-heading strong {
+  color: var(--pd-ink);
+}
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-brand > span:last-child > span {
+  color: var(--pd-secondary);
+}
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-brand-mark {
+  border-color: var(--pd-line);
+  color: var(--pd-secondary);
+  background: #e8f5eb;
+}
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-connectivity,
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-page-heading p,
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-home-welcome p,
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-home-agent-heading small {
+  color: var(--pd-muted);
+}
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-profile > span,
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-kicker,
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-home-indicators span,
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-home-quote-preview small,
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-home-installation-copy > span:not(.pwa-demo-kicker),
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-home-installation-copy > small {
+  color: var(--pd-subtle);
+}
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-profile select,
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-reset-link,
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-home-prompts button,
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-home-exit {
+  border-color: var(--pd-line);
+  color: var(--pd-ink);
+  background: rgba(255, 255, 255, 0.76);
+}
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-profile option {
+  color: var(--pd-ink);
+  background: var(--pd-surface);
+}
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-module-nav-scroll button {
+  color: var(--pd-muted);
+}
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-module-nav-scroll button.is-active,
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-module-nav-scroll button.is-home.is-active {
+  border-color: rgba(54, 123, 98, 0.13);
+  color: var(--pd-green-ink);
+  background: #dff3e3;
+  box-shadow: none;
+}
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-agentic-nav-history,
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-agentic-nav-close,
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-theme-toggle,
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-module-close {
+  border-color: var(--pd-line);
+  color: var(--pd-ink);
+  background: rgba(255, 255, 255, 0.8);
+  box-shadow: 0 2px 8px rgba(20, 50, 31, 0.04);
+}
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-theme-toggle {
+  border-color: rgba(54, 123, 98, 0.18);
+  color: var(--pd-secondary);
+  background: #e7f5ea;
+}
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-module-primary-action {
+  border-color: rgba(54, 123, 98, 0.14);
+  color: var(--pd-green-ink);
+  background: linear-gradient(120deg, #a8eab4, #8fdca0);
+  box-shadow: 0 4px 13px rgba(39, 110, 61, 0.1);
+}
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-module-primary-icon {
+  color: var(--pd-green-ink);
+  background: rgba(38, 119, 61, 0.11);
+}
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-sync-strip,
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-today-panel,
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-list-view,
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-marketing-view,
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-home-indicators article,
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-home-quote-preview,
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-home-installation,
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-marketing-metrics article,
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-marketing-customers article,
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-environment-controls > div {
+  border-color: var(--pd-line);
+  color: var(--pd-ink);
+  background: var(--pd-glass);
+  box-shadow: var(--pd-shadow);
+  backdrop-filter: blur(14px) saturate(125%);
+  -webkit-backdrop-filter: blur(14px) saturate(125%);
+}
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-sync-strip small,
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-home-indicators strong,
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-home-quote-preview strong,
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-home-installation-copy > strong,
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-marketing-metrics strong,
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-marketing-customers strong {
+  color: var(--pd-ink);
+}
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-sync-strip > div > span,
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-home-quote-arrow,
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-marketing-avatar {
+  color: var(--pd-secondary);
+}
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-sync-strip button,
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-home-installation > button,
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-marketing-actions button,
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-environment-controls > div > button {
+  border-color: var(--pd-line);
+  color: var(--pd-ink);
+  background: #f1f8f2;
+}
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-home-agent {
+  border-color: var(--pd-line);
+  color: var(--pd-ink);
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.88), rgba(237, 247, 239, 0.91));
+  box-shadow: var(--pd-shadow);
+}
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-home-agent-heading > span {
+  border-color: var(--pd-line);
+  color: var(--pd-secondary);
+  background: #e9f5eb;
+}
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-home-composer {
+  border-color: rgba(31, 67, 44, 0.14);
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 8px 24px rgba(20, 50, 31, 0.11);
+  backdrop-filter: blur(18px) saturate(135%);
+  -webkit-backdrop-filter: blur(18px) saturate(135%);
+}
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-home-composer textarea {
+  color: var(--pd-ink);
+}
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-home-composer textarea::placeholder {
+  color: var(--pd-subtle);
+}
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-home-composer button:not(.pwa-demo-home-exit) {
+  color: var(--pd-green-ink);
+  background: var(--pd-green);
+}
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-home-composer button:disabled {
+  color: #84948a;
+  background: #edf2ee;
+}
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-home-prompts button {
+  color: var(--pd-muted);
+  background: #f4f8f4;
+}
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-chat-history {
+  border-color: var(--pd-line);
+  color: var(--pd-ink);
+  background: rgba(248, 251, 248, 0.97);
+  box-shadow: 12px 0 36px rgba(20, 50, 31, 0.11);
+}
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-chat-history-header h2,
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-chat-history-header > button,
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-chat-history-new,
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-chat-history-new span,
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-chat-history-copy strong,
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-chat-history-empty strong {
+  color: var(--pd-ink);
+}
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-chat-history-header > button,
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-chat-history-new,
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-chat-history-search {
+  border-color: var(--pd-line);
+  background: var(--pd-surface);
+}
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-chat-history-search,
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-chat-history-search input,
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-chat-history-label,
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-chat-history-copy small,
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-chat-history-empty p {
+  color: var(--pd-muted);
+}
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-chat-history-item {
+  color: var(--pd-ink);
+}
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-chat-history-item.is-current {
+  background: #e8f3ea;
+}
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-chat-history-empty > span {
+  border-color: var(--pd-line);
+  color: var(--pd-secondary);
+  background: #e8f3ea;
+}
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-toast {
+  border-color: rgba(54, 123, 98, 0.18);
+  color: #1b5633;
+  background: #e8f5eb;
+}
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-sync-note {
+  border-color: rgba(153, 111, 35, 0.2);
+  color: #674b16;
+  background: #fff7e8;
+}
+.pwa-demo-app[data-pwa-theme="solar-light"] button:focus-visible,
+.pwa-demo-app[data-pwa-theme="solar-light"] a:focus-visible,
+.pwa-demo-app[data-pwa-theme="solar-light"] select:focus-visible,
+.pwa-demo-app[data-pwa-theme="solar-light"] input:focus-visible,
+.pwa-demo-app[data-pwa-theme="solar-light"] textarea:focus-visible {
+  outline-color: var(--pd-focus);
+}
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-context-hint,
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-empty,
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-empty-state,
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-list-card p,
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-quote-row small,
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-material-row small {
+  color: var(--pd-muted);
+}
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-list-card,
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-quote-row,
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-material-row {
+  border-color: var(--pd-line);
+}
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-list-card strong small {
+  color: var(--pd-secondary);
+}
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-button {
+  border-color: rgba(54, 123, 98, 0.15);
+  color: var(--pd-green-ink);
+  background: var(--pd-green);
+}
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-quote-mark,
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-material-icon,
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-empty-state > span {
+  border-color: var(--pd-line);
+  color: var(--pd-secondary);
+  background: #edf7ef;
+}
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-quote-row strong,
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-material-row strong,
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-quote-row > b,
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-material-row > b,
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-empty-state h3 {
+  color: var(--pd-ink);
+}
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-quote-row > button,
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-row-action {
+  border-color: var(--pd-line);
+  color: var(--pd-secondary);
+  background: #f1f8f2;
+}
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-demo-material-row > b.is-low {
+  color: #9b5b0e;
 }
 .pwa-demo-home-attach {
   position: relative;

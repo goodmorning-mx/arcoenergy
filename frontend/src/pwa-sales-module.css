@@ -247,3 +247,48 @@
     font-size: 9px;
   }
 }
+
+[data-pwa-theme="solar-light"] .pwa-sales-module { color: var(--pd-ink); }
+[data-pwa-theme="solar-light"] .pwa-sales-primary-action {
+  border-color: color-mix(in srgb, var(--pd-green) 28%, transparent);
+  color: var(--pd-green-ink);
+  background: linear-gradient(110deg, #c4f3ce, #88dfa0);
+  box-shadow: 0 5px 16px rgba(34, 119, 61, 0.13);
+}
+[data-pwa-theme="solar-light"] .pwa-sales-primary-icon {
+  color: var(--pd-green-ink);
+  background: rgba(28, 125, 57, 0.1);
+}
+[data-pwa-theme="solar-light"] .pwa-sales-primary-copy strong { color: var(--pd-green-ink); }
+[data-pwa-theme="solar-light"] .pwa-sales-records h2 { color: var(--pd-muted); }
+[data-pwa-theme="solar-light"] .pwa-sales-summary article,
+[data-pwa-theme="solar-light"] .pwa-sales-quote,
+[data-pwa-theme="solar-light"] .pwa-sales-empty {
+  border-color: var(--pd-line);
+  color: var(--pd-ink);
+  background: var(--pd-surface);
+  box-shadow: var(--pd-shadow);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+[data-pwa-theme="solar-light"] .pwa-sales-summary span,
+[data-pwa-theme="solar-light"] .pwa-sales-quote-detail,
+[data-pwa-theme="solar-light"] .pwa-sales-quote-value small,
+[data-pwa-theme="solar-light"] .pwa-sales-empty p { color: var(--pd-muted); }
+[data-pwa-theme="solar-light"] .pwa-sales-summary strong,
+[data-pwa-theme="solar-light"] .pwa-sales-quote-heading > strong,
+[data-pwa-theme="solar-light"] .pwa-sales-quote-value strong,
+[data-pwa-theme="solar-light"] .pwa-sales-empty strong { color: var(--pd-ink); }
+[data-pwa-theme="solar-light"] .pwa-sales-quote-icon {
+  border-color: var(--pd-line);
+  color: var(--pd-green-ink);
+  background: var(--pd-deep);
+}
+[data-pwa-theme="solar-light"] .pwa-sales-status {
+  border-color: var(--pd-line);
+  color: var(--pd-muted);
+  background: var(--pd-deep);
+}
+[data-pwa-theme="solar-light"] .pwa-sales-status.is-ready { border-color: #c5e9cc; color: #176534; background: #e4f5e8; }
+[data-pwa-theme="solar-light"] .pwa-sales-status.is-cancelled { color: #9d3327; background: #ffebe7; }
+[data-pwa-theme="solar-light"] .pwa-sales-empty > span { color: var(--pd-secondary); }

@@ -9,6 +9,7 @@
 .pwa-workflow-agent{display:flex;align-items:flex-start;gap:10px;margin:4px 0 22px}.pwa-workflow-agent>span{flex:0 0 35px;width:35px;height:35px;display:grid;place-items:center;border:1px solid rgba(195,234,202,.2);border-radius:13px;color:#c7ebcc;background:rgba(170,221,179,.1);font-size:17px}.pwa-workflow-agent p{margin:0;padding:10px 12px;border:1px solid rgba(230,244,231,.1);border-radius:4px 14px 14px;color:rgba(236,244,236,.87);background:rgba(255,255,255,.045);font-size:12px;line-height:1.5}
 .pwa-workflow-slide{display:grid;gap:14px}.pwa-workflow-kicker{color:#b8dfc0;font-size:9px;font-weight:850;letter-spacing:.13em}.pwa-workflow-slide h1,.pwa-workflow-content.is-finished h1{margin:0;color:#f3f7f2;font-size:clamp(25px,6vw,34px);line-height:1.08;letter-spacing:-.045em}.pwa-workflow-task{display:grid;gap:11px;padding:14px;border:1px solid rgba(233,245,234,.1);border-radius:17px;background:rgba(255,255,255,.035)}.pwa-workflow-task>div:first-child{display:grid;gap:4px}.pwa-workflow-task>div:first-child strong{font-size:14px}.pwa-workflow-task>div:first-child small{color:rgba(224,234,225,.65);font-size:11px;line-height:1.45}
 .pwa-workflow-field{display:grid;gap:7px;color:#e9f1e9;font-size:11px;font-weight:700}.pwa-workflow-field-label{color:rgba(224,234,225,.75);font-size:10px}.pwa-workflow-field-label b{color:#b8dfc0}.pwa-workflow-field input:not([type=checkbox]),.pwa-workflow-field select,.pwa-workflow-field textarea{width:100%;min-height:46px;padding:10px 11px;border:1px solid rgba(233,245,234,.14);border-radius:12px;color:#eff5ef;background:rgba(255,255,255,.055);font:inherit;font-size:12px}.pwa-workflow-field textarea{min-height:104px;resize:vertical}.pwa-workflow-field select option{color:#15271a;background:#f1f5f0}.pwa-workflow-field input[type=file]{width:100%;padding:10px;border:1px dashed rgba(190,229,198,.3);border-radius:12px;color:#dce9dd;background:rgba(183,231,193,.045);font-size:10px}.pwa-workflow-file-control{display:grid;gap:7px;min-width:0}.pwa-workflow-field .pwa-workflow-file-metadata{overflow-wrap:anywhere;color:rgba(190,229,198,.75);font-size:9px;font-weight:500;line-height:1.4}.pwa-workflow-field input[type=checkbox]{width:20px;height:20px;accent-color:#b7e6be}.pwa-workflow-checkbox-row{display:flex;align-items:center;gap:10px;color:rgba(224,234,225,.76);font-size:11px;font-weight:550}.pwa-workflow-field>small{color:rgba(224,234,225,.55);font-size:9px;font-weight:500;line-height:1.4}.pwa-workflow-field.has-error input,.pwa-workflow-field.has-error select,.pwa-workflow-field.has-error textarea{border-color:#ef9c83}.pwa-workflow-field.has-error .pwa-workflow-file-control input[type=file]{border-color:#ef9c83}.pwa-workflow-field .pwa-workflow-field-error,.pwa-workflow-notice{color:#ffc6b2}.pwa-workflow-notice{margin:0;font-size:11px;line-height:1.45}
+.pwa-workflow-barcode-control{display:grid;gap:8px}.pwa-workflow-barcode-control>small{color:rgba(224,234,225,.62);font-size:9px;font-weight:500;line-height:1.4}.pwa-workflow-barcode-scan{display:flex;align-items:center;justify-content:center;gap:8px;min-height:45px;border:1px solid rgba(183,230,190,.28);border-radius:12px;color:#d9f1dd;background:rgba(111,195,126,.14);font:inherit;font-size:11px;font-weight:750}.pwa-workflow-barcode-scan span{font-size:16px}
 .pwa-workflow-review{display:grid;gap:8px;padding-top:6px}.pwa-workflow-review h2{margin:0 0 2px;color:#d9eedc;font-size:14px}.pwa-workflow-review>div,.pwa-workflow-result>div{display:grid;gap:4px;padding:11px 12px;border:1px solid rgba(233,245,234,.1);border-radius:13px;background:rgba(255,255,255,.04)}.pwa-workflow-review span,.pwa-workflow-result span{color:rgba(224,234,225,.61);font-size:9px}.pwa-workflow-review strong,.pwa-workflow-result strong{overflow-wrap:anywhere;color:#f0f5ef;font-size:12px}
 .pwa-workflow-review>p{margin:0 0 2px;color:rgba(224,234,225,.68);font-size:11px}.pwa-workflow-review .pwa-workflow-review-row{grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:10px}.pwa-workflow-review-row>span,.pwa-workflow-review-row>strong{grid-column:1}.pwa-workflow-review-row>button{grid-column:2;grid-row:1 / span 2;min-height:36px;padding:6px 10px;border:1px solid rgba(233,245,234,.14);border-radius:10px;color:#dceede;background:rgba(255,255,255,.04);font:inherit;font-size:10px;font-weight:750}
 .pwa-workflow-footer{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 16px max(12px,env(safe-area-inset-bottom));border-top:1px solid rgba(232,246,234,.09);background:rgba(14,25,18,.96)}.pwa-workflow-back,.pwa-workflow-primary{min-height:48px;border-radius:13px;font-size:11px;font-weight:800}.pwa-workflow-back{padding:8px 14px;border:1px solid rgba(233,245,234,.12);color:#e1ece2;background:transparent}.pwa-workflow-primary{display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:9px 15px;border:1px solid rgba(216,247,221,.4);color:#163321;background:linear-gradient(135deg,#c3edc7,#9bd7a9)}.pwa-workflow-primary:disabled{opacity:.55}
@@ -58,6 +59,61 @@
 .pwa-workflow-field.has-error .pwa-workflow-currency-wrap,.pwa-workflow-field.has-error .pwa-workflow-range-wrap,.pwa-workflow-field.has-error .pwa-workflow-choice>button{border-color:#ef9c83}
 @media(max-width:360px){.pwa-workflow-choice{gap:7px}.pwa-workflow-choice>button{min-height:76px;padding:9px}.pwa-workflow-choice-heading{gap:6px}.pwa-workflow-choice-icon{flex-basis:24px;width:24px;height:24px}}
 @media(prefers-reduced-motion:reduce){.pwa-workflow-choice>button{transition:none}}
+
+/* Solar Claro — field-by-field CRUD capture. */
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-workflow-backdrop{background:rgba(24,49,36,.27);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-workflow{color:var(--pd-ink);background:linear-gradient(180deg,#fff 0%,var(--pd-background) 100%);box-shadow:0 24px 72px rgba(24,49,36,.18);color-scheme:light}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-workflow-header{border-bottom-color:var(--pd-line);background:rgba(255,255,255,.82)}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-workflow-close{border-color:var(--pd-line);color:var(--pd-ink);background:var(--pd-surface)}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-workflow-screen-heading h1{color:var(--pd-secondary)}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-workflow-screen-heading .pwa-workflow-progress span{background:#d7e5d9}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-workflow-screen-heading .pwa-workflow-progress span.is-active{background:var(--pd-green)}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-workflow-screen-heading .pwa-workflow-progress small{color:var(--pd-muted)}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-workflow-question{color:var(--pd-ink)}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-workflow-slide-prompt{color:var(--pd-muted)}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-workflow-fields .pwa-workflow-field-label{color:var(--pd-muted)}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-workflow-fields .pwa-workflow-field input:not([type=checkbox]),:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-workflow-fields .pwa-workflow-field select,:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-workflow-fields .pwa-workflow-field textarea{border:1px solid var(--pd-line);color:var(--pd-ink);background:var(--pd-surface-raised);box-shadow:0 1px 2px rgba(24,49,36,.025)}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-workflow-barcode-control>small{color:var(--pd-muted)}:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-workflow-barcode-scan{border-color:color-mix(in srgb,var(--pd-green) 25%,var(--pd-line));color:var(--pd-green-ink);background:color-mix(in srgb,var(--pd-green) 14%,white)}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-workflow-fields .pwa-workflow-field input::placeholder,:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-workflow-fields .pwa-workflow-field textarea::placeholder{color:#738478}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-workflow-fields .pwa-workflow-field input:focus,:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-workflow-fields .pwa-workflow-field select:focus,:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-workflow-fields .pwa-workflow-field textarea:focus{border-color:var(--pd-focus);box-shadow:0 0 0 3px rgba(22,138,66,.12)}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-workflow-choice>button{border:1px solid var(--pd-line);border-bottom-color:rgba(22,138,66,.25);color:var(--pd-ink);background:var(--pd-surface-raised);box-shadow:0 2px 8px rgba(24,49,36,.035)}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-workflow-choice>button:hover,:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-workflow-choice>button:focus-visible{border-color:rgba(22,138,66,.5);background:#f2faf3;box-shadow:0 4px 12px rgba(24,49,36,.06)}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-workflow-choice>button.is-selected{border-color:var(--pd-green);color:var(--pd-green-ink);background:#e8f7eb;box-shadow:inset 0 0 0 1px rgba(22,138,66,.08)}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-workflow-choice-icon{color:var(--pd-secondary);background:#e5f3e8}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-workflow-choice>button.is-selected .pwa-workflow-choice-icon{color:var(--pd-green-ink);background:var(--pd-green)}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-workflow-choice>button>small{color:var(--pd-muted)}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-workflow-choice>button.is-selected>small{color:#365544}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-workflow-currency-wrap{border-color:var(--pd-line);color:var(--pd-secondary);background:var(--pd-surface-raised)}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-workflow-currency-wrap>input.pwa-workflow-currency-input,:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-workflow-currency-wrap>input{color:var(--pd-ink)}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-workflow-currency-code{color:var(--pd-muted)}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-workflow-range-wrap{border-color:var(--pd-line);background:var(--pd-surface)}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-workflow-range-wrap output{color:var(--pd-green-ink);background:var(--pd-green)}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-workflow-range-wrap .pwa-workflow-range{accent-color:var(--pd-green)}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-workflow-range-wrap .pwa-workflow-range::-webkit-slider-runnable-track{background:linear-gradient(90deg,#83c997,#d5ebda)}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-workflow-range-wrap .pwa-workflow-range::-moz-range-track{background:linear-gradient(90deg,#83c997,#d5ebda)}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-workflow-range-wrap .pwa-workflow-range::-webkit-slider-thumb{border-color:#fff;background:var(--pd-green);box-shadow:0 1px 5px rgba(24,49,36,.2)}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-workflow-range-wrap .pwa-workflow-range::-moz-range-thumb{border-color:#fff;background:var(--pd-green);box-shadow:0 1px 5px rgba(24,49,36,.2)}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-workflow-range-ends{color:var(--pd-subtle)}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-workflow-subworkflow>span{color:var(--pd-ink)}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-workflow-subworkflow>button{border-color:rgba(54,123,98,.23);color:#28674f;background:#eef7f0}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-workflow-subworkflow>button:hover,:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-workflow-subworkflow>button:focus-visible{border-color:var(--pd-secondary);background:#e3f2e8}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-workflow-review h2{color:var(--pd-ink)}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-workflow-review>div,:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-workflow-result>div{border-color:var(--pd-line);background:var(--pd-surface-raised)}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-workflow-review span,:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-workflow-result span,:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-workflow-review>p{color:var(--pd-muted)}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-workflow-review strong,:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-workflow-result strong{color:var(--pd-ink)}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-workflow-review-row>button{border-color:var(--pd-line);color:var(--pd-ink);background:var(--pd-surface)}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-workflow-footer{border-top-color:var(--pd-line);background:rgba(255,255,255,.96)}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-workflow-back{border-color:var(--pd-line);color:var(--pd-ink);background:var(--pd-surface)}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-workflow-primary{border-color:var(--pd-green);color:var(--pd-green-ink);background:var(--pd-green)}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-workflow-primary:disabled{color:#627268;background:#d9e6dc}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-workflow-success{border-color:rgba(22,138,66,.2);color:var(--pd-secondary);background:#e8f7eb}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-workflow-content.is-finished>p{color:var(--pd-muted)}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-workflow-result{border-color:var(--pd-line);background:var(--pd-surface)}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-workflow-result-title{color:var(--pd-ink)}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-workflow.is-subprocess .pwa-workflow-screen-heading h1{color:var(--pd-secondary)}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-workflow.is-subprocess .pwa-workflow-progress span.is-active{background:var(--pd-secondary)}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-workflow.is-subprocess .pwa-workflow-primary{border-color:var(--pd-secondary);color:#fff;background:var(--pd-secondary)}
+:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-workflow button:focus-visible,:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-workflow input:focus-visible,:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-workflow select:focus-visible,:where(.pwa-demo-app[data-pwa-theme="solar-light"]) .pwa-workflow textarea:focus-visible{outline-color:var(--pd-focus)}
 
 .pwa-workflow-subworkflow{width:min(100%,500px);display:grid;gap:8px;margin:6px auto 0}
 .pwa-workflow-subworkflow>span{color:rgba(224,236,225,.68);font-size:11px;text-align:center}
@@ -127,3 +183,12 @@
 .pwa-workflow-content.is-entering-next{animation:pwa-workflow-enter-next .22s cubic-bezier(.2,.75,.25,1) both}
 .pwa-workflow-content.is-entering-previous{animation:pwa-workflow-enter-previous .22s cubic-bezier(.2,.75,.25,1) both}
 @media(prefers-reduced-motion:reduce){.pwa-workflow-content.is-entering-next,.pwa-workflow-content.is-entering-previous{animation:none}}
+
+/* Keep the light palette readable after the compact workflow rules above. */
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-workflow-screen-heading h1{color:var(--pd-secondary)}
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-workflow-name{color:var(--pd-secondary)}
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-workflow-fields .pwa-workflow-field-label:not(.pwa-workflow-visually-hidden){color:var(--pd-muted)}
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-workflow-fields .pwa-workflow-field>small{color:var(--pd-muted)}
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-workflow-barcode-control>small{color:var(--pd-muted)}
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-workflow-barcode-scan{border-color:rgba(22,138,66,.25);color:var(--pd-green-ink);background:#e8f7eb}
+.pwa-demo-app[data-pwa-theme="solar-light"] .pwa-workflow-subworkflow>span{color:var(--pd-ink)}

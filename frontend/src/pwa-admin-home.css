@@ -356,3 +356,50 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+[data-pwa-theme="solar-light"] .pwa-admin-home { color: var(--pd-ink); }
+[data-pwa-theme="solar-light"] .pwa-admin-home-metrics > button,
+[data-pwa-theme="solar-light"] .pwa-admin-home-attention,
+[data-pwa-theme="solar-light"] .pwa-admin-home-pending,
+[data-pwa-theme="solar-light"] .pwa-admin-home-activity {
+  border-color: var(--pd-line);
+  color: var(--pd-ink);
+  background: var(--pd-surface);
+  box-shadow: var(--pd-shadow);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+[data-pwa-theme="solar-light"] .pwa-admin-home-metric-label,
+[data-pwa-theme="solar-light"] .pwa-admin-home-metrics small,
+[data-pwa-theme="solar-light"] .pwa-admin-home-action-copy small,
+[data-pwa-theme="solar-light"] .pwa-admin-home-shortcuts small,
+[data-pwa-theme="solar-light"] .pwa-admin-home-activity-copy small,
+[data-pwa-theme="solar-light"] .pwa-admin-home-local-note { color: var(--pd-muted); }
+[data-pwa-theme="solar-light"] .pwa-admin-home-section-heading h2,
+[data-pwa-theme="solar-light"] .pwa-admin-home-action,
+[data-pwa-theme="solar-light"] .pwa-admin-home-activity-item { color: var(--pd-ink); }
+[data-pwa-theme="solar-light"] .pwa-admin-home-count,
+[data-pwa-theme="solar-light"] .pwa-admin-home-action-icon,
+[data-pwa-theme="solar-light"] .pwa-admin-home-clear > span,
+[data-pwa-theme="solar-light"] .pwa-admin-home-shortcuts > button > span:first-child {
+  border-color: var(--pd-line);
+  color: var(--pd-green-ink);
+  background: var(--pd-deep);
+}
+[data-pwa-theme="solar-light"] .pwa-admin-home-action + .pwa-admin-home-action,
+[data-pwa-theme="solar-light"] .pwa-admin-home-local-note { border-color: var(--pd-line); }
+[data-pwa-theme="solar-light"] .pwa-admin-home-action-arrow,
+[data-pwa-theme="solar-light"] .pwa-admin-home-shortcuts > button > span:last-child,
+[data-pwa-theme="solar-light"] .pwa-admin-home-section-heading > button { color: var(--pd-secondary); }
+[data-pwa-theme="solar-light"] .pwa-admin-home-shortcuts > button {
+  border-color: var(--pd-line);
+  color: var(--pd-ink);
+  background: var(--pd-surface-raised);
+  box-shadow: 0 3px 12px rgba(26, 65, 39, 0.045);
+}
+[data-pwa-theme="solar-light"] .pwa-admin-home-activity-dot { background: var(--pd-green); box-shadow: none; }
+[data-pwa-theme="solar-light"] .pwa-admin-home-metrics > button:focus-visible,
+[data-pwa-theme="solar-light"] .pwa-admin-home-action:focus-visible,
+[data-pwa-theme="solar-light"] .pwa-admin-home-shortcuts > button:focus-visible,
+[data-pwa-theme="solar-light"] .pwa-admin-home-activity-item:focus-visible,
+[data-pwa-theme="solar-light"] .pwa-admin-home-section-heading > button:focus-visible { outline-color: var(--pd-focus); }

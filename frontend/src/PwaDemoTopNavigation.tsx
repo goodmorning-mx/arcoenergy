@@ -11,6 +11,8 @@ type Props = {
   view: string;
   items: PwaTopNavigationItem[];
   immersive: boolean;
+  theme: "field-dark" | "solar-light";
+  onToggleTheme: () => void;
   conversationTitle?: string;
   onOpenHistory: () => void;
   onSelectModule: (id: PwaModuleId) => void;
@@ -21,6 +23,8 @@ export default function PwaDemoTopNavigation({
   view,
   items,
   immersive,
+  theme,
+  onToggleTheme,
   conversationTitle,
   onOpenHistory,
   onSelectModule,
@@ -55,6 +59,16 @@ export default function PwaDemoTopNavigation({
           </button>
         ))}
       </div>
+      <button
+        className="pwa-demo-theme-toggle"
+        type="button"
+        aria-label={`Cambiar a tema ${theme === "field-dark" ? "claro" : "oscuro"}`}
+        title={`Cambiar a tema ${theme === "field-dark" ? "claro" : "oscuro"}`}
+        aria-pressed={theme === "solar-light"}
+        onClick={onToggleTheme}
+      >
+        <span aria-hidden="true">{theme === "field-dark" ? "☼" : "☾"}</span>
+      </button>
       {immersive && conversationTitle && (
         <strong className="pwa-demo-agentic-nav-title">{conversationTitle}</strong>
       )}

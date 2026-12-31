@@ -269,3 +269,80 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+[data-pwa-theme="solar-light"] .pwa-admin-business-module { color: var(--pd-ink); }
+[data-pwa-theme="solar-light"] .pwa-admin-business-customer,
+[data-pwa-theme="solar-light"] .pwa-admin-business-empty,
+[data-pwa-theme="solar-light"] .pwa-admin-business-supplier,
+[data-pwa-theme="solar-light"] .pwa-admin-business-receivable {
+  border-color: var(--pd-line);
+  color: var(--pd-ink);
+  background: var(--pd-surface);
+  box-shadow: var(--pd-shadow);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+[data-pwa-theme="solar-light"] .pwa-admin-business-customer-avatar,
+[data-pwa-theme="solar-light"] .pwa-admin-business-empty > span,
+[data-pwa-theme="solar-light"] .pwa-admin-business-supplier-icon,
+[data-pwa-theme="solar-light"] .pwa-admin-business-receivable-icon {
+  border-color: var(--pd-line);
+  color: var(--pd-green-ink);
+  background: var(--pd-deep);
+}
+[data-pwa-theme="solar-light"] .pwa-admin-business-customer-copy > span,
+[data-pwa-theme="solar-light"] .pwa-admin-business-customer-copy small,
+[data-pwa-theme="solar-light"] .pwa-admin-business-customer-project,
+[data-pwa-theme="solar-light"] .pwa-admin-business-empty p,
+[data-pwa-theme="solar-light"] .pwa-admin-business-record-copy > span,
+[data-pwa-theme="solar-light"] .pwa-admin-business-record-copy > small,
+[data-pwa-theme="solar-light"] .pwa-admin-business-count {
+  color: var(--pd-muted) !important;
+}
+[data-pwa-theme="solar-light"] .pwa-admin-business-empty strong,
+[data-pwa-theme="solar-light"] .pwa-admin-business-record-heading > strong,
+[data-pwa-theme="solar-light"] .pwa-admin-business-balance { color: var(--pd-ink); }
+[data-pwa-theme="solar-light"] .pwa-admin-business-empty button,
+[data-pwa-theme="solar-light"] .pwa-admin-business-secondary-action {
+  border-color: var(--pd-line);
+  color: var(--pd-green-ink);
+  background: var(--pd-deep);
+}
+[data-pwa-theme="solar-light"] .pwa-admin-business-empty button:focus-visible {
+  outline-color: var(--pd-focus);
+}
+[data-pwa-theme="solar-light"] .pwa-admin-business-search {
+  border-color: var(--pd-line);
+  color: var(--pd-secondary);
+  background: var(--pd-surface-raised);
+}
+[data-pwa-theme="solar-light"] .pwa-admin-business-search input { color: var(--pd-ink); }
+[data-pwa-theme="solar-light"] .pwa-admin-business-search input::placeholder { color: var(--pd-subtle); }
+[data-pwa-theme="solar-light"] .pwa-admin-business-search:focus-within {
+  border-color: var(--pd-focus);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--pd-focus) 13%, transparent);
+}
+[data-pwa-theme="solar-light"] .pwa-admin-business-search > button {
+  color: var(--pd-muted);
+  background: var(--pd-deep);
+}
+[data-pwa-theme="solar-light"] .pwa-admin-business-filter-row > button {
+  border-color: var(--pd-line);
+  color: var(--pd-muted);
+  background: var(--pd-surface);
+}
+[data-pwa-theme="solar-light"] .pwa-admin-business-filter-row > button.is-selected {
+  border-color: var(--pd-green);
+  color: var(--pd-green-ink);
+  background: var(--pd-deep);
+}
+[data-pwa-theme="solar-light"] .pwa-admin-business-record-tag {
+  border-color: var(--pd-line);
+  color: var(--pd-subtle);
+}
+[data-pwa-theme="solar-light"] .pwa-admin-business-status { color: #176534; background: #e4f5e8; }
+[data-pwa-theme="solar-light"] .pwa-admin-business-status.is-pending,
+[data-pwa-theme="solar-light"] .pwa-admin-business-status.is-partial { color: #81570a; background: #fff3d5; }
+[data-pwa-theme="solar-light"] .pwa-admin-business-status.is-overdue,
+[data-pwa-theme="solar-light"] .pwa-admin-business-status.is-inactive { color: #9d3327; background: #ffebe7; }
+[data-pwa-theme="solar-light"] .pwa-admin-business-status.is-paid { color: #3359a5; background: #e9efff; }
