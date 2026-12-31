@@ -5,15 +5,15 @@ import { PersistentAuthProvider } from './persistent-auth';
 import App from './App';
 import PwaDemoApp from './PwaDemoApp';
 
-// The local usability-testing server always opens the latest PWA demo at the
-// stable /app/ origin, so an already-installed PWA does not need reinstallation.
-// Production builds keep the authenticated app as the default unless explicitly
-// requested with ?demo=1 or ?auth=1. The latter is the authenticated Agentical
-// demo workspace used to exercise GM Agent workflows against DEV.
+// The local usability server and the ArcoEnergy DEV host open the Admin DEMO PWA
+// at the stable /app/ origin. Other production hosts keep the authenticated app
+// as their default. ?auth=app exposes the authenticated app on DEV when needed;
+// ?auth=1 opens the authenticated Agentical workspace against DEV.
 const params = new URLSearchParams(window.location.search);
 const authenticatedAgenticalMode = params.get('auth') === '1';
-const authenticatedAppMode = import.meta.env.DEV && params.get('auth') === 'app';
-const demoMode = !authenticatedAgenticalMode && !authenticatedAppMode && (import.meta.env.DEV || params.get('demo') === '1');
+const authenticatedAppMode = params.get('auth') === 'app';
+const devHostDemoMode = window.location.hostname === 'dev.arcoenergy.goodmorning.mx';
+const demoMode = !authenticatedAgenticalMode && !authenticatedAppMode && (import.meta.env.DEV || params.get('demo') === '1' || devHostDemoMode);
 
 if (demoMode) {
   const manifest = document.querySelector<HTMLLinkElement>('link[rel="manifest"]');
