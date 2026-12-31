@@ -194,12 +194,13 @@ const message = (
 
 function loadDrafts(): Record<string, DemoDraft> {
   try {
-    return JSON.parse(localStorage.getItem(DRAFTS_KEY) || "{}") as Record<
+    const saved = JSON.parse(localStorage.getItem(DRAFTS_KEY) || "{}") as Record<
       string,
       DemoDraft
     >;
+    return { ...makeDemoConversationSeeds(), ...saved };
   } catch {
-    return {};
+    return makeDemoConversationSeeds();
   }
 }
 
@@ -238,6 +239,46 @@ function initialDraft(kind: FlowKind, entityId?: string): DemoDraft {
     paymentMethod: "Contado",
     updatedAt: new Date().toISOString(),
   };
+}
+
+function makeDemoConversationSeeds(): Record<string, DemoDraft> {
+  const samples = [
+    {
+      id: "demo-chat-quote-summary",
+      prompt: "¿Qué incluye la propuesta para Paola Méndez?",
+      reply: "La propuesta DEMO considera 8 paneles, un inversor residencial de 5 kW y montaje. Puedes abrir Cotizador AI para revisar el paquete y las formas de pago.",
+    },
+    {
+      id: "demo-chat-customer-followup",
+      prompt: "¿Cuándo conviene volver a escribirle a Ernesto Castillo?",
+      reply: "La nota de seguimiento DEMO sugiere contactarlo en 7 días. Revisa la bitácora de Ventas antes de enviar un nuevo mensaje.",
+    },
+    {
+      id: "demo-chat-installation-readiness",
+      prompt: "¿Qué revisamos antes de la instalación en Tampico?",
+      reply: "Confirma la fecha en Agenda, revisa la lista de materiales en Inventario y valida que la cuadrilla tenga la información del cliente.",
+    },
+    {
+      id: "demo-chat-project-expenses",
+      prompt: "¿Cómo registramos los viáticos del proyecto?",
+      reply: "Captura el gasto como operación, relaciónalo con el proyecto y agrega la referencia del comprobante para que quede en su historial.",
+    },
+  ];
+
+  return Object.fromEntries(samples.map((sample, index) => {
+    const draft = initialDraft("chat");
+    const updatedAt = new Date(Date.now() - index * 60 * 60 * 1000).toISOString();
+    return [sample.id, {
+      ...draft,
+      id: sample.id,
+      state: "completed",
+      messages: [
+        message("person", sample.prompt),
+        message("agent", sample.reply),
+      ],
+      updatedAt,
+    } satisfies DemoDraft];
+  }));
 }
 
 export default function PwaDemoApp() {
