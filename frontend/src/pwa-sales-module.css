@@ -31,7 +31,7 @@
   border-radius: 10px;
   color: #0d301b;
   background: rgba(14, 63, 32, 0.12);
-  font-size: 23px;
+  font-size: var(--pd-type-title);
   font-weight: 500;
 }
 
@@ -43,7 +43,7 @@
 
 .pwa-sales-primary-copy strong {
   color: #10321d;
-  font-size: 14px;
+  font-size: var(--pd-type-body-sm);
   font-weight: 820;
   letter-spacing: -0.02em;
 }
@@ -56,7 +56,7 @@
 .pwa-sales-records h2 {
   margin: 4px 2px 0;
   color: rgba(238, 245, 238, 0.85);
-  font-size: 10px;
+  font-size: var(--pd-type-caption);
   font-weight: 700;
 }
 
@@ -82,14 +82,14 @@
 
 .pwa-sales-summary span {
   color: rgba(226, 237, 227, 0.76);
-  font-size: 9px;
+  font-size: var(--pd-type-caption);
   line-height: 1.35;
 }
 
 .pwa-sales-summary strong {
   overflow: hidden;
   color: #f4f8f3;
-  font-size: clamp(15px, 4.5vw, 20px);
+  font-size: clamp(var(--pd-type-body), 4.5vw, var(--pd-type-title-sm));
   font-weight: 780;
   letter-spacing: -0.04em;
   text-overflow: ellipsis;
@@ -124,7 +124,7 @@
   border-radius: 12px;
   color: #dff2e1;
   background: rgba(179, 230, 189, 0.1);
-  font-size: 19px;
+  font-size: var(--pd-type-title-sm);
 }
 
 .pwa-sales-quote-main {
@@ -143,7 +143,7 @@
 
 .pwa-sales-quote-heading > strong {
   overflow: hidden;
-  font-size: 11px;
+  font-size: var(--pd-type-small);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -155,7 +155,7 @@
   border-radius: 999px;
   color: rgba(238, 245, 238, 0.8);
   background: rgba(255, 255, 255, 0.06);
-  font-size: 8px;
+  font-size: var(--pd-type-caption);
   font-weight: 700;
 }
 
@@ -173,7 +173,7 @@
 .pwa-sales-quote-detail {
   overflow: hidden;
   color: rgba(226, 237, 227, 0.68);
-  font-size: 9px;
+  font-size: var(--pd-type-caption);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -187,13 +187,13 @@
 }
 
 .pwa-sales-quote-value strong {
-  font-size: 10px;
+  font-size: var(--pd-type-caption);
   white-space: nowrap;
 }
 
 .pwa-sales-quote-value small {
   color: rgba(226, 237, 227, 0.58);
-  font-size: 8px;
+  font-size: var(--pd-type-caption);
   white-space: nowrap;
 }
 
@@ -212,18 +212,18 @@
 
 .pwa-sales-empty > span {
   color: #dff2e1;
-  font-size: 24px;
+  font-size: var(--pd-type-display-sm);
 }
 
 .pwa-sales-empty strong {
-  font-size: 12px;
+  font-size: var(--pd-type-label);
 }
 
 .pwa-sales-empty p {
   max-width: 34ch;
   margin: 0;
   color: rgba(226, 237, 227, 0.7);
-  font-size: 10px;
+  font-size: var(--pd-type-caption);
   line-height: 1.45;
 }
 
@@ -244,7 +244,7 @@
   }
 
   .pwa-sales-quote-value strong {
-    font-size: 9px;
+    font-size: var(--pd-type-caption);
   }
 }
 

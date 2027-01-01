@@ -55,7 +55,7 @@
 .pwa-demo-workbench-kicker {
   display: block;
   color: #a8d6b4;
-  font-size: 9px;
+  font-size: var(--pd-type-caption);
   font-weight: 800;
   letter-spacing: 0.12em;
   line-height: 1.4;
@@ -64,7 +64,7 @@
   overflow: hidden;
   margin: 2px 0 1px;
   color: var(--pwb-ink);
-  font-size: clamp(17px, 4vw, 21px);
+  font-size: clamp(var(--pd-type-lead), 4vw, var(--pd-type-title));
   font-weight: 760;
   line-height: 1.18;
   text-overflow: ellipsis;
@@ -74,7 +74,7 @@
   overflow: hidden;
   margin: 0;
   color: var(--pwb-muted);
-  font-size: 11px;
+  font-size: var(--pd-type-small);
   line-height: 1.35;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -93,7 +93,7 @@
   border-radius: 14px;
   color: var(--pwb-ink);
   background: rgba(255, 255, 255, 0.045);
-  font-size: 19px;
+  font-size: var(--pd-type-title-sm);
 }
 .pwa-demo-workbench-close {
   flex: 0 0 46px;
@@ -104,7 +104,7 @@
   color: var(--pwb-ink);
   background: rgba(255, 255, 255, 0.065);
   font-family: inherit;
-  font-size: 27px;
+  font-size: var(--pd-type-display-md);
   line-height: 1;
   cursor: pointer;
 }
@@ -129,7 +129,7 @@
   border-radius: 11px;
   color: var(--pwb-green);
   background: rgba(157, 220, 171, 0.1);
-  font-size: 16px;
+  font-size: var(--pd-type-body);
   font-weight: 800;
 }
 .pwa-demo-workbench-status-copy {
@@ -139,12 +139,12 @@
 }
 .pwa-demo-workbench-status-copy strong {
   color: var(--pwb-ink);
-  font-size: 12px;
+  font-size: var(--pd-type-label);
   line-height: 1.25;
 }
 .pwa-demo-workbench-status-copy small {
   color: var(--pwb-muted);
-  font-size: 10px;
+  font-size: var(--pd-type-caption);
   line-height: 1.35;
 }
 .pwa-demo-workbench-demo-tag {
@@ -155,7 +155,7 @@
   border-radius: 999px;
   color: #c9efcf;
   background: rgba(154, 207, 166, 0.08);
-  font-size: 9px;
+  font-size: var(--pd-type-caption);
   font-weight: 750;
   white-space: nowrap;
 }
@@ -189,7 +189,7 @@
   color: #bfcbc0;
   background: transparent;
   font-family: inherit;
-  font-size: 12px;
+  font-size: var(--pd-type-label);
   font-weight: 700;
   line-height: 1.2;
   cursor: pointer;
@@ -201,7 +201,7 @@
 }
 .pwa-demo-workbench-tabs button > span {
   color: #b7e9c2;
-  font-size: 16px;
+  font-size: var(--pd-type-body);
 }
 .pwa-demo-workbench-tabs button small {
   min-width: 19px;
@@ -212,7 +212,7 @@
   border-radius: 9px;
   color: #c8e8ce;
   background: rgba(211, 240, 215, 0.11);
-  font-size: 9px;
+  font-size: var(--pd-type-caption);
 }
 
 .pwa-demo-workbench-panels {
@@ -252,18 +252,18 @@
   border-radius: 12px;
   color: #c9f1d0;
   background: rgba(163, 221, 174, 0.11);
-  font-size: 19px;
+  font-size: var(--pd-type-title-sm);
 }
 .pwa-demo-workbench-agent-intro div {
   display: grid;
   gap: 3px;
 }
 .pwa-demo-workbench-agent-intro strong {
-  font-size: 12px;
+  font-size: var(--pd-type-label);
 }
 .pwa-demo-workbench-agent-intro small {
   color: var(--pwb-muted);
-  font-size: 10px;
+  font-size: var(--pd-type-caption);
   line-height: 1.4;
 }
 .pwa-demo-workbench-messages {
@@ -297,7 +297,7 @@
   display: block;
   margin-bottom: 4px;
   color: #b9e6c2;
-  font-size: 9px;
+  font-size: var(--pd-type-caption);
   font-weight: 750;
 }
 .pwa-demo-message.is-person .pwa-demo-message-role {
@@ -306,7 +306,7 @@
 .pwa-demo-message p {
   margin: 0;
   color: #edf2ed;
-  font-size: 12px;
+  font-size: var(--pd-type-label);
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
@@ -314,12 +314,12 @@
   display: block;
   margin-top: 5px;
   color: #a9b8aa;
-  font-size: 9px;
+  font-size: var(--pd-type-caption);
 }
 .pwa-demo-workbench-conversation-note {
   margin: 14px 0 3px;
   color: #a8b5aa;
-  font-size: 10px;
+  font-size: var(--pd-type-caption);
   line-height: 1.45;
   text-align: center;
 }
@@ -362,14 +362,14 @@
 .pwa-demo-workbench-details-toggle > span > span {
   grid-row: span 2;
   color: #c4ebcb;
-  font-size: 15px;
+  font-size: var(--pd-type-body);
 }
 .pwa-demo-workbench-details-toggle strong {
-  font-size: 11px;
+  font-size: var(--pd-type-small);
 }
 .pwa-demo-workbench-details-toggle small {
   color: var(--pwb-muted);
-  font-size: 9px;
+  font-size: var(--pd-type-caption);
 }
 .pwa-demo-workbench-details-toggle > b {
   flex: 0 0 32px;
@@ -380,7 +380,7 @@
   border: 1px solid var(--pwb-line);
   border-radius: 10px;
   color: #d2ecd5;
-  font-size: 18px;
+  font-size: var(--pd-type-lead);
 }
 .pwa-demo-workbench-details.is-open .pwa-demo-workbench-details-toggle {
   border-bottom: 1px solid var(--pwb-line);
@@ -402,12 +402,12 @@
 .pwa-demo-workbench-recovery strong {
   display: block;
   color: #f2d2a7;
-  font-size: 11px;
+  font-size: var(--pd-type-small);
 }
 .pwa-demo-workbench-recovery p {
   margin: 4px 0 0;
   color: #d9c8ae;
-  font-size: 11px;
+  font-size: var(--pd-type-small);
   line-height: 1.5;
 }
 .pwa-demo-workbench-receipt {
@@ -434,11 +434,11 @@
 }
 .pwa-demo-workbench-receipt strong {
   color: #def2df;
-  font-size: 11px;
+  font-size: var(--pd-type-small);
 }
 .pwa-demo-workbench-receipt small {
   color: #b9cbb9;
-  font-size: 10px;
+  font-size: var(--pd-type-caption);
   line-height: 1.45;
 }
 
@@ -473,7 +473,7 @@
   color: var(--pwb-ink);
   background: transparent;
   font-family: inherit;
-  font-size: 12px;
+  font-size: var(--pd-type-label);
   font-weight: 400;
   line-height: 1.4;
 }
@@ -494,7 +494,7 @@
   border-radius: 13px;
   color: #10281b;
   background: var(--pwb-green);
-  font-size: 22px;
+  font-size: var(--pd-type-title);
   font-weight: 800;
   cursor: pointer;
 }
@@ -507,7 +507,7 @@
   display: block;
   padding: 5px 4px 0;
   color: #9ead9f;
-  font-size: 9px;
+  font-size: var(--pd-type-caption);
   line-height: 1.35;
 }
 
@@ -537,7 +537,7 @@
   color: #c8d4c9;
   background: transparent;
   font-family: inherit;
-  font-size: 10px;
+  font-size: var(--pd-type-caption);
   font-weight: 700;
   line-height: 1.2;
   cursor: pointer;
@@ -556,13 +556,13 @@
   background: linear-gradient(135deg, #c1edc6, #9fd8ad);
   box-shadow: 0 8px 20px rgba(4, 14, 8, 0.22);
   font-family: inherit;
-  font-size: 11px;
+  font-size: var(--pd-type-small);
   font-weight: 800;
   line-height: 1.25;
   cursor: pointer;
 }
 .pwa-demo-workbench-primary span {
-  font-size: 17px;
+  font-size: var(--pd-type-lead);
 }
 .pwa-demo-workbench-primary:disabled {
   color: #aeb8ae;
@@ -651,7 +651,7 @@
   }
   .pwa-demo-workbench-text-button {
     padding: 7px 5px;
-    font-size: 9px;
+    font-size: var(--pd-type-caption);
   }
   .pwa-demo-workbench-primary {
     min-width: 145px;

@@ -33,7 +33,7 @@
   border-radius: 14px;
   color: #e1f3e4;
   background: rgba(179, 230, 189, 0.12);
-  font-size: 12px;
+  font-size: var(--pd-type-label);
   font-weight: 760;
 }
 
@@ -45,17 +45,17 @@
 
 .pwa-admin-business-customer-copy strong {
   overflow-wrap: anywhere;
-  font-size: 12px;
+  font-size: var(--pd-type-label);
 }
 
 .pwa-admin-business-customer-copy > span {
   color: rgba(226, 237, 227, 0.76);
-  font-size: 10px;
+  font-size: var(--pd-type-caption);
 }
 
 .pwa-admin-business-customer-copy small {
   color: rgba(226, 237, 227, 0.64);
-  font-size: 9px;
+  font-size: var(--pd-type-caption);
   line-height: 1.4;
 }
 
@@ -90,13 +90,13 @@
   border-radius: 15px;
   color: #dbf0df;
   background: rgba(179, 230, 189, 0.1);
-  font-size: 20px;
+  font-size: var(--pd-type-title-sm);
 }
 
 .pwa-admin-business-empty strong {
   max-width: 32ch;
   color: #f4f8f3;
-  font-size: 12px;
+  font-size: var(--pd-type-label);
   line-height: 1.4;
 }
 
@@ -104,7 +104,7 @@
   max-width: 40ch;
   margin: 0;
   color: rgba(226, 237, 227, 0.7);
-  font-size: 10px;
+  font-size: var(--pd-type-caption);
   line-height: 1.5;
 }
 
@@ -119,7 +119,7 @@
   border-radius: 12px;
   color: #e7f5e8;
   background: rgba(153, 205, 163, 0.13);
-  font-size: 10px;
+  font-size: var(--pd-type-caption);
   font-weight: 740;
 }
 
@@ -149,7 +149,7 @@
   background: rgba(21, 34, 24, 0.75);
 }
 
-.pwa-admin-business-search > span { font-size: 19px; line-height: 1; }
+.pwa-admin-business-search > span { font-size: var(--pd-type-title-sm); line-height: 1; }
 .pwa-admin-business-search input {
   width: 100%;
   min-width: 0;
@@ -160,7 +160,7 @@
   color: #f2f7f1;
   background: transparent;
   font: inherit;
-  font-size: 11px;
+  font-size: var(--pd-type-small);
 }
 .pwa-admin-business-search input::placeholder { color: rgba(220, 234, 222, 0.5); }
 .pwa-admin-business-search:focus-within { border-color: rgba(185, 235, 194, 0.6); box-shadow: 0 0 0 3px rgba(154, 220, 167, 0.08); }
@@ -172,9 +172,9 @@
   border-radius: 8px;
   color: rgba(240, 248, 241, 0.7);
   background: rgba(255, 255, 255, 0.06);
-  font-size: 17px;
+  font-size: var(--pd-type-lead);
 }
-.pwa-admin-business-count { flex: 0 0 auto; color: rgba(224, 238, 225, 0.62); font-size: 9px; font-variant-numeric: tabular-nums; }
+.pwa-admin-business-count { flex: 0 0 auto; color: rgba(224, 238, 225, 0.62); font-size: var(--pd-type-caption); font-variant-numeric: tabular-nums; }
 
 .pwa-admin-business-filter-row {
   display: flex;
@@ -193,7 +193,7 @@
   color: rgba(227, 239, 229, 0.7);
   background: rgba(24, 37, 27, 0.58);
   font: inherit;
-  font-size: 9px;
+  font-size: var(--pd-type-caption);
   font-weight: 700;
 }
 .pwa-admin-business-filter-row > button.is-selected {
@@ -226,24 +226,24 @@
   border-radius: 12px;
   color: #c8edcf;
   background: rgba(152, 211, 164, 0.11);
-  font-size: 15px;
+  font-size: var(--pd-type-body);
   font-weight: 800;
 }
 .pwa-admin-business-record-copy { min-width: 0; flex: 1; display: grid; gap: 4px; }
 .pwa-admin-business-record-copy > span,
-.pwa-admin-business-record-copy > small { overflow: hidden; color: rgba(225, 237, 226, 0.7); font-size: 9px; line-height: 1.4; text-overflow: ellipsis; white-space: nowrap; }
+.pwa-admin-business-record-copy > small { overflow: hidden; color: rgba(225, 237, 226, 0.7); font-size: var(--pd-type-caption); line-height: 1.4; text-overflow: ellipsis; white-space: nowrap; }
 .pwa-admin-business-record-copy > small { color: rgba(225, 237, 226, 0.52); }
 .pwa-admin-business-record-heading { min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 7px; }
-.pwa-admin-business-record-heading > strong { min-width: 0; overflow: hidden; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
-.pwa-admin-business-record-tag { flex: 0 0 auto; padding: 3px 5px; border: 1px solid rgba(203, 231, 207, 0.12); border-radius: 6px; color: rgba(225, 237, 226, 0.53); font-size: 7px; font-weight: 800; letter-spacing: 0.06em; }
-.pwa-admin-business-status { flex: 0 0 auto; padding: 3px 6px; border-radius: 999px; color: #c8edcf; background: rgba(151, 218, 164, 0.1); font-size: 8px; font-weight: 750; }
+.pwa-admin-business-record-heading > strong { min-width: 0; overflow: hidden; font-size: var(--pd-type-small); text-overflow: ellipsis; white-space: nowrap; }
+.pwa-admin-business-record-tag { flex: 0 0 auto; padding: 3px 5px; border: 1px solid rgba(203, 231, 207, 0.12); border-radius: 6px; color: rgba(225, 237, 226, 0.53); font-size: var(--pd-type-caption); font-weight: 800; letter-spacing: 0.06em; }
+.pwa-admin-business-status { flex: 0 0 auto; padding: 3px 6px; border-radius: 999px; color: #c8edcf; background: rgba(151, 218, 164, 0.1); font-size: var(--pd-type-caption); font-weight: 750; }
 .pwa-admin-business-status.is-pending,
 .pwa-admin-business-status.is-partial { color: #e9d59f; background: rgba(223, 180, 74, 0.12); }
 .pwa-admin-business-status.is-overdue,
 .pwa-admin-business-status.is-inactive { color: #f1b2a7; background: rgba(211, 93, 76, 0.13); }
 .pwa-admin-business-status.is-paid { color: #c6d3fb; background: rgba(126, 147, 230, 0.15); }
-.pwa-admin-business-balance { flex: 0 0 auto; color: #f2f8f2; font-size: 11px; font-variant-numeric: tabular-nums; }
-.pwa-admin-business-secondary-action { min-height: 42px; margin-top: 9px; padding: 8px 12px; border: 1px solid rgba(205, 240, 211, 0.18); border-radius: 12px; color: #dceede; background: rgba(153, 205, 163, 0.08); font: inherit; font-size: 10px; font-weight: 720; }
+.pwa-admin-business-balance { flex: 0 0 auto; color: #f2f8f2; font-size: var(--pd-type-small); font-variant-numeric: tabular-nums; }
+.pwa-admin-business-secondary-action { min-height: 42px; margin-top: 9px; padding: 8px 12px; border: 1px solid rgba(205, 240, 211, 0.18); border-radius: 12px; color: #dceede; background: rgba(153, 205, 163, 0.08); font: inherit; font-size: var(--pd-type-caption); font-weight: 720; }
 .pwa-admin-business-secondary-action > span { margin-left: 7px; }
 
 @media (max-width: 359px) {

@@ -13,7 +13,7 @@
 .pwa-admin-home-header h1 {
   margin: 0 0 4px;
   font:
-    780 clamp(25px, 7vw, 35px) / 1.08 Manrope,
+    780 clamp(var(--pd-type-display-sm), 7vw, var(--pd-type-display-xl)) / 1.08 Manrope,
     system-ui,
     sans-serif;
   letter-spacing: -0.05em;
@@ -55,20 +55,20 @@
   overflow: hidden;
   width: 100%;
   color: rgba(228, 237, 229, 0.77);
-  font-size: 9px;
+  font-size: var(--pd-type-caption);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .pwa-admin-home-metrics strong {
-  font-size: clamp(17px, 5vw, 22px);
+  font-size: clamp(var(--pd-type-lead), 5vw, var(--pd-type-title));
   letter-spacing: -0.035em;
   line-height: 1.05;
 }
 
 .pwa-admin-home-metrics small {
   color: rgba(226, 237, 227, 0.59);
-  font-size: 8px;
+  font-size: var(--pd-type-caption);
   line-height: 1.35;
 }
 
@@ -96,7 +96,7 @@
 .pwa-admin-home-section-heading h2 {
   margin: 0;
   color: #f2f7f2;
-  font-size: 15px;
+  font-size: var(--pd-type-body);
   letter-spacing: -0.025em;
 }
 
@@ -110,7 +110,7 @@
   border-radius: 10px;
   color: #e8f6ea;
   background: rgba(205, 240, 211, 0.08);
-  font-size: 11px;
+  font-size: var(--pd-type-small);
   font-weight: 780;
 }
 
@@ -149,7 +149,7 @@
   border-radius: 10px;
   color: #dff2e1;
   background: rgba(200, 238, 207, 0.09);
-  font-size: 14px;
+  font-size: var(--pd-type-body-sm);
   font-weight: 780;
 }
 
@@ -163,7 +163,7 @@
 
 .pwa-admin-home-action-copy strong {
   overflow: hidden;
-  font-size: 9px;
+  font-size: var(--pd-type-caption);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -171,7 +171,7 @@
 .pwa-admin-home-action-copy small {
   overflow: hidden;
   color: rgba(226, 237, 227, 0.67);
-  font-size: 8px;
+  font-size: var(--pd-type-caption);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -179,7 +179,7 @@
 .pwa-admin-home-action-arrow {
   flex: 0 0 20px;
   color: #d3efd7;
-  font-size: 19px;
+  font-size: var(--pd-type-title-sm);
   text-align: center;
 }
 
@@ -190,7 +190,7 @@
   align-items: center;
   gap: 8px;
   color: rgba(232, 242, 232, 0.78);
-  font-size: 9px;
+  font-size: var(--pd-type-caption);
   line-height: 1.45;
 }
 
@@ -239,7 +239,7 @@
   border-radius: 9px;
   color: #e2f4e4;
   background: rgba(212, 243, 216, 0.09);
-  font-size: 14px;
+  font-size: var(--pd-type-body-sm);
 }
 
 .pwa-admin-home-shortcuts > button > span:nth-child(2) {
@@ -251,20 +251,20 @@
 
 .pwa-admin-home-shortcuts strong {
   overflow: hidden;
-  font-size: 8px;
+  font-size: var(--pd-type-caption);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .pwa-admin-home-shortcuts small {
   color: rgba(228, 239, 229, 0.65);
-  font-size: 7px;
+  font-size: var(--pd-type-caption);
   line-height: 1.35;
 }
 
 .pwa-admin-home-shortcuts > button > span:last-child {
   color: rgba(231, 246, 233, 0.8);
-  font-size: 12px;
+  font-size: var(--pd-type-label);
 }
 
 .pwa-admin-home-section-heading > button {
@@ -274,7 +274,7 @@
   border: 0;
   color: rgba(231, 244, 232, 0.85);
   background: transparent;
-  font-size: 8px;
+  font-size: var(--pd-type-caption);
 }
 
 .pwa-admin-home-section-heading > button span {
@@ -307,13 +307,13 @@
 }
 
 .pwa-admin-home-activity-copy strong {
-  font-size: 8px;
+  font-size: var(--pd-type-caption);
 }
 
 .pwa-admin-home-activity-copy small {
   overflow: hidden;
   color: rgba(228, 238, 229, 0.67);
-  font-size: 7px;
+  font-size: var(--pd-type-caption);
   line-height: 1.4;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -322,7 +322,7 @@
 .pwa-admin-home-activity-sync {
   flex: 0 0 auto;
   color: rgba(218, 241, 221, 0.73);
-  font-size: 7px;
+  font-size: var(--pd-type-caption);
 }
 
 .pwa-admin-home-local-note {
@@ -330,7 +330,7 @@
   padding-top: 8px;
   border-top: 1px solid rgba(237, 247, 238, 0.075);
   color: rgba(226, 237, 227, 0.61);
-  font-size: 7px;
+  font-size: var(--pd-type-caption);
   line-height: 1.45;
 }
 
@@ -344,7 +344,7 @@
   }
 
   .pwa-admin-home-section-heading h2 {
-    font-size: 14px;
+    font-size: var(--pd-type-body-sm);
   }
 }
 

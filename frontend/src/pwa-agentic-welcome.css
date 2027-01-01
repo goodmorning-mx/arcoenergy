@@ -36,7 +36,7 @@
   border-radius: 12px;
   color: #e1f5e4;
   background: rgba(226, 246, 229, 0.08);
-  font-size: 18px;
+  font-size: var(--pd-type-lead);
 }
 
 .pwa-agentic-welcome-heading > div {
@@ -48,7 +48,7 @@
   display: block;
   margin-bottom: 4px;
   color: rgba(235, 247, 236, 0.72);
-  font-size: 8px;
+  font-size: var(--pd-type-caption);
   font-weight: 800;
   letter-spacing: 0.13em;
 }
@@ -56,7 +56,7 @@
 .pwa-agentic-welcome-heading h2 {
   margin: 0;
   color: #f7faf6;
-  font-size: clamp(16px, 4.5vw, 21px);
+  font-size: clamp(var(--pd-type-body), 4.5vw, var(--pd-type-title));
   font-weight: 760;
   letter-spacing: -0.035em;
   line-height: 1.2;
@@ -65,7 +65,7 @@
 .pwa-agentic-welcome-heading p {
   margin: 5px 0 0;
   color: rgba(231, 240, 231, 0.73);
-  font-size: 10px;
+  font-size: var(--pd-type-caption);
   line-height: 1.45;
 }
 
@@ -118,7 +118,7 @@
   border-radius: 9px;
   color: #e6f6e8;
   background: rgba(229, 248, 231, 0.085);
-  font-size: 14px;
+  font-size: var(--pd-type-body-sm);
 }
 
 .pwa-agentic-welcome-copy {
@@ -136,7 +136,7 @@
 
 .pwa-agentic-welcome-copy strong {
   color: #f5f8f4;
-  font-size: 9px;
+  font-size: var(--pd-type-caption);
   font-weight: 720;
   line-height: 1.2;
 }
@@ -145,7 +145,7 @@
   display: -webkit-box;
   overflow: hidden;
   color: rgba(224, 235, 225, 0.66);
-  font-size: 7px;
+  font-size: var(--pd-type-caption);
   line-height: 1.3;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -155,7 +155,7 @@
   flex: 0 0 auto;
   align-self: flex-start;
   color: rgba(226, 245, 228, 0.65);
-  font-size: 11px;
+  font-size: var(--pd-type-small);
 }
 
 @media (max-width: 350px) {
